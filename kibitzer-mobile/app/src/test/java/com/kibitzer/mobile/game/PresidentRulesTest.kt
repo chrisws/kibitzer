@@ -24,12 +24,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class WarlordsRulesTest {
-  private val rules = WarlordsRules()
+class PresidentRulesTest {
+  private val rules = PresidentRules()
 
   @Test
   fun `name is correct`() {
-    assertEquals("Warlords and Scumbags", rules.name())
+    assertEquals("President", rules.name())
   }
 
   @Test

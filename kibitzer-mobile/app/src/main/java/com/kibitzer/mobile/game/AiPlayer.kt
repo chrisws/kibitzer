@@ -86,7 +86,7 @@ class AiPlayer(
     val rules = room.rules
 
     return when (rules) {
-      is WarlordsRules -> warlordsMove(controller, player, room)
+      is PresidentRules -> presidentMove(controller, player, room)
       is FreeRules -> freeMove(controller, player, room)
       is CrazyEightsRules -> crazyEightsMove(controller, player, room)
       is CheatRules -> cheatMove(controller, player, room)
@@ -96,7 +96,7 @@ class AiPlayer(
     }
   }
 
-  private fun warlordsMove(
+  private fun presidentMove(
     controller: Controller,
     player: Player,
     room: Room,
@@ -118,7 +118,7 @@ class AiPlayer(
     val validPlays =
       byRank
         .filter { (rank, cards) ->
-          cards.size >= neededSize && isValidWarlordsRank(rank, lastRank)
+          cards.size >= neededSize && isValidPresidentRank(rank, lastRank)
         }.map { (rank, cards) ->
           Hand().apply { cards.take(neededSize).forEach { add(it) } }
         }
@@ -132,7 +132,7 @@ class AiPlayer(
     return "picu:1"
   }
 
-  private fun isValidWarlordsRank(
+  private fun isValidPresidentRank(
     rank: Int,
     lastRank: Int?,
   ): Boolean {
@@ -257,7 +257,7 @@ class AiPlayer(
     controller: Controller,
     player: Player,
     room: Room,
-  ): String = "picu:1"
+  ): String = "putd:[]"
 
   private fun goFishMove(
     controller: Controller,
@@ -274,15 +274,13 @@ class AiPlayer(
 
     val opponents =
       room2.slots
-        .mapIndexed { i, sid -> i to sid }
-        .filter { (_, sid) -> sid != -1 && sid != player.sessionId }
-        .map { (i, _) -> i }
+        .filter { sid -> sid != -1 && sid != player.sessionId }
         .shuffled(rng)
 
     if (opponents.isEmpty()) return "picu:1"
 
-    val targetSlot = opponents.first()
+    val targetId = opponents.first()
     val rankChar = rankToChar(targetRank)
-    return "ask:$targetSlot:$rankChar"
+    return "ask:$targetId:$rankChar"
   }
 }

@@ -404,48 +404,55 @@ class GameViewModel(
       return
     }
     isAiTurnActive = true
+    var shouldRecurse = false
+    var recurseTurn = -1
     try {
       delay(1500)
-    val ctrl = controller ?: return
-    val currentTurn = _state.value.currentTurn
-    val aiIndex = aiSessionIds.indexOf(currentTurn)
-    if (aiIndex == -1) return
+      val ctrl = controller ?: return
+      val currentTurn = _state.value.currentTurn
+      val aiIndex = aiSessionIds.indexOf(currentTurn)
+      if (aiIndex == -1) return
 
-    val ai = aiPlayerList[aiIndex]
-    var command = ai.decide(ctrl, currentTurn)
-    Log.d("GameVM", "aiTurn: depth=$depth, turn=$currentTurn, command=$command")
-    var msg = ctrl.handle(command, currentTurn)
+      val ai = aiPlayerList[aiIndex]
+      var command = ai.decide(ctrl, currentTurn)
+      Log.d("GameVM", "aiTurn: depth=$depth, turn=$currentTurn, command=$command")
+      var msg = ctrl.handle(command, currentTurn)
 
-    // If play was rejected, fall back to pickup
-    if (msg.id == "message" && command.startsWith("putd")) {
-      Log.d("GameVM", "aiTurn: play rejected, falling back to pickup")
-      command = "picu:1"
-      msg = ctrl.handle(command, currentTurn)
-    }
+      // If play was rejected, fall back to pickup
+      if (msg.id == "message" && command.startsWith("putd")) {
+        Log.d("GameVM", "aiTurn: play rejected, falling back to pickup")
+        command = "picu:1"
+        msg = ctrl.handle(command, currentTurn)
+      }
 
-    // If pickup also failed, skip the turn to avoid getting stuck
-    if (msg.id == "message") {
-      Log.d("GameVM", "aiTurn: all actions failed, skipping turn")
-      aiSay("${ai.name} skipped their turn.")
-      msg = ctrl.handle("skip:", currentTurn)
-    }
+      // If pickup also failed, skip the turn to avoid getting stuck
+      if (msg.id == "message") {
+        Log.d("GameVM", "aiTurn: all actions failed, skipping turn")
+        aiSay("${ai.name} skipped their turn.")
+        msg = ctrl.handle("skip:", currentTurn)
+      }
 
-    syncStateFromController(msg)
+      syncStateFromController(msg)
 
-    // Narrate what happened
-    if (msg.id == "cards") {
-      aiSay(_state.value.message.ifBlank { "${ai.name} played." })
-    }
+      // Narrate what happened
+      if (msg.id == "cards") {
+        aiSay(_state.value.message.ifBlank { "${ai.name} played." })
+      }
 
-    // If another AI needs to play and turn actually changed, recurse
-    val newTurn = _state.value.currentTurn
-    if (newTurn != currentTurn && aiSessionIds.contains(newTurn) && !_state.value.isGameOver) {
-      aiTurn(depth + 1)
-    } else if (newTurn == humanSessionId && !_state.value.isGameOver) {
-      aiSay("Your turn!")
-    }
+      // If another AI needs to play and turn actually changed, recurse
+      val newTurn = _state.value.currentTurn
+      if (newTurn != currentTurn && aiSessionIds.contains(newTurn) && !_state.value.isGameOver) {
+        shouldRecurse = true
+        recurseTurn = newTurn
+      } else if (newTurn == humanSessionId && !_state.value.isGameOver) {
+        aiSay("Your turn!")
+      }
     } finally {
       isAiTurnActive = false
+    }
+    // Recurse AFTER clearing the guard so the next AI can proceed
+    if (shouldRecurse) {
+      aiTurn(depth + 1)
     }
   }
 
@@ -573,7 +580,7 @@ class GameViewModel(
       val obj = gson.fromJson(json, JsonObject::class.java) ?: return
       val sessionId = obj.get("sessionId")?.asInt ?: -1
       val gameName = obj.get("game")?.asString
-      val game = gameName?.let { Game.fromName(it) } ?: Game.WARLORDS
+      val game = gameName?.let { Game.fromName(it) } ?: Game.PRESIDENT
 
       _state.value =
         _state.value.copy(

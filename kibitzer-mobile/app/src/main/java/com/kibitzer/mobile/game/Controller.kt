@@ -26,7 +26,7 @@ class Controller(
   val rooms: List<Room> = List(numRooms) { Room() }
   private var nextId = 1
   private var gameHandler: GameHandler? = null
-  private var currentGame: Game = Game.WARLORDS
+  private var currentGame: Game = Game.PRESIDENT
 
   // --- Public accessors ---
 
@@ -34,18 +34,13 @@ class Controller(
 
   fun getCurrentTurn(): Int = rooms[0].turn
 
-  fun isGameOver(): Boolean {
-    val room = rooms[0]
-    return room.slots.any { sid ->
-      sid != -1 && findSession(sid)?.hand?.size == 0
-    }
-  }
+  fun isGameOver(): Boolean = rooms[0].gameOver
 
   fun setGame(game: Game) {
     currentGame = game
     rooms[0].rules =
       when (game) {
-        Game.WARLORDS -> WarlordsRules()
+        Game.PRESIDENT -> PresidentRules()
         Game.FREE -> FreeRules()
         Game.CRAZY_EIGHTS -> CrazyEightsRules()
         Game.CHEAT -> CheatRules()
@@ -94,8 +89,12 @@ class Controller(
     val player =
       findSession(sessionId)
         ?: return Message("message", "unknown session")
-    val prefix = command.take(5)
-    val payload = command.drop(5)
+    val colonIdx = command.indexOf(':')
+    if (colonIdx == -1) {
+      return Message("message", "unknown command: $command")
+    }
+    val prefix = command.substring(0, colonIdx + 1)
+    val payload = command.substring(colonIdx + 1)
 
     return when (Command.fromPrefix(prefix)) {
       Command.INIT -> init(player)
@@ -234,6 +233,7 @@ class Controller(
     }
     val room = rooms[player.room]
     room.deck.shuffle()
+    room.gameOver = false
     for (p in players) {
       if (p.room == player.room) {
         if (p.state == PlayerState.DEALT) {
@@ -361,7 +361,13 @@ class Controller(
 
     // Delegate to game handler if present
     gameHandler?.let { handler ->
-      return handler.handlePutdown(this, player, hand)
+      val msg = handler.handlePutdown(this, player, hand)
+      // Advance turn after handler processes the putdown
+      val room = rooms[player.room]
+      if (room.turn == player.sessionId) {
+        room.turn = nextTurn(player.room)
+      }
+      return msg
     }
 
     val valid = rules.isValidPlay(deck, hand)
@@ -459,7 +465,13 @@ class Controller(
     val handler =
       gameHandler as? GoFishHandler
         ?: return Message("message", "ask not supported in this game")
-    return handler.handleAsk(this, player, data)
+    val msg = handler.handleAsk(this, player, data)
+    // Advance turn after successful ask
+    val room = rooms[player.room]
+    if (room.turn == player.sessionId) {
+      room.turn = nextTurn(player.room)
+    }
+    return msg
   }
 
   private fun skip(player: Player): Message {
@@ -482,6 +494,7 @@ class Controller(
     val message = StringBuilder("${player.name()} won the round! Score:")
     player.points++
     room.turn = -1
+    room.gameOver = true
 
     for (p in players) {
       if (p.room == player.room) {

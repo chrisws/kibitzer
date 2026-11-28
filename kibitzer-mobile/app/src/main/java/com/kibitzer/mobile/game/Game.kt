@@ -24,7 +24,7 @@ enum class Game(
   val minPlayers: Int = 2,
   val maxPlayers: Int = 6,
 ) {
-  WARLORDS(
+  PRESIDENT(
     "Play the same number of cards as the last play, one rank higher (3 through A). 2s are wild. Four of a kind clears the pile.",
     2,
     6,

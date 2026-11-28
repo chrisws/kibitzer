@@ -54,10 +54,15 @@ class GoFishHandler : GameHandler {
       controller.findSession(targetId)
         ?: return Message("message", "target not found")
 
+    val room = controller.rooms[player.room]
+
     // Find all cards of that rank in target's hand
     val matching = target.hand.toList().filter { it.code[0] == rankChar }
     if (matching.isEmpty()) {
       // Go fish - draw from deck
+      room.deck.pickup(player.hand, 1)
+      player.hand.sort(::rank2A)
+      discardCompletedSets(player)
       return Message("message", "${target.name()} says: Go fish!")
     } else {
       // Hit - transfer all matching cards

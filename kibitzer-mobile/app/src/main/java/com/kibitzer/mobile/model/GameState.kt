@@ -63,7 +63,7 @@ enum class GameMode {
 
 data class GameState(
   val screen: Screen = Screen.HOME,
-  val game: Game = Game.WARLORDS,
+  val game: Game = Game.PRESIDENT,
   val gameMode: GameMode = GameMode.BLE,
   val players: List<PlayerInfo> = emptyList(),
   val mySessionId: Int = -1,

@@ -24,10 +24,11 @@ class Room(
 ) {
   val deck = Deck()
   val slots = MutableList(maxSlots) { -1 }
-  var rules: Rules = WarlordsRules()
+  var rules: Rules = PresidentRules()
   var turn: Int = -1
   var cheatState: CheatState = CheatState()
   var activeSuit: Char? = null
+  var gameOver: Boolean = false
 
   var saveDeck: Deck? = null
   var saveHand: Hand? = null

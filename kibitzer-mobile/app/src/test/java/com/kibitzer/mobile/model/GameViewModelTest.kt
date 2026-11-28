@@ -122,7 +122,7 @@ class GameViewModelTest {
 
   @Test
   fun `startAiGame sets up state correctly`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 1, nickname = "Tester")
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1, nickname = "Tester")
 
     val state = viewModel.state.value
     assertEquals(GameMode.AI, state.gameMode)
@@ -135,7 +135,7 @@ class GameViewModelTest {
 
   @Test
   fun `startAiGame human player is first`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 1, nickname = "Tester")
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1, nickname = "Tester")
 
     val state = viewModel.state.value
     assertTrue(!state.players[0].isAi)
@@ -144,7 +144,7 @@ class GameViewModelTest {
 
   @Test
   fun `startAiGame with two AI players`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 2, nickname = "Tester")
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 2, nickname = "Tester")
 
     val state = viewModel.state.value
     assertEquals(3, state.players.size)
@@ -157,7 +157,7 @@ class GameViewModelTest {
 
   @Test
   fun `stopAiGame resets state`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 1)
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1)
     viewModel.stopAiGame()
 
     val state = viewModel.state.value
@@ -175,7 +175,7 @@ class GameViewModelTest {
 
   @Test
   fun `putdown with empty hand returns false in AI mode`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 1)
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1)
     val result = viewModel.putdown(emptyList())
     assertFalse(result)
   }
@@ -190,17 +190,17 @@ class GameViewModelTest {
 
   @Test
   fun `clearMessage clears message`() {
-    viewModel.startAiGame(Game.WARLORDS, numAiPlayers = 1)
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1)
     viewModel.clearMessage()
     assertEquals("", viewModel.state.value.message)
   }
 }
 
 private val validStateJson =
-  """{"hand":["2C","3D"],"pile":[],"turn":0,"message":"","faceDown":false,"game":"warlords","sessionId":0}"""
+  """{"hand":["2C","3D"],"pile":[],"turn":0,"message":"","faceDown":false,"game":"president","sessionId":0}"""
 
 private val gameOverJson =
-  """{"hand":[],"pile":[],"turn":-1,"message":"Game over","faceDown":false,"game":"warlords","sessionId":0}"""
+  """{"hand":[],"pile":[],"turn":-1,"message":"Game over","faceDown":false,"game":"president","sessionId":0}"""
 
 private fun wrapMessage(
   id: String,

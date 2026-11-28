@@ -25,7 +25,7 @@ import org.junit.Test
 
 class AiVsAiTest {
   @Test
-  fun `warlords ai vs ai completes several turns`() {
+  fun `president ai vs ai completes several turns`() {
     val controller = Controller()
     val ai1 = AiPlayer(seed = 1L)
     val ai2 = AiPlayer(seed = 2L)

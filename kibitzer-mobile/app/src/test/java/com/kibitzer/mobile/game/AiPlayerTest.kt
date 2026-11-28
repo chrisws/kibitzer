@@ -34,7 +34,7 @@ class AiPlayerTest {
   }
 
   @Test
-  fun `warlords returns putd or picu command`() {
+  fun `president returns putd or picu command`() {
     val controller = Controller()
     val id = controller.createSession()
     controller.handle("join:0", id)
@@ -94,7 +94,7 @@ class AiPlayerTest {
     controller.handle("deal:", id)
 
     val cmd = ai.decide(controller, id)
-    assertTrue(cmd.startsWith("picu:"))
+    assertTrue(cmd.startsWith("putd:"))
   }
 
   @Test
@@ -134,7 +134,7 @@ class AiPlayerTest {
   }
 
   @Test
-  fun `warlords AI putd hand size matches discard size`() {
+  fun `president AI putd hand size matches discard size`() {
     val controller = Controller()
     val id1 = controller.createSession()
     val id2 = controller.createSession()
@@ -171,8 +171,8 @@ class AiPlayerTest {
   }
 
   @Test
-  fun `warlords AI survives many random games without crashing`() {
-    // Stress test: run 50 random warlords games to ensure the AI
+  fun `president AI survives many random games without crashing`() {
+    // Stress test: run 50 random president games to ensure the AI
     // never throws (e.g. NoSuchElementException on empty hand)
     repeat(50) { i ->
       val controller = Controller()
@@ -197,7 +197,7 @@ class AiPlayerTest {
   }
 
   @Test
-  fun `warlords AI does not loop on invalid play`() {
+  fun `president AI does not loop on invalid play`() {
     val controller = Controller()
     val id1 = controller.createSession()
     val id2 = controller.createSession()

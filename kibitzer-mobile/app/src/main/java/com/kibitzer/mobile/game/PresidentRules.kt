@@ -19,7 +19,7 @@
 
 package com.kibitzer.mobile.game
 
-class WarlordsRules : Rules() {
+class PresidentRules : Rules() {
   override fun canPlay(
     deck: Deck,
     hand: Hand,
@@ -53,31 +53,31 @@ class WarlordsRules : Rules() {
     hand: Hand,
   ): Boolean {
     if (hand.size == 0) {
-      android.util.Log.d("Play", "Warlords.isValidPlay: REJECT - empty hand")
+      android.util.Log.d("Play", "President.isValidPlay: REJECT - empty hand")
       return false
     }
     if (!hand.isEqual(hand.peek(), ::rank32)) {
-      android.util.Log.d("Play", "Warlords.isValidPlay: REJECT - cards not all same rank: $hand")
+      android.util.Log.d("Play", "President.isValidPlay: REJECT - cards not all same rank: $hand")
       return false
     }
     if (hand.hasEqual(Card.TWO_CLUBS, ::rank32)) {
-      android.util.Log.d("Play", "Warlords.isValidPlay: ACCEPT - playing 2s")
+      android.util.Log.d("Play", "President.isValidPlay: ACCEPT - playing 2s")
       return true
     }
     if (deck.discardSize == 0) {
-      android.util.Log.d("Play", "Warlords.isValidPlay: ACCEPT - empty discard")
+      android.util.Log.d("Play", "President.isValidPlay: ACCEPT - empty discard")
       return true
     }
     val last = deck.lastPlay ?: return true
     if (rank32(last) == rank32(Card.TWO_CLUBS)) {
-      android.util.Log.d("Play", "Warlords.isValidPlay: last was 2s, checking count: ${hand.size}==${deck.lastSize}")
+      android.util.Log.d("Play", "President.isValidPlay: last was 2s, checking count: ${hand.size}==${deck.lastSize}")
       return hand.size == deck.lastSize
     }
     val rankOk = hand.hasHigher(last, 1, ::rank32)
     val sizeOk = hand.size == deck.lastSize
     android.util.Log.d(
       "Play",
-      "Warlords.isValidPlay: checking rank: hand=$hand > last=$last? $rankOk, size: ${hand.size}==${deck.lastSize}? $sizeOk",
+      "President.isValidPlay: checking rank: hand=$hand > last=$last? $rankOk, size: ${hand.size}==${deck.lastSize}? $sizeOk",
     )
     return rankOk && sizeOk
   }
@@ -142,7 +142,7 @@ class WarlordsRules : Rules() {
       else -> "?"
     }
 
-  override fun name(): String = "Warlords and Scumbags"
+  override fun name(): String = "President"
 
   override fun url(): String = "https://en.wikipedia.org/wiki/President_(card_game)"
 

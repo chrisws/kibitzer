@@ -50,7 +50,7 @@ fun GameRulesScreen(onBack: () -> Unit) {
       style = MaterialTheme.typography.headlineLarge,
     )
 
-    Text("Warlords", style = MaterialTheme.typography.titleMedium)
+    Text("President", style = MaterialTheme.typography.titleMedium)
     Text(
       "Play the lowest card. If you can't, pick up the deck. " +
         "First to empty their hand wins.",

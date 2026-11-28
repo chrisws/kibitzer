@@ -185,7 +185,7 @@ class ControllerTest {
   @Test
   fun `pickup from discard produces valid JSON message`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -217,9 +217,9 @@ class ControllerTest {
   }
 
   @Test
-  fun `warlords pickup takes entire discard not just one card`() {
+  fun `president pickup takes entire discard not just one card`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -250,9 +250,9 @@ class ControllerTest {
   }
 
   @Test
-  fun `warlords pickup resets state so next player can play`() {
+  fun `president pickup resets state so next player can play`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -285,9 +285,9 @@ class ControllerTest {
   }
 
   @Test
-  fun `warlords pickup takes discard even when pack has cards`() {
+  fun `president pickup takes discard even when pack has cards`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -302,7 +302,7 @@ class ControllerTest {
     val playHand = Hand().apply { add(card) }
     ctrl.handle("putd:${playHand.toJson()}", id1)
 
-    // Even if pack had cards, Warlords should take the discard
+    // Even if pack had cards, President should take the discard
     val msg = ctrl.handle("picu:1", id2)
     assertEquals("cards", msg.id)
     val data = msg.data as String
@@ -315,9 +315,9 @@ class ControllerTest {
   }
 
   @Test
-  fun `warlords pickup with empty discard falls through to pack`() {
+  fun `president pickup with empty discard falls through to pack`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -366,9 +366,9 @@ class ControllerTest {
   }
 
   @Test
-  fun `warlords consecutive turns work after pickup`() {
+  fun `president consecutive turns work after pickup`() {
     val ctrl = Controller()
-    ctrl.setGame(Game.WARLORDS)
+    ctrl.setGame(Game.PRESIDENT)
     val id1 = ctrl.createSession()
     val id2 = ctrl.createSession()
     ctrl.handle("join:0", id1)
@@ -417,7 +417,7 @@ class ControllerTest {
     ctrl.handle("join:1", id2)
     ctrl.handle("nicn:Alice", id1)
     ctrl.handle("nicn:Bob", id2)
-    ctrl.handle("game:WARLORDS", id1)
+    ctrl.handle("game:PRESIDENT", id1)
     ctrl.handle("shuf:", id1)
     ctrl.handle("deal:", id1)
 
@@ -460,7 +460,7 @@ class ControllerTest {
     ctrl.handle("join:1", id2)
     ctrl.handle("nicn:Alice", id1)
     ctrl.handle("nicn:Bob", id2)
-    ctrl.handle("game:WARLORDS", id1)
+    ctrl.handle("game:PRESIDENT", id1)
     ctrl.handle("shuf:", id1)
     ctrl.handle("deal:", id1)
 
