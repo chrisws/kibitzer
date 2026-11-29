@@ -126,4 +126,9 @@ class FreeRulesTest {
     assertFalse(valid.contains(Card.FOUR_DIAMONDS))
     assertFalse(valid.contains(Card.FIVE_HEARTS))
   }
+
+  @Test
+  fun `canSkip is false`() {
+    assertFalse(rules.canSkip())
+  }
 }

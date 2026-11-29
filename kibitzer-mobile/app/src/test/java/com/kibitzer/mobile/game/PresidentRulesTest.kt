@@ -359,4 +359,9 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.TWO_CLUBS) }
     assertEquals("2s are always valid", rules.invalidReason(deck, hand))
   }
+
+  @Test
+  fun `canSkip is false`() {
+    assertFalse(rules.canSkip())
+  }
 }

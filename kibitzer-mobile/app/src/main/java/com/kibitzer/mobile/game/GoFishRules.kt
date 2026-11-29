@@ -55,4 +55,6 @@ class GoFishRules : Rules() {
   override fun noPlayTakesDiscard(): Boolean = false
 
   override fun setNextTurn(hand: Hand): Boolean = true
+
+  override fun canSkip(): Boolean = true
 }

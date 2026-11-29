@@ -479,4 +479,33 @@ class ControllerTest {
     assertEquals(1, alice.points)
     assertEquals(0, bob.points)
   }
+
+  @Test
+  fun `skip is rejected in President game`() {
+    controller.setGame(Game.PRESIDENT)
+    val id1 = controller.createSession()
+    val id2 = controller.createSession()
+    controller.handle("join:0", id1)
+    controller.handle("join:1", id2)
+    controller.handle("deal:", id1)
+
+    // Alice's turn - skip should be rejected
+    val msg = controller.handle("skip:", id1)
+    assertEquals("message", msg.id)
+    assertTrue((msg.data as String).contains("cannot skip"))
+  }
+
+  @Test
+  fun `skip is allowed in Go Fish game`() {
+    controller.setGame(Game.GO_FISH)
+    val id1 = controller.createSession()
+    val id2 = controller.createSession()
+    controller.handle("join:0", id1)
+    controller.handle("join:1", id2)
+    controller.handle("deal:", id1)
+
+    // Alice's turn - skip should be allowed
+    val msg = controller.handle("skip:", id1)
+    assertEquals("cards", msg.id)
+  }
 }

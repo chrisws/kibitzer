@@ -58,6 +58,8 @@ abstract class Rules {
 
   abstract fun setNextTurn(hand: Hand): Boolean
 
+  open fun canSkip(): Boolean = false
+
   open fun invalidReason(
     deck: Deck,
     hand: Hand,

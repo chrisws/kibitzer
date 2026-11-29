@@ -29,12 +29,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,20 +87,32 @@ fun GameScreen(
     }
 
     // Multi-line chat preview (clickable to open full chat)
-    val recentChat = state.chatLog.takeLast(6)
+    val recentChat = state.chatLog.takeLast(12)
+    val chatScrollState = rememberScrollState()
+    LaunchedEffect(state.chatLog.size) {
+      if (recentChat.isNotEmpty()) {
+        chatScrollState.scrollTo(chatScrollState.maxValue)
+      }
+    }
     if (recentChat.isNotEmpty()) {
-      Text(
-        text = recentChat.joinToString("\n"),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurface,
+      Column(
         modifier =
           Modifier
             .fillMaxWidth()
-            .height(96.dp)
+            .height(144.dp)
             .background(ChatBg, RoundedCornerShape(8.dp))
             .padding(8.dp)
+            .verticalScroll(chatScrollState)
             .clickable { onChat() },
-      )
+      ) {
+        recentChat.forEach { msg ->
+          Text(
+            text = msg,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+      }
     }
 
     // Game table
@@ -187,12 +202,14 @@ fun GameScreen(
       ) {
         Text("Pick Up")
       }
-      Button(
-        onClick = { viewModel.skip() },
-        enabled = !state.isGameOver,
-        modifier = Modifier.weight(1f),
-      ) {
-        Text("Skip")
+      if (state.canSkip) {
+        Button(
+          onClick = { viewModel.skip() },
+          enabled = !state.isGameOver,
+          modifier = Modifier.weight(1f),
+        ) {
+          Text("Skip")
+        }
       }
     }
   }

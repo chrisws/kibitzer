@@ -192,4 +192,9 @@ class CheatRulesTest {
     val played = listOf(Card.ACE_SPADES, Card.ACE_HEARTS, Card.TWO_CLUBS)
     assertFalse(state.isBidValid(played))
   }
+
+  @Test
+  fun `canSkip is false`() {
+    assertFalse(CheatRules().canSkip())
+  }
 }

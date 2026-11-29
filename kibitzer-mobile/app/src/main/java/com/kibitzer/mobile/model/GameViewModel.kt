@@ -513,6 +513,7 @@ class GameViewModel(
       } else {
         ""
       }
+    val canSkip = ctrl?.rooms?.get(0)?.rules?.canSkip() ?: false
     _state.value =
       _state.value.copy(
         myHand = newHand,
@@ -524,6 +525,7 @@ class GameViewModel(
         players = updatedPlayers,
         isGameOver = isOver,
         winner = winner,
+        canSkip = canSkip,
       )
   }
 

@@ -110,4 +110,9 @@ class GoFishRulesTest {
   fun `setNextTurn is true`() {
     assertTrue(rules.setNextTurn(Hand()))
   }
+
+  @Test
+  fun `canSkip is true`() {
+    assertTrue(rules.canSkip())
+  }
 }

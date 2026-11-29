@@ -128,4 +128,9 @@ class OldMaidRulesTest {
   fun `DECK_CARDS includes 2S`() {
     assertTrue(OldMaidRules.DECK_CARDS.contains(Card.TWO_SPADES))
   }
+
+  @Test
+  fun `canSkip is false`() {
+    assertFalse(rules.canSkip())
+  }
 }

@@ -79,6 +79,7 @@ data class GameState(
   val connectionState: ConnectionState = ConnectionState.DISCONNECTED,
   val chatLog: List<String> = emptyList(),
   val discoveredGames: List<DiscoveredGame> = emptyList(),
+  val canSkip: Boolean = false,
 ) {
   val myTurn: Boolean
     get() = currentTurn == mySessionId

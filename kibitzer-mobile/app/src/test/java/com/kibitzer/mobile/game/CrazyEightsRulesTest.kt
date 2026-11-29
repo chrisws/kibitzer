@@ -144,4 +144,9 @@ class CrazyEightsRulesTest {
     assertTrue(valid.contains(Card.EIGHT_SPADES))
     assertFalse(valid.contains(Card.KING_DIAMONDS))
   }
+
+  @Test
+  fun `canSkip is false`() {
+    assertFalse(rules.canSkip())
+  }
 }

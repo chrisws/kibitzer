@@ -483,6 +483,9 @@ class Controller(
   private fun skip(player: Player): Message {
     val room = rooms[player.room]
     if (player.state == PlayerState.DEALT && player.sessionId == room.turn) {
+      if (!room.rules.canSkip()) {
+        return Message("message", "${player.name()} cannot skip in ${room.rules.name()}")
+      }
       room.turn = nextTurn(player.room)
       val message = "${player.name()} skipped their turn"
       return cardsMessage(null, player.room, message)
