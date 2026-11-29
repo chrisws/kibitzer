@@ -93,6 +93,7 @@ fun GameScreen(
         modifier =
           Modifier
             .fillMaxWidth()
+            .height(96.dp)
             .background(ChatBg, RoundedCornerShape(8.dp))
             .padding(8.dp)
             .clickable { onChat() },

@@ -185,25 +185,25 @@ class AiPlayer(
     val hand = player.hand
     val deck = room.deck
 
-    val eights = hand.toList().filter { it.name[0] == '8' }
+    val eights = hand.toList().filter { it.code[0] == '8' }
     val last = deck.lastPlay
 
     if (last == null) {
       if (eights.isNotEmpty() && difficulty == Difficulty.HARD) {
-        return "putd:[\"${eights[0].name}\"]"
+        return "putd:[\"${eights[0].code}\"]"
       }
       val lowest = hand.toList().minBy { rank2A(it) }
-      return "putd:[\"${lowest.name}\"]"
+      return "putd:[\"${lowest.code}\"]"
     }
 
-    val matching = hand.toList().filter { rank2A(it) == rank2A(last) }
+    val matching = hand.toList().filter { rank2A(it) == rank2A(last) || it.suit == last.suit }
     if (matching.isNotEmpty()) {
       val card = matching.minBy { it.ordinal }
       return "putd:[\"${card.code}\"]"
     }
 
     if (eights.isNotEmpty()) {
-      return "putd:[\"${eights[0].name}\"]"
+      return "putd:[\"${eights[0].code}\"]"
     }
 
     return "picu:1"

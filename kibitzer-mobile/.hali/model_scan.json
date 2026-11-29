@@ -1,0 +1,20 @@
+[
+  {
+    "hash": "c1206e661372291ae5aad10b38c13817668d9ecf",
+    "model": "/home/chrisws/models/Swift-1.5-Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf",
+    "sha256": "319fe0342142510ddd07e87f9cc7a4ed78718257",
+    "scanned_at": "2026-11-29T21:53:03",
+    "verdict": "MALICIOUS",
+    "gguf_version": 3,
+    "n_tensors": 866,
+    "n_kv": 49,
+    "file_size": 12120016896,
+    "expected_eof": 12120016896,
+    "overlay_bytes": 0,
+    "overlay_entropy": 0,
+    "slack_nonzero": 6,
+    "findings": [
+      {"severity": "CRITICAL", "category": "slack_bytes", "description": "Non-zero bytes in alignment slack: 6/32"}
+    ]
+  }
+]

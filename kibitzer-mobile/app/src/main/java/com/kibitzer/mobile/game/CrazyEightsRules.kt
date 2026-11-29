@@ -28,7 +28,8 @@ class CrazyEightsRules : Rules() {
     if (deck.discardSize == 0) return true
     val last = deck.lastPlay ?: return true
     if (hand.hasEqual(Card.EIGHT_CLUBS, ::rank2A)) return true
-    return hand.hasEqual(last, ::rank2A)
+    if (hand.hasEqual(last, ::rank2A)) return true
+    return hand.toList().any { it.suit == last.suit }
   }
 
   override fun canRevoke(): Boolean = false
@@ -51,7 +52,8 @@ class CrazyEightsRules : Rules() {
     if (deck.discardSize == 0) return true
     val last = deck.lastPlay ?: return true
     if (rank2A(card) == rank2A(Card.EIGHT_CLUBS)) return true
-    return rank2A(card) == rank2A(last)
+    if (rank2A(card) == rank2A(last)) return true
+    return card.suit == last.suit
   }
 
   override fun findValidCards(
@@ -61,7 +63,9 @@ class CrazyEightsRules : Rules() {
     if (deck.discardSize == 0) return hand.toList()
     val last = deck.lastPlay ?: return hand.toList()
     return hand.toList().filter { card ->
-      rank2A(card) == rank2A(Card.EIGHT_CLUBS) || rank2A(card) == rank2A(last)
+      rank2A(card) == rank2A(Card.EIGHT_CLUBS) ||
+        rank2A(card) == rank2A(last) ||
+        card.suit == last.suit
     }
   }
 
@@ -77,4 +81,17 @@ class CrazyEightsRules : Rules() {
   override fun noPlayTakesDiscard(): Boolean = true
 
   override fun setNextTurn(hand: Hand): Boolean = true
+
+  override fun pickupExplanation(
+    deck: Deck,
+    hand: Hand,
+  ): String {
+    val last = deck.lastPlay
+    if (last == null) return "no valid plays available"
+    return "no card matches rank ${last.code[0]} or suit ${last.suit}"
+  }
+
+  override fun clearExplanation(
+    hand: Hand,
+  ): String = "8s are wild — deck cleared"
 }

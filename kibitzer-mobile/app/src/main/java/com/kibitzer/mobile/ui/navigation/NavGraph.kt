@@ -87,7 +87,7 @@ fun NavGraph(viewModel: GameViewModel) {
       GameScreen(
         viewModel = viewModel,
         onGameOver = { navController.navigate(Routes.GAME_OVER) },
-        onHelp = { navController.navigate(Routes.HELP) },
+        onHelp = { navController.navigate(Routes.GAME_RULES) },
         onChat = { navController.navigate(Routes.CHAT) },
       )
     }

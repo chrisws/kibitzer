@@ -62,4 +62,13 @@ abstract class Rules {
     deck: Deck,
     hand: Hand,
   ): String = "Not a valid play"
+
+  open fun pickupExplanation(
+    deck: Deck,
+    hand: Hand,
+  ): String = "no valid plays available"
+
+  open fun clearExplanation(
+    hand: Hand,
+  ): String = "deck cleared"
 }

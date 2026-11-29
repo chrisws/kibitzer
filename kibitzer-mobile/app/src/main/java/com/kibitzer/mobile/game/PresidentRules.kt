@@ -149,4 +149,17 @@ class PresidentRules : Rules() {
   override fun noPlayTakesDiscard(): Boolean = true
 
   override fun setNextTurn(hand: Hand): Boolean = true
+
+  override fun pickupExplanation(
+    deck: Deck,
+    hand: Hand,
+  ): String {
+    val last = deck.lastPlay
+    if (last == null) return "no valid plays available"
+    return "no rank higher than ${rankName(last)} with ${deck.lastSize} card${if (deck.lastSize != 1) "s" else ""}"
+  }
+
+  override fun clearExplanation(
+    hand: Hand,
+  ): String = "four of a kind — deck cleared"
 }

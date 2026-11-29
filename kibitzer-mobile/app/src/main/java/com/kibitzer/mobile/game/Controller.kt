@@ -310,7 +310,8 @@ class Controller(
     if (rules.noPlayTakesDiscard() && deck.discardSize > 0) {
       val picked = deck.discard.toList()
       deck.takeDiscard(player.hand)
-      val message = StringBuilder("Picked up discard: $picked")
+      val reason = rules.pickupExplanation(deck, player.hand)
+      val message = StringBuilder("Picked up discard: $picked ($reason)")
       player.hand.sort(rules.getRank())
       room.saveState(player)
       setNextTurn(player.room, message)
@@ -376,13 +377,18 @@ class Controller(
       room.saveState(player)
       player.hand.remove(hand)
       deck.putdown(hand)
+      var cleared = false
       if (rules.clearDiscard(hand)) {
         deck.clearDiscard()
+        cleared = true
       }
       if (rules.isWinningPlay(deck, player.hand)) {
         return gameover(player)
       }
       val message = StringBuilder("${player.name()} played $hand")
+      if (cleared) {
+        message.append(" — ${rules.clearExplanation(hand)}")
+      }
       if (deck.discardSize < hand.size) {
         message.append(
           ", discard pile now has ${deck.discardSize} card${if (deck.discardSize != 1) "s" else ""}",
