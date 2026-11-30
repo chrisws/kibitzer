@@ -27,7 +27,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
-import com.kibitzer.R
 import com.kibitzer.ble.BleClient
 import com.kibitzer.ble.BleHost
 import com.kibitzer.ble.BleService
