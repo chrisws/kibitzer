@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,9 +16,9 @@ fun localProp(key: String): String {
 
 android {
     namespace = "com.kibitzer"
-    compileSdk = 34
+  compileSdk = 37
 
-    signingConfigs {
+  signingConfigs {
         create("release") {
             storeFile = file(localProp("storeFile"))
             storePassword = localProp("storePassword")
@@ -28,7 +30,7 @@ android {
     defaultConfig {
         applicationId = "com.kibitzer"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -47,12 +49,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+  compileSdkMinor = 2
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

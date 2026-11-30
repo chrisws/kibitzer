@@ -69,7 +69,7 @@ class BleClient(
     val adapter = adapter ?: return
     val scanner = adapter.bluetoothLeScanner ?: return
 
-    scanCallback =
+    val callback =
       object : ScanCallback() {
         override fun onScanResult(
           callbackType: Int,
@@ -96,7 +96,8 @@ class BleClient(
         }
       }
 
-    scanner.startScan(scanCallback)
+    scanCallback = callback
+    scanner.startScan(callback)
     Log.d(TAG, "BLE scan started")
   }
 
