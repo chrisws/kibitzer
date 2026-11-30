@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 fun HomeScreen(
   onPlayWithFriends: () -> Unit,
   onPlayWithAi: () -> Unit,
+  onHighScores: () -> Unit,
   onHelp: () -> Unit,
   onSettings: () -> Unit,
 ) {
@@ -65,6 +66,10 @@ fun HomeScreen(
     Spacer(modifier = Modifier.height(16.dp))
     Button(onClick = onPlayWithAi, modifier = Modifier.fillMaxWidth()) {
       Text("Play with AI")
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Button(onClick = onHighScores, modifier = Modifier.fillMaxWidth()) {
+      Text("High Scores")
     }
     Spacer(modifier = Modifier.height(16.dp))
     Button(onClick = onHelp, modifier = Modifier.fillMaxWidth()) {

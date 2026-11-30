@@ -20,11 +20,13 @@
 package com.kibitzer.mobile
 
 import android.app.Application
+import com.kibitzer.mobile.model.HighScoreManager
 import com.kibitzer.mobile.model.SettingsManager
 
 class KibitzerApp : Application() {
   override fun onCreate() {
     super.onCreate()
     SettingsManager.init(this)
+    HighScoreManager.init(this)
   }
 }

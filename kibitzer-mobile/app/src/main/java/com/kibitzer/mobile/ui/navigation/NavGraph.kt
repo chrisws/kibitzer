@@ -34,6 +34,7 @@ import com.kibitzer.mobile.ui.screens.GameOverScreen
 import com.kibitzer.mobile.ui.screens.GameRulesScreen
 import com.kibitzer.mobile.ui.screens.GameScreen
 import com.kibitzer.mobile.ui.screens.HelpScreen
+import com.kibitzer.mobile.ui.screens.HighScoresScreen
 import com.kibitzer.mobile.ui.screens.HomeScreen
 import com.kibitzer.mobile.ui.screens.LobbyScreen
 import com.kibitzer.mobile.ui.screens.SettingsScreen
@@ -50,6 +51,7 @@ object Routes {
   const val ABOUT = "about"
   const val CHAT = "chat"
   const val SETTINGS = "settings"
+  const val HIGH_SCORES = "high_scores"
 }
 
 @Composable
@@ -65,6 +67,7 @@ fun NavGraph(viewModel: GameViewModel) {
       HomeScreen(
         onPlayWithFriends = { navController.navigate(Routes.LOBBY) },
         onPlayWithAi = { navController.navigate(Routes.AI_LOBBY) },
+        onHighScores = { navController.navigate(Routes.HIGH_SCORES) },
         onHelp = { navController.navigate(Routes.HELP) },
         onSettings = { navController.navigate(Routes.SETTINGS) },
       )
@@ -130,6 +133,11 @@ fun NavGraph(viewModel: GameViewModel) {
     }
     composable(Routes.SETTINGS) {
       SettingsScreen(
+        onBack = { navController.popBackStack() },
+      )
+    }
+    composable(Routes.HIGH_SCORES) {
+      HighScoresScreen(
         onBack = { navController.popBackStack() },
       )
     }

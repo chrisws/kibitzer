@@ -382,6 +382,26 @@ class GameViewModel(
     _state.value = _state.value.copy(screen = screen)
   }
 
+  fun recordScore() {
+    val state = _state.value
+    if (!state.isGameOver) return
+    val myPlayer = state.myPlayer
+    val player = myPlayer?.nickname ?: "You"
+    val score = myPlayer?.points ?: 0
+    val numPlayers = state.players.size
+    val won = state.winner.equals(player, ignoreCase = true)
+    val highScore =
+      HighScore(
+        game = state.game.name,
+        player = player,
+        score = score,
+        numPlayers = numPlayers,
+        won = won,
+        timestamp = System.currentTimeMillis(),
+      )
+    HighScoreManager.addScore(highScore)
+  }
+
   fun clearMessage() {
     _state.value = _state.value.copy(message = "")
   }
@@ -514,6 +534,7 @@ class GameViewModel(
         ""
       }
     val canSkip = ctrl?.rooms?.get(0)?.rules?.canSkip() ?: false
+    val wasOver = _state.value.isGameOver
     _state.value =
       _state.value.copy(
         myHand = newHand,
@@ -527,6 +548,9 @@ class GameViewModel(
         winner = winner,
         canSkip = canSkip,
       )
+    if (isOver && !wasOver) {
+      recordScore()
+    }
   }
 
   private fun handleStateUpdate(json: String) {
@@ -546,6 +570,7 @@ class GameViewModel(
 
       val game = gameName?.let { Game.fromName(it) } ?: _state.value.game
 
+      val wasOver = _state.value.isGameOver
       _state.value =
         _state.value.copy(
           myHand = newHand,
@@ -557,6 +582,9 @@ class GameViewModel(
           mySessionId = sessionId,
           isGameOver = turn == -1,
         )
+      if (turn == -1 && !wasOver) {
+        recordScore()
+      }
     } catch (e: Exception) {
       _state.value = _state.value.copy(message = "Parse error: ${e.message}")
     }
