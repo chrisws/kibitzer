@@ -561,7 +561,8 @@ class ControllerTest {
     ctrl.handle("deal:", id1)
 
     // In FREE game, pickup draws from pack (not discard)
-    val msg = ctrl.handle("picu:1", id2)
+    // After deal, it's id1's turn
+    val msg = ctrl.handle("picu:1", id1)
     assertEquals("cards", msg.id)
     val data = msg.data as String
     val obj =
@@ -599,9 +600,8 @@ class ControllerTest {
     hand.remove(card)
     ctrl.handle("putd:${Hand().apply { add(card) }.toJson()}", id1)
 
-    // Exhaust the pack by dealing many cards to force pack empty scenario
-    // Actually in FREE with 2 players, handSize=26, so pack has 0 cards after deal
-    // So pickup should go to discard
+    // Empty the pack to force pickup from discard
+    ctrl.rooms[0].deck.pack.clear()
     val msg = ctrl.handle("picu:1", id2)
     assertEquals("cards", msg.id)
     val data = msg.data as String
@@ -611,8 +611,7 @@ class ControllerTest {
         .fromJson(data, com.google.gson.JsonObject::class.java)
     val message = obj.get("message")?.asString ?: ""
 
-    // With 2 players in FREE, handSize = 52/2 = 26, pack is empty after deal
-    // So this should pick from discard
+    // Pack was emptied above, so this should pick from discard
     assertTrue(
       "Should pick from discard: $message",
       message.contains("Picked from discard"),
