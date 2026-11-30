@@ -64,6 +64,12 @@ fun GameScreen(
   val state by viewModel.state.collectAsState()
   var selectedCards by remember { mutableStateOf(setOf<Card>()) }
 
+  LaunchedEffect(state.isGameOver) {
+    if (state.isGameOver) {
+      onGameOver()
+    }
+  }
+
   Column(
     modifier =
       Modifier

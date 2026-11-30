@@ -364,4 +364,30 @@ class PresidentRulesTest {
   fun `canSkip is false`() {
     assertFalse(rules.canSkip())
   }
+
+  // --- clearExplanation tests ---
+
+  @Test
+  fun `clearExplanation for 3 of clubs`() {
+    val hand = Hand().apply { add(Card.THREE_CLUBS) }
+    assertEquals("3 of clubs — deck cleared", rules.clearExplanation(hand))
+  }
+
+  @Test
+  fun `clearExplanation for 10 of clubs`() {
+    val hand = Hand().apply { add(Card.TEN_CLUBS) }
+    assertEquals("10 of clubs — deck cleared", rules.clearExplanation(hand))
+  }
+
+  @Test
+  fun `clearExplanation for four of a kind`() {
+    val hand =
+      Hand().apply {
+        add(Card.FOUR_CLUBS)
+        add(Card.FOUR_HEARTS)
+        add(Card.FOUR_SPADES)
+        add(Card.FOUR_DIAMONDS)
+      }
+    assertEquals("four of a kind — deck cleared", rules.clearExplanation(hand))
+  }
 }

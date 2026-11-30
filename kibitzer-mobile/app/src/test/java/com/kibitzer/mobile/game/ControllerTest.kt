@@ -508,4 +508,122 @@ class ControllerTest {
     val msg = controller.handle("skip:", id1)
     assertEquals("cards", msg.id)
   }
+
+  @Test
+  fun `pickup message uses abbreviated card codes not enum names`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.PRESIDENT)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    // Play a card to create a discard pile
+    val hand = ctrl.findSession(id1)!!.hand
+    val card = hand.peek()
+    hand.remove(card)
+    val playHand = Hand().apply { add(card) }
+    ctrl.handle("putd:${playHand.toJson()}", id1)
+
+    // Pickup from discard
+    val msg = ctrl.handle("picu:1", id2)
+    assertEquals("cards", msg.id)
+    val data = msg.data as String
+    val obj =
+      com.google.gson
+        .Gson()
+        .fromJson(data, com.google.gson.JsonObject::class.java)
+    val message = obj.get("message")?.asString ?: ""
+
+    // Should contain the abbreviated code (e.g. "7D") not the enum name (e.g. "SEVEN_DIAMONDS")
+    assertTrue(
+      "Message should contain card code '${card.code}': $message",
+      message.contains(card.code),
+    )
+    // Should NOT contain the enum name
+    assertFalse(
+      "Message should not contain enum name '${card.name}': $message",
+      message.contains(card.name),
+    )
+  }
+
+  @Test
+  fun `pickup from pack message uses abbreviated card codes`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.FREE)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    // In FREE game, pickup draws from pack (not discard)
+    val msg = ctrl.handle("picu:1", id2)
+    assertEquals("cards", msg.id)
+    val data = msg.data as String
+    val obj =
+      com.google.gson
+        .Gson()
+        .fromJson(data, com.google.gson.JsonObject::class.java)
+    val message = obj.get("message")?.asString ?: ""
+
+    // Should contain "Picked:" and use code format (2 chars: rank+suit)
+    assertTrue("Message should contain 'Picked:': $message", message.contains("Picked:"))
+    // Extract the card code after "Picked: "
+    val code = message.removePrefix("Picked: ").trim()
+    assertTrue(
+      "Card code should be 2 chars (got '$code')",
+      code.length == 2,
+    )
+    // Should be a valid card code
+    assertNotNull("Should be a valid card: $code", Card.fromName(code))
+  }
+
+  @Test
+  fun `pickup from discard (pack empty) message uses abbreviated card codes`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.FREE)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    // Play a card to create discard
+    val hand = ctrl.findSession(id1)!!.hand
+    val card = hand.peek()
+    hand.remove(card)
+    ctrl.handle("putd:${Hand().apply { add(card) }.toJson()}", id1)
+
+    // Exhaust the pack by dealing many cards to force pack empty scenario
+    // Actually in FREE with 2 players, handSize=26, so pack has 0 cards after deal
+    // So pickup should go to discard
+    val msg = ctrl.handle("picu:1", id2)
+    assertEquals("cards", msg.id)
+    val data = msg.data as String
+    val obj =
+      com.google.gson
+        .Gson()
+        .fromJson(data, com.google.gson.JsonObject::class.java)
+    val message = obj.get("message")?.asString ?: ""
+
+    // With 2 players in FREE, handSize = 52/2 = 26, pack is empty after deal
+    // So this should pick from discard
+    assertTrue(
+      "Should pick from discard: $message",
+      message.contains("Picked from discard"),
+    )
+    assertTrue(
+      "Should contain card code: $message",
+      message.contains(card.code),
+    )
+    assertFalse(
+      "Should not contain enum name: $message",
+      message.contains(card.name),
+    )
+  }
 }

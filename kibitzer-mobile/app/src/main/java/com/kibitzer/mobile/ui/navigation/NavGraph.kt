@@ -94,7 +94,7 @@ fun NavGraph(viewModel: GameViewModel) {
     composable(Routes.GAME_OVER) {
       GameOverScreen(
         viewModel = viewModel,
-        onPlayAgain = { navController.navigate(Routes.LOBBY) },
+        onPlayAgain = { navController.popBackStack(Routes.GAME, inclusive = true) },
         onHome = { navController.popBackStack(Routes.HOME, inclusive = true) },
       )
     }
@@ -113,6 +113,7 @@ fun NavGraph(viewModel: GameViewModel) {
     }
     composable(Routes.GAME_RULES) {
       GameRulesScreen(
+        game = state.game,
         onBack = { navController.popBackStack() },
       )
     }

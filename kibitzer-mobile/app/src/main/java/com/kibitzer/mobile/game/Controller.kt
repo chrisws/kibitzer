@@ -308,7 +308,7 @@ class Controller(
     val deck = room.deck
 
     if (rules.noPlayTakesDiscard() && deck.discardSize > 0) {
-      val picked = deck.discard.toList()
+      val picked = deck.discard.toList().joinToString(" ") { it.code }
       deck.takeDiscard(player.hand)
       val reason = rules.pickupExplanation(deck, player.hand)
       val message = StringBuilder("Picked up discard: $picked ($reason)")

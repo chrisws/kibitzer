@@ -134,4 +134,25 @@ class HandTest {
     assertEquals(Card.KING_SPADES, hand.pop())
     assertEquals(1, hand.size)
   }
+
+  @Test
+  fun `toString uses abbreviated card codes`() {
+    val hand = Hand()
+    hand.add(Card.SEVEN_DIAMONDS)
+    hand.add(Card.EIGHT_HEARTS)
+    assertEquals("7D 8H", hand.toString())
+  }
+
+  @Test
+  fun `toString of empty hand says empty`() {
+    val hand = Hand()
+    assertEquals("empty!", hand.toString())
+  }
+
+  @Test
+  fun `toString single card shows just the code`() {
+    val hand = Hand()
+    hand.add(Card.ACE_SPADES)
+    assertEquals("AS", hand.toString())
+  }
 }

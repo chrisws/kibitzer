@@ -161,5 +161,9 @@ class PresidentRules : Rules() {
 
   override fun clearExplanation(
     hand: Hand,
-  ): String = "four of a kind — deck cleared"
+  ): String {
+    if (hand.has(Card.THREE_CLUBS)) return "3 of clubs — deck cleared"
+    if (hand.has(Card.TEN_CLUBS)) return "10 of clubs — deck cleared"
+    return "four of a kind — deck cleared"
+  }
 }

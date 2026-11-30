@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,14 @@ fun PileView(
   compact: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
+  val scrollState = rememberScrollState()
+
+  LaunchedEffect(cards.size) {
+    if (cards.isNotEmpty()) {
+      scrollState.scrollTo(Int.MAX_VALUE)
+    }
+  }
+
   Column(
     modifier = modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -56,7 +65,7 @@ fun PileView(
         modifier =
           Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scrollState)
             .padding(horizontal = 8.dp),
         items = cards,
       ) { itemModifier, card ->
