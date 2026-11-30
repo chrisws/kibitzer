@@ -52,6 +52,7 @@ import com.kibitzer.mobile.game.AiPlayer
 import com.kibitzer.mobile.game.Game
 import com.kibitzer.mobile.model.GameViewModel
 import com.kibitzer.mobile.model.SettingsManager
+import com.kibitzer.mobile.ui.components.BackButton
 import com.kibitzer.mobile.ui.components.GameDetailsCard
 
 @Composable
@@ -207,9 +208,7 @@ fun AiLobbyScreen(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-        Text("Back")
-      }
+      BackButton(onClick = onBack, modifier = Modifier.weight(1f))
       Button(
         onClick = {
           viewModel.startAiGame(

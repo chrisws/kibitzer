@@ -29,8 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import com.kibitzer.mobile.ui.components.BackButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -66,12 +66,7 @@ fun GameRulesScreen(
     }
 
     Spacer(modifier = Modifier.height(16.dp))
-    OutlinedButton(
-      onClick = onBack,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text("Back")
-    }
+    BackButton(onClick = onBack)
   }
 }
 

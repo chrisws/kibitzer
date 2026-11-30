@@ -33,7 +33,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kibitzer.mobile.model.HighScore
 import com.kibitzer.mobile.model.HighScoreManager
+import com.kibitzer.mobile.ui.components.BackButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -68,7 +68,7 @@ fun HighScoresScreen(
 
     if (scores.isEmpty()) {
       Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.weight(1f).fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
       ) {
@@ -94,9 +94,7 @@ fun HighScoresScreen(
     }
 
     Spacer(modifier = Modifier.height(16.dp))
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-      Text("Back")
-    }
+    BackButton(onClick = onBack)
   }
 }
 

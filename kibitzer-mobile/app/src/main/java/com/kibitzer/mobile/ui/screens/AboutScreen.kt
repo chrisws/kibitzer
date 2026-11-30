@@ -27,8 +27,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import com.kibitzer.mobile.ui.components.BackButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,11 +61,6 @@ fun AboutScreen(onBack: () -> Unit) {
       style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(48.dp))
-    OutlinedButton(
-      onClick = onBack,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text("Back")
-    }
+    BackButton(onClick = onBack)
   }
 }

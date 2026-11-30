@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kibitzer.mobile.model.SettingsManager
+import com.kibitzer.mobile.ui.components.BackButton
 
 @Composable
 fun SettingsScreen(
@@ -101,11 +101,6 @@ fun SettingsScreen(
 
     Spacer(modifier = Modifier.height(32.dp))
 
-    OutlinedButton(
-      onClick = onBack,
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Text("Back")
-    }
+    BackButton(onClick = onBack)
   }
 }
