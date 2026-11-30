@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -97,6 +98,24 @@ fun SettingsScreen(
         checked = SettingsManager.compactCards,
         onCheckedChange = { SettingsManager.updateCompactCards(it) },
       )
+    }
+
+    Text(
+      text = "Text size",
+      style = MaterialTheme.typography.bodyLarge,
+    )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      val options = listOf(1.0f to "100%", 1.2f to "120%", 1.5f to "150%", 2.0f to "200%")
+      for ((scale, label) in options) {
+        FilterChip(
+          selected = SettingsManager.textScale == scale,
+          onClick = { SettingsManager.updateTextScale(scale) },
+          label = { Text(label) },
+        )
+      }
     }
 
     Spacer(modifier = Modifier.height(32.dp))

@@ -121,6 +121,7 @@ fun AiLobbyScreen(
       text = "AI Opponents: $numAiPlayers",
       style = MaterialTheme.typography.titleMedium,
     )
+    @Suppress("DEPRECATION")
     Slider(
       value = numAiPlayers.toFloat(),
       onValueChange = { numAiPlayers = it.toInt().coerceIn(1, 5) },

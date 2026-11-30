@@ -110,9 +110,10 @@ class BleClient(
 
   // --- Connection ---
 
+  @Suppress("DEPRECATION")
   fun connect(device: BluetoothDevice) {
     stopScan()
-    gatt = device.connectGatt(context, false, this)
+    gatt = device.connectGatt(context, false, this, BluetoothDevice.TRANSPORT_LE)
     Log.d(TAG, "Connecting to ${device.address}")
   }
 
@@ -177,10 +178,12 @@ class BleClient(
     Log.d(TAG, "Services discovered, notifications enabled")
   }
 
+  @Deprecated("Deprecated in Java")
   override fun onCharacteristicChanged(
     gatt: BluetoothGatt,
     characteristic: BluetoothGattCharacteristic,
   ) {
+    @Suppress("DEPRECATION")
     val value = characteristic.value ?: return
     when (characteristic.uuid) {
       GattConstants.CHAR_STATE -> handleStateChunk(value)
@@ -189,6 +192,7 @@ class BleClient(
     }
   }
 
+  @Deprecated("Deprecated in Java")
   override fun onCharacteristicRead(
     gatt: BluetoothGatt,
     characteristic: BluetoothGattCharacteristic,
@@ -253,8 +257,7 @@ class BleClient(
 
     val chunks = chunker.split(command)
     for (chunk in chunks) {
-      char.value = chunk
-      gatt.writeCharacteristic(char)
+      gatt.writeCharacteristic(char, chunk, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
     }
     Log.d(TAG, "Sent command: $command (${chunks.size} chunk(s))")
   }

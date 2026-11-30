@@ -11,3 +11,5 @@ settings.json
 user-approved.txt
 hali-common.log
 security_audit.json
+kibitzer.keystore
+model_scan_report.json

@@ -248,7 +248,7 @@ class AiPlayer(
         val h = Hand().apply { final.forEach { add(it) } }
         return "putd:${h.toJson()}"
       }
-      CheatState.Phase.RESOLVING -> "skip:"
+      CheatState.Phase.RESOLVING -> { }
     }
     return "skip:"
   }

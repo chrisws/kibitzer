@@ -19,7 +19,6 @@
 
 package com.kibitzer.ui.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,7 @@ fun BackButton(
 ) {
   OutlinedButton(
     onClick = onClick,
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier,
   ) {
     Text("Back")
   }

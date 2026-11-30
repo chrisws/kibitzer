@@ -171,7 +171,7 @@ class GameService :
   private fun buildNotification(text: String): Notification {
     val builder =
       Notification
-        .Builder(this)
+        .Builder(this, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_dialog_info)
         .setContentTitle("Kibitzer")
         .setContentText(text)

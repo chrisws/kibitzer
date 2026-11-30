@@ -28,6 +28,7 @@ object SettingsManager {
   private const val PREFS_NAME = "kibitzer_settings"
   private const val KEY_COMPACT_CARDS = "compact_cards"
   private const val KEY_NICKNAME = "nickname"
+  private const val KEY_TEXT_SCALE = "text_scale"
 
   private var appContext: Context? = null
 
@@ -37,11 +38,15 @@ object SettingsManager {
   var nickname: String by mutableStateOf("")
     private set
 
+  var textScale: Float by mutableStateOf(1.0f)
+    private set
+
   fun init(context: Context) {
     appContext = context.applicationContext
     val prefs = appContext!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     compactCards = prefs.getBoolean(KEY_COMPACT_CARDS, true)
     nickname = prefs.getString(KEY_NICKNAME, "") ?: ""
+    textScale = prefs.getFloat(KEY_TEXT_SCALE, 1.0f)
     android.util.Log.d("SettingsMgr", "init: nickname from prefs='$nickname'")
     if (nickname.isEmpty()) {
       val deviceName = android.provider.Settings.Global.getString(
@@ -66,6 +71,14 @@ object SettingsManager {
     appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       ?.edit()
       ?.putString(KEY_NICKNAME, value)
+      ?.apply()
+  }
+
+  fun updateTextScale(value: Float) {
+    textScale = value
+    appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      ?.edit()
+      ?.putFloat(KEY_TEXT_SCALE, value)
       ?.apply()
   }
 }

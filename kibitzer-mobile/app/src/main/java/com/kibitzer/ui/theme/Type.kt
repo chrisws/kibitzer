@@ -25,83 +25,83 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val KibitzerTypography =
+fun KibitzerTypography(scale: Float = 1f): Typography =
   Typography(
     displayLarge =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Bold,
-        fontSize = 57.sp,
-        lineHeight = 64.sp,
+        fontSize = (57 * scale).sp,
+        lineHeight = (64 * scale).sp,
       ),
     headlineLarge =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
+        fontSize = (30 * scale).sp,
+        lineHeight = (36 * scale).sp,
       ),
     headlineMedium =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
+        fontSize = (24 * scale).sp,
+        lineHeight = (30 * scale).sp,
       ),
     titleLarge =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = (22 * scale).sp,
+        lineHeight = (28 * scale).sp,
       ),
     titleMedium =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
+        fontSize = (16 * scale).sp,
+        lineHeight = (24 * scale).sp,
       ),
     bodyLarge =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
+        fontSize = (16 * scale).sp,
+        lineHeight = (24 * scale).sp,
       ),
     bodyMedium =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = (14 * scale).sp,
+        lineHeight = (20 * scale).sp,
       ),
     bodySmall =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = (12 * scale).sp,
+        lineHeight = (16 * scale).sp,
       ),
     labelLarge =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = (14 * scale).sp,
+        lineHeight = (20 * scale).sp,
       ),
     labelMedium =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = (12 * scale).sp,
+        lineHeight = (16 * scale).sp,
       ),
     labelSmall =
       TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
+        fontSize = (11 * scale).sp,
+        lineHeight = (16 * scale).sp,
       ),
   )

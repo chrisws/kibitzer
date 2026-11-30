@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.kibitzer.model.SettingsManager
 
 private val DarkColorScheme =
   darkColorScheme(
@@ -60,7 +61,7 @@ fun KibitzerTheme(
 ) {
   MaterialTheme(
     colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-    typography = KibitzerTypography,
+    typography = KibitzerTypography(SettingsManager.textScale),
     content = content,
   )
 }

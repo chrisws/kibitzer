@@ -1,21 +1,19 @@
 {
-  "total_turns": 6,
-  "total_llm_ms": 810813,
-  "total_tool_calls": 124,
-  "total_tool_errors": 2,
-  "peak_kv_pct": 69.2703,
-  "total_tokens": 30539,
-  "cumulative_tokens": 1003181,
-  "cumulative_tool_calls": 2876,
-  "cumulative_tool_errors": 57,
-  "cumulative_turns": 198,
-  "cumulative_llm_ms": 3.44469e+07,
+  "total_turns": 4,
+  "total_llm_ms": 329777,
+  "total_tool_calls": 42,
+  "total_tool_errors": 1,
+  "peak_kv_pct": 33.2458,
+  "total_tokens": 6047,
+  "cumulative_tokens": 1036340,
+  "cumulative_tool_calls": 3059,
+  "cumulative_tool_errors": 59,
+  "cumulative_turns": 210,
+  "cumulative_llm_ms": 3.54325e+07,
   "turns": [
-    {"turn": 1, "llm_ms": 59836.2, "tokens": 1878, "tool_calls": 14, "tool_errors": 0, "kv_pct": 14.4089, "files_read": 3, "files_written": 2},
-    {"turn": 2, "llm_ms": 32665.2, "tokens": 1175, "tool_calls": 6, "tool_errors": 0, "kv_pct": 22.7158, "files_read": 2, "files_written": 1},
-    {"turn": 3, "llm_ms": 69504.9, "tokens": 2814, "tool_calls": 11, "tool_errors": 0, "kv_pct": 37.6724, "files_read": 9, "files_written": 1},
-    {"turn": 4, "llm_ms": 179536, "tokens": 6188, "tool_calls": 21, "tool_errors": 0, "kv_pct": 64.9475, "files_read": 15, "files_written": 3},
-    {"turn": 5, "llm_ms": 28139.5, "tokens": 795, "tool_calls": 2, "tool_errors": 0, "kv_pct": 69.2703, "files_read": 0, "files_written": 1},
-    {"turn": 6, "llm_ms": 441132, "tokens": 17689, "tool_calls": 70, "tool_errors": 2, "kv_pct": 38.6978, "files_read": 34, "files_written": 15}
+    {"turn": 1, "llm_ms": 119877, "tokens": 2430, "tool_calls": 23, "tool_errors": 0, "kv_pct": 18.5074, "files_read": 8, "files_written": 1},
+    {"turn": 2, "llm_ms": 9523.18, "tokens": 326, "tool_calls": 5, "tool_errors": 1, "kv_pct": 23.0164, "files_read": 0, "files_written": 0},
+    {"turn": 3, "llm_ms": 43347.7, "tokens": 632, "tool_calls": 3, "tool_errors": 0, "kv_pct": 24.2279, "files_read": 2, "files_written": 0},
+    {"turn": 4, "llm_ms": 157030, "tokens": 2659, "tool_calls": 11, "tool_errors": 0, "kv_pct": 33.2458, "files_read": 2, "files_written": 5}
   ]
 }
