@@ -5,9 +5,25 @@ plugins {
     id("org.jmailen.kotlinter") version("4.4.1")
 }
 
+// Load signing config from local.properties
+fun localProp(key: String): String {
+    val file = rootProject.file("local.properties")
+    if (!file.exists()) return ""
+        return file.readLines().firstOrNull { it.startsWith("$key=") }?.substringAfter("=") ?: ""
+}
+
 android {
     namespace = "com.kibitzer"
     compileSdk = 34
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(localProp("storeFile"))
+            storePassword = localProp("storePassword")
+            keyAlias = localProp("keyAlias")
+            keyPassword = localProp("keyPassword")
+        }
+    }
 
     defaultConfig {
         applicationId = "com.kibitzer"
@@ -22,6 +38,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -40,20 +57,20 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.compose.ui:ui:1.7.3")
-    implementation("androidx.compose.ui:ui-tooling-preview:1.7.3")
-    implementation("androidx.compose.foundation:foundation:1.7.3")
-    implementation("androidx.compose.material3:material3:1.2.1")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
-    implementation("androidx.navigation:navigation-compose:2.7.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.compose.ui:ui:1.13.0")
+    implementation("androidx.compose.ui:ui-tooling-preview:1.13.0")
+    implementation("androidx.compose.foundation:foundation:1.13.0")
+    implementation("androidx.compose.material3:material3:1.5.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("com.google.code.gson:gson:2.15.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
-    debugImplementation("androidx.compose.ui:ui-tooling:1.7.3")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    debugImplementation("androidx.compose.ui:ui-tooling:1.13.0")
 }
