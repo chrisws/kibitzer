@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.kibitzer.mobile"
+    namespace = "com.kibitzer"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.kibitzer.mobile"
+        applicationId = "com.kibitzer"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
