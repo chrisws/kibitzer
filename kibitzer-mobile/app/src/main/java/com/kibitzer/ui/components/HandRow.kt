@@ -45,7 +45,7 @@ fun HandRow(
   OverlappingCardRow(
     overlap = if (compact) 40.dp else 0.dp,
     spacing = if (compact) 0.dp else 4.dp,
-    cardWidth = 72.dp,
+    cardWidth = 84.dp,
     modifier =
       modifier
         .fillMaxWidth()
@@ -59,7 +59,7 @@ fun HandRow(
       faceDown = faceDown,
       modifier =
         itemModifier
-          .size(width = 72.dp, height = 100.dp)
+          .size(width = 84.dp, height = 117.dp)
           .offset(y = if (isSelected) (-6).dp else 0.dp)
           .border(
             width = if (isSelected) 2.dp else 0.dp,

@@ -61,7 +61,7 @@ fun PileView(
     } else {
       OverlappingCardRow(
         overlap = if (compact) 40.dp else 0.dp,
-        cardWidth = 72.dp,
+        cardWidth = 84.dp,
         modifier =
           Modifier
             .fillMaxWidth()
@@ -72,7 +72,7 @@ fun PileView(
         CardView(
           card = card,
           faceDown = faceDown,
-          modifier = itemModifier.size(width = 72.dp, height = 100.dp),
+          modifier = itemModifier.size(width = 84.dp, height = 117.dp),
         )
       }
       Text(

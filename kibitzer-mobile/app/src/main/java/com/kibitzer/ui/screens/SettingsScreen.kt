@@ -108,7 +108,7 @@ fun SettingsScreen(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      val options = listOf(1.0f to "100%", 1.2f to "120%", 1.5f to "150%", 2.0f to "200%")
+      val options = listOf(1.0f to "100%", 1.2f to "120%", 1.3f to "130%")
       for ((scale, label) in options) {
         FilterChip(
           selected = SettingsManager.textScale == scale,
