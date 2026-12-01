@@ -240,4 +240,54 @@ class ChatBotTest {
     val b2 = ChatBot(Random(1))
     assertEquals(b1.greet(), b2.greet())
   }
+
+  // --- mistakeLip ---
+
+  @Test
+  fun `mistakeLip returns non-empty string`() {
+    val lip = bot.mistakeLip()
+    assertTrue(lip.isNotEmpty())
+  }
+
+  @Test
+  fun `mistakeLip is deterministic with seeded random`() {
+    val b1 = ChatBot(Random(99))
+    val b2 = ChatBot(Random(99))
+    assertEquals(b1.mistakeLip(), b2.mistakeLip())
+  }
+
+  @Test
+  fun `mistakeLip produces varied results over calls`() {
+    val b = ChatBot(Random(7))
+    val results = (1..20).map { b.mistakeLip() }.toSet()
+    assertTrue(results.size > 1)
+  }
+
+  @Test
+  fun `mistakeLip returns a sentence with punctuation`() {
+    val lip = bot.mistakeLip()
+    assertTrue(lip.contains(".") || lip.contains("!") || lip.contains("?"))
+  }
+
+  // --- personalityLine ---
+
+  @Test
+  fun `personalityLine returns non-empty string`() {
+    val line = bot.personalityLine()
+    assertTrue(line.isNotEmpty())
+  }
+
+  @Test
+  fun `personalityLine is deterministic with seeded random`() {
+    val b1 = ChatBot(Random(55))
+    val b2 = ChatBot(Random(55))
+    assertEquals(b1.personalityLine(), b2.personalityLine())
+  }
+
+  @Test
+  fun `personalityLine produces varied results over calls`() {
+    val b = ChatBot(Random(3))
+    val results = (1..30).map { b.personalityLine() }.toSet()
+    assertTrue(results.size > 1)
+  }
 }

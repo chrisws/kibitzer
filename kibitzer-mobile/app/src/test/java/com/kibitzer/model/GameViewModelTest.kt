@@ -180,6 +180,28 @@ class GameViewModelTest {
     assertFalse(result)
   }
 
+  @Test
+  fun `putdown returns false and shows wait message when not player turn`() {
+    viewModel.startAiGame(Game.PRESIDENT, numAiPlayers = 1)
+    val hand = viewModel.state.value.myHand
+    assertTrue(hand.isNotEmpty())
+
+    // Play first card — valid, advances turn to AI
+    val firstCard = hand[0]
+    val result1 = viewModel.putdown(listOf(firstCard))
+    assertTrue(result1)
+
+    // Now it's AI's turn — try to play again
+    val remaining = viewModel.state.value.myHand
+    assertTrue(remaining.isNotEmpty())
+    val result2 = viewModel.putdown(listOf(remaining[0]))
+    assertFalse(result2)
+
+    // Chat log should contain the "wait for your turn" message
+    val chat = viewModel.state.value.chatLog
+    assertTrue(chat.any { it.contains("wait for your turn") })
+  }
+
   // --- Navigation and message ---
 
   @Test

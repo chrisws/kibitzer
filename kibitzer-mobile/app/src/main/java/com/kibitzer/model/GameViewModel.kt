@@ -275,16 +275,22 @@ class GameViewModel(
       val msg = ctrl.handle("putd:${hand.toJson()}", humanSessionId)
       Log.d("Play", "putdown: response id='${msg.id}', data='${msg.data}'")
       if (msg.id == "message") {
+        val data = msg.data as? String ?: ""
+        if (data.contains("wait for your turn")) {
+          aiSay(data)
+          return false
+        }
         val room = ctrl.rooms[0]
         val myHand = ctrl.findSession(humanSessionId)?.hand ?: Hand()
         val reason = room.rules.invalidReason(room.deck, hand)
         val validCards = room.rules.findValidCards(room.deck, myHand)
+        val lip = chatBotList.firstOrNull()?.mistakeLip() ?: ""
         val hint =
           if (validCards.isNotEmpty()) {
             val names = validCards.joinToString(", ") { it.code }
-            "$reason — try: $names"
+            "$lip $reason — try: $names"
           } else {
-            "$reason — no valid plays, pick up a card."
+            "$lip $reason — no valid plays, pick up a card."
           }
         _state.value = _state.value.copy(message = hint)
         aiSay(hint)
@@ -336,7 +342,14 @@ class GameViewModel(
   private fun aiSay(text: String) {
     if (aiPlayerList.isEmpty()) return
     val name = aiPlayerList[0].name
-    _state.value = _state.value.copy(chatLog = _state.value.chatLog + "$name: $text")
+    val bot = chatBotList.firstOrNull()
+    val prefix =
+      if (bot != null && kotlin.random.Random.nextFloat() < 0.15f) {
+        bot.personalityLine() + " "
+      } else {
+        ""
+      }
+    _state.value = _state.value.copy(chatLog = _state.value.chatLog + "$name: $prefix$text")
   }
 
   fun bid(count: Int) {

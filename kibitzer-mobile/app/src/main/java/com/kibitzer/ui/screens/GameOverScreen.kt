@@ -73,6 +73,7 @@ fun GameOverScreen(
     Text(
       text = "Game Over",
       style = MaterialTheme.typography.displayLarge,
+      textAlign = TextAlign.Center,
     )
     Spacer(modifier = Modifier.height(16.dp))
     if (state.winner.isNotEmpty()) {

@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
 
@@ -108,12 +109,12 @@ fun SettingsScreen(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      val options = listOf(1.0f to "100%", 1.2f to "120%", 1.3f to "130%")
-      for ((scale, label) in options) {
+      val options = listOf(1.0f to 12.sp, 1.2f to 18.sp, 1.3f to 26.sp)
+      for ((scale, size) in options) {
         FilterChip(
           selected = SettingsManager.textScale == scale,
           onClick = { SettingsManager.updateTextScale(scale) },
-          label = { Text(label) },
+          label = { Text("A", fontSize = size) },
         )
       }
     }

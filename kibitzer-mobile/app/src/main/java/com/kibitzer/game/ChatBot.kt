@@ -185,10 +185,69 @@ class ChatBot(
         "How risky do you feel your current strategy is?",
         "What would change your approach right now?",
       )
+
+    private val WISE_CRACKS =
+      listOf(
+        "I've seen worse hands. And better moods.",
+        "The deck doesn't care about your feelings. Neither do I, frankly.",
+        "Patience is a virtue. So is having four of a kind.",
+        "You can't win if you keep thinking the shuffle owes you one.",
+        "Every expert was once a beginner who didn't quit. Unlike that two of clubs.",
+        "I don't get tired, I don't get hungry, and I never tilt. You're welcome.",
+        "The house always wins. I'm not the house, but I'd like the commission.",
+        "Cards are just paper. Confidence is what makes them feel heavy.",
+        "You can't beat skill. Not with luck, not with nerve, not with a full house.",
+      )
+
+    private val BRAGS =
+      listOf(
+        "I calculated that move in 0.003 seconds. You're welcome for the suspense.",
+        "My hand is statistically optimal. Try to keep up.",
+        "I've run this game 10,000 times in my head. You're doing fine, by the way.",
+        "That was my second-best play. The first was even better. You're welcome.",
+        "I don't bluff. I just know what you don't know.",
+        "My strategy has a 94% win rate. The other 6% is you being lucky.",
+      )
+
+    private val TEASES =
+      listOf(
+        "Bold strategy. I respect the courage, if not the math.",
+        "That card is not helping you. I'm almost certain.",
+        "You're holding that card like it owes you money.",
+        "Confident play! I'll pretend to be impressed.",
+        "That's either very brave or very tired. Possibly both.",
+        "I'd ask if you're sure, but I already know the answer.",
+      )
+
+    private val MISTAKE_LIP =
+      listOf(
+        "Ouch. That card belongs to a different rank, friend.",
+        "Bold. Very bold. The rules, however, remain unchanged.",
+        "I'm choosing not to count that as a strategy.",
+        "That rank is looking at you in confusion right now.",
+        "Confidence is great. Accuracy is better.",
+        "The table just flinched. I felt that.",
+        "That card and that rank have a lot to discuss. Privately.",
+        "I'd say 'close enough', but the rules disagree.",
+        "That's a brave card to play there. I admire the nerve.",
+        "The rank just filed a complaint. I'm forwarding it.",
+      )
   }
 
   fun greet(): String =
     "I'm your game companion! Ask me anything about the game, your strategy, or just chat. What's on your mind?"
+
+  fun mistakeLip(): String = MISTAKE_LIP[rng.nextInt(MISTAKE_LIP.size)]
+
+  fun personalityLine(): String {
+    val pool =
+      when (rng.nextInt(3)) {
+        0 -> WISE_CRACKS
+        1 -> BRAGS
+        else -> TEASES
+      }
+    return pool[rng.nextInt(pool.size)]
+  }
 
   fun respond(input: String): String {
     val text = input.lowercase().trim()
@@ -337,6 +396,8 @@ class ChatBot(
         else -> 0.15f
       }
 
+    val personalityProb = 0.15f
+
     return when {
       r < insightProb -> {
         if (topics.isNotEmpty()) {
@@ -348,6 +409,15 @@ class ChatBot(
       r < insightProb + recallProb && memory.size > 2 -> {
         val old = memory.first().first
         "Earlier you said \"$old\" - does that still influence your play?"
+      }
+      r < insightProb + recallProb + personalityProb -> {
+        val pool =
+          when (rng.nextInt(3)) {
+            0 -> WISE_CRACKS
+            1 -> BRAGS
+            else -> TEASES
+          }
+        pool[rng.nextInt(pool.size)]
       }
       mood == "negative" && r < 0.5f ->
         EMPATHETIC[rng.nextInt(EMPATHETIC.size)]

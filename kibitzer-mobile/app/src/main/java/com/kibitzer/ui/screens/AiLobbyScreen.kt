@@ -47,7 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kibitzer.game.AiPlayer
 import com.kibitzer.game.Game
 import com.kibitzer.model.GameViewModel
@@ -148,6 +150,9 @@ fun AiLobbyScreen(
           Text(
             text = d.name,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
           )
         }
       }
