@@ -14,27 +14,29 @@
   <rect x="16" y="16" width="480" height="480" rx="96" ry="96" fill="url(#bg)"/>
 
   <!-- Back card (face down, rotated) -->
-  <g transform="translate(256,256) rotate(-12) translate(-256,-256)">
-    <rect x="148" y="148" width="160" height="220" rx="16" ry="16" fill="#283593" stroke="#5c6bc0" stroke-width="4"/>
-    <rect x="164" y="164" width="128" height="188" rx="10" ry="10" fill="none" stroke="#5c6bc0" stroke-width="2" stroke-dasharray="8,6"/>
-    <polygon points="228,210 248,230 228,250 208,230" fill="#5c6bc0" opacity="0.5"/>
-    <polygon points="228,270 248,290 228,310 208,290" fill="#5c6bc0" opacity="0.5"/>
+  <g transform="translate(256,256) rotate(-10) translate(-256,-256)">
+    <rect x="106" y="66" width="260" height="360" rx="20" ry="20" fill="#283593" stroke="#5c6bc0" stroke-width="4"/>
+    <rect x="122" y="82" width="228" height="328" rx="14" ry="14" fill="none" stroke="#5c6bc0" stroke-width="2" stroke-dasharray="10,7"/>
+    <polygon points="236,160 266,190 236,220 206,190" fill="#5c6bc0" opacity="0.5"/>
+    <polygon points="236,260 266,290 236,320 206,290" fill="#5c6bc0" opacity="0.5"/>
   </g>
 
   <!-- Front card (face up, showing spade) -->
-  <g transform="translate(256,256) rotate(8) translate(-256,-256)">
-    <rect x="204" y="136" width="160" height="220" rx="16" ry="16" fill="url(#cardFace)" stroke="#9fa8da" stroke-width="3"/>
-    <g transform="translate(284,246)">
-      <path d="M0,-48 C-8,-32 -36,-16 -36,8 C-36,24 -24,36 -8,36 C-2,36 2,32 4,28 C6,32 10,36 16,36 C32,36 44,24 44,8 C44,-16 16,-32 8,-48 C4,-56 -4,-56 -8,-48 Z" fill="#1a237e"/>
-      <rect x="-6" y="36" width="12" height="24" rx="3" fill="#1a237e"/>
+  <g transform="translate(256,256) rotate(7) translate(-256,-256)">
+    <rect x="146" y="76" width="260" height="360" rx="20" ry="20" fill="url(#cardFace)" stroke="#9fa8da" stroke-width="3"/>
+    <!-- Spade symbol -->
+    <g transform="translate(276,226)">
+      <path d="M0,-56 C-10,-38 -42,-18 -42,10 C-42,28 -28,42 -10,42 C-3,42 2,38 5,33 C7,38 12,42 18,42 C38,42 52,28 52,10 C52,-18 20,-38 10,-56 C5,-65 -5,-65 -10,-56 Z" fill="#1a237e"/>
+      <rect x="-7" y="42" width="14" height="28" rx="4" fill="#1a237e"/>
     </g>
-    <text x="220" y="172" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="bold" fill="#1a237e">A</text>
-    <text x="348" y="336" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="bold" fill="#1a237e" transform="rotate(180,348,336)">A</text>
-  </g>
-
-  <!-- Bluetooth symbol (top-right corner) -->
-  <g transform="translate(396,100)">
-    <circle cx="0" cy="0" r="28" fill="#2979ff" opacity="0.9"/>
-    <path d="M-8,-16 L8,0 L-8,16 M-8,-16 L8,16 M-8,0 L8,-16" stroke="#ffffff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Rank top-left -->
+    <text x="164" y="118" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="bold" fill="#1a237e">A</text>
+    <!-- Rank bottom-right (inverted) -->
+    <text x="388" y="414" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="bold" fill="#1a237e" transform="rotate(180,388,414)">A</text>
+    <!-- Bluetooth symbol inside card, bottom-right area -->
+    <g transform="translate(370,370)">
+      <circle cx="0" cy="0" r="22" fill="#2979ff" opacity="0.9"/>
+      <path d="M-6,-13 L6,0 L-6,13 M-6,-13 L6,13 M-6,0 L6,-13" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
   </g>
 </svg>

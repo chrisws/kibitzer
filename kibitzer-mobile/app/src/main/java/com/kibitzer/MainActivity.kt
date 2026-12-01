@@ -28,8 +28,8 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.kibitzer.model.BleConnection
 import com.kibitzer.model.GameViewModel
-import com.kibitzer.service.GameService
 import com.kibitzer.ui.navigation.NavGraph
 import com.kibitzer.ui.theme.KibitzerTheme
 
@@ -40,8 +40,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
 
-    val service = GameService()
-    viewModel = GameViewModel(service)
+    val connection = BleConnection(this)
+    viewModel = GameViewModel(connection)
 
     setContent {
       KibitzerTheme {
