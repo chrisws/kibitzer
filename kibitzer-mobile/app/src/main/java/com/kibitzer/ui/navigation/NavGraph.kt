@@ -32,8 +32,10 @@ import com.kibitzer.ui.screens.ChatScreen
 import com.kibitzer.ui.screens.ConnectionHelpScreen
 import com.kibitzer.ui.screens.GameOverScreen
 import com.kibitzer.ui.screens.GameRulesScreen
+import com.kibitzer.ui.screens.BattleshipScreen
 import com.kibitzer.ui.screens.GameScreen
 import com.kibitzer.ui.screens.HelpScreen
+import com.kibitzer.ui.screens.RummikubScreen
 import com.kibitzer.ui.screens.HighScoresScreen
 import com.kibitzer.ui.screens.HomeScreen
 import com.kibitzer.ui.screens.LobbyScreen
@@ -87,12 +89,26 @@ fun NavGraph(viewModel: GameViewModel) {
       )
     }
     composable(Routes.GAME) {
-      GameScreen(
-        viewModel = viewModel,
-        onGameOver = { navController.navigate(Routes.GAME_OVER) },
-        onHelp = { navController.navigate(Routes.GAME_RULES) },
-        onChat = { navController.navigate(Routes.CHAT) },
-      )
+      when (state.game) {
+        com.kibitzer.game.Game.BATTLESHIP -> BattleshipScreen(
+          viewModel = viewModel,
+          onGameOver = { navController.navigate(Routes.GAME_OVER) },
+          onHelp = { navController.navigate(Routes.GAME_RULES) },
+          onChat = { navController.navigate(Routes.CHAT) },
+        )
+        com.kibitzer.game.Game.RUMMIKUB -> RummikubScreen(
+          viewModel = viewModel,
+          onGameOver = { navController.navigate(Routes.GAME_OVER) },
+          onHelp = { navController.navigate(Routes.GAME_RULES) },
+          onChat = { navController.navigate(Routes.CHAT) },
+        )
+        else -> GameScreen(
+          viewModel = viewModel,
+          onGameOver = { navController.navigate(Routes.GAME_OVER) },
+          onHelp = { navController.navigate(Routes.GAME_RULES) },
+          onChat = { navController.navigate(Routes.CHAT) },
+        )
+      }
     }
     composable(Routes.GAME_OVER) {
       GameOverScreen(

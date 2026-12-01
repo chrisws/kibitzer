@@ -79,8 +79,36 @@ fun Game.rulesSections(): List<Pair<String, String>> {
     Game.CHEAT -> cheatRules()
     Game.OLD_MAID -> oldMaidRules()
     Game.GO_FISH -> goFishRules()
+    Game.BATTLESHIP -> battleshipRules()
+    Game.RUMMIKUB -> rummikubRules()
   }
 }
+
+private fun battleshipRules(): List<Pair<String, String>> =
+  listOf(
+    "Objective" to "Sink all of your opponent's ships before they sink yours.",
+    "Setup" to
+      "Each player places 5 ships (sizes 5, 4, 3, 3, 2) on a 10x10 grid. " +
+        "Ships cannot overlap and must stay within the grid.",
+    "How to Play" to
+      "Take turns firing at a grid cell. If you hit a ship, you fire again. " +
+        "If you miss, turn passes to the other player.",
+    "Winning" to "The first player to sink all enemy ships wins.",
+  )
+
+private fun rummikubRules(): List<Pair<String, String>> =
+  listOf(
+    "Objective" to "Be the first to play all tiles from your rack.",
+    "Setup" to
+      "Each player draws 14 tiles from a pool of 106 (1-13 in 4 colors + 2 jokers). " +
+        "The first player must make an initial meld with a total value of at least 30.",
+    "How to Play" to
+      "Place tiles on the table in valid runs (same color, sequential) " +
+        "or sets (same number, different colors). Jokers can substitute any tile.",
+    "Drawing" to
+      "If you cannot play, draw one tile from the pool.",
+    "Winning" to "The first player to empty their rack wins.",
+  )
 
 private fun presidentRules(): List<Pair<String, String>> =
   listOf(

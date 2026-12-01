@@ -491,6 +491,10 @@ class GameViewModel(
 
   private fun syncStateFromController(msg: Message) {
     Log.d("GameVM", "syncStateFromController: msg.id=${msg.id}, data=${msg.data}")
+    if (msg.id == "board") {
+      syncBoardStateFromController(msg)
+      return
+    }
     if (msg.id != "cards") {
       Log.d("GameVM", "syncStateFromController: SKIP - id is '${msg.id}', not 'cards'")
       return
@@ -570,6 +574,72 @@ class GameViewModel(
     try {
       val msg = parseMessage(json)
       if (msg == null) return
+
+      // Handle board game messages
+      if (msg.id == "board") {
+        val data = msg.data as? String ?: return
+        val obj = gson.fromJson(data, JsonObject::class.java) ?: return
+        val message = obj.get("message")?.asString ?: ""
+        val currentPlayer = obj.get("currentPlayer")?.asInt ?: -1
+        val winner = obj.get("winner")?.asInt ?: -1
+
+        val baseUpdate =
+          _state.value.copy(
+            message = message,
+            currentTurn = currentPlayer,
+            isGameOver = winner != -1 || obj.get("gameOver")?.asBoolean ?: false,
+          )
+
+        if (_state.value.game == Game.BATTLESHIP) {
+          val phase = obj.get("phase")?.asString ?: "PLAYING"
+          val myGrid = parseNestedStringList(obj, "myGrid")
+          val opponentGrid = parseNestedStringList(obj, "opponentGrid")
+          val myShots = parseStringList(obj, "myShots")
+          val myShips = obj.get("myShips")?.asString ?: "[]"
+          val placingPlayer = obj.get("placingPlayer")?.asInt ?: -1
+          val placingShipIndex = obj.get("placingShipIndex")?.asInt ?: 0
+          val probeCount = obj.get("probeCount")?.asInt ?: 0
+
+          _state.value =
+            baseUpdate.copy(
+              battleship =
+                BattleshipUiState(
+                  phase = phase,
+                  myGrid = myGrid,
+                  opponentGrid = opponentGrid,
+                  myShots = myShots,
+                  myShips = myShips,
+                  placingPlayer = placingPlayer,
+                  placingShipIndex = placingShipIndex,
+                  currentPlayer = currentPlayer,
+                  probeCount = probeCount,
+                  winner = winner,
+                ),
+            )
+        } else if (_state.value.game == Game.RUMMIKUB) {
+          val rack = obj.get("rack")?.asString ?: "[]"
+          val table = obj.get("table")?.asString ?: "[]"
+          val pool = obj.get("pool")?.asInt ?: 0
+          val firstMoveDone = obj.get("firstMoveDone")?.asBoolean ?: false
+          val gameOver = obj.get("gameOver")?.asBoolean ?: false
+
+          _state.value =
+            baseUpdate.copy(
+              rummikub =
+                RummikubUiState(
+                  rack = rack,
+                  table = table,
+                  pool = pool,
+                  firstMoveDone = firstMoveDone,
+                  currentPlayer = currentPlayer,
+                  winner = winner,
+                  gameOver = gameOver,
+                ),
+            )
+        }
+        return
+      }
+
       val data = msg.data as? String ?: return
       val obj = gson.fromJson(data, JsonObject::class.java) ?: return
 
@@ -678,6 +748,136 @@ class GameViewModel(
       }
     Log.d("GameVM", "parseCardList: key='$key' -> ${result.size} cards = $result")
     return result
+  }
+
+  // --- Board game methods ---
+
+  fun boardPutdown(payload: String) {
+    if (_state.value.gameMode == GameMode.AI) {
+      val ctrl = controller ?: return
+      val msg = ctrl.handle("putd:$payload", humanSessionId)
+      if (msg.id == "message") {
+        _state.value = _state.value.copy(message = msg.data as? String ?: "")
+        return
+      }
+      syncStateFromController(msg)
+      if (aiSessionIds.contains(_state.value.currentTurn) && !_state.value.isGameOver) {
+        viewModelScope.launch { aiTurn() }
+      }
+    } else {
+      connection.sendCommand("putd:$payload")
+    }
+  }
+
+  fun boardPickup() {
+    if (_state.value.gameMode == GameMode.AI) {
+      val ctrl = controller ?: return
+      val msg = ctrl.handle("picu:1", humanSessionId)
+      if (msg.id == "message") {
+        _state.value = _state.value.copy(message = msg.data as? String ?: "")
+        return
+      }
+      syncStateFromController(msg)
+      if (aiSessionIds.contains(_state.value.currentTurn) && !_state.value.isGameOver) {
+        viewModelScope.launch { aiTurn() }
+      }
+    } else {
+      connection.sendCommand("picu:1")
+    }
+  }
+
+  private fun syncBoardStateFromController(msg: Message) {
+    val data = msg.data as? String ?: return
+    val obj: JsonObject? =
+      try {
+        gson.fromJson(data, JsonObject::class.java)
+      } catch (e: JsonSyntaxException) {
+        return
+      }
+    if (obj == null) return
+
+    val message = obj.get("message")?.asString ?: ""
+    val currentPlayer = obj.get("currentPlayer")?.asInt ?: -1
+    val winner = obj.get("winner")?.asInt ?: -1
+
+    val baseUpdate =
+      _state.value.copy(
+        message = message,
+        currentTurn = currentPlayer,
+        isGameOver = winner != -1 || obj.get("gameOver")?.asBoolean ?: false,
+      )
+
+    if (_state.value.game == Game.BATTLESHIP) {
+      val phase = obj.get("phase")?.asString ?: "PLAYING"
+      val myGrid = parseNestedStringList(obj, "myGrid")
+      val opponentGrid = parseNestedStringList(obj, "opponentGrid")
+      val myShots = parseStringList(obj, "myShots")
+      val myShips = obj.get("myShips")?.asString ?: "[]"
+      val placingPlayer = obj.get("placingPlayer")?.asInt ?: -1
+      val placingShipIndex = obj.get("placingShipIndex")?.asInt ?: 0
+      val probeCount = obj.get("probeCount")?.asInt ?: 0
+
+      _state.value =
+        baseUpdate.copy(
+          battleship =
+            BattleshipUiState(
+              phase = phase,
+              myGrid = myGrid,
+              opponentGrid = opponentGrid,
+              myShots = myShots,
+              myShips = myShips,
+              placingPlayer = placingPlayer,
+              placingShipIndex = placingShipIndex,
+              currentPlayer = currentPlayer,
+              probeCount = probeCount,
+              winner = winner,
+            ),
+        )
+    } else if (_state.value.game == Game.RUMMIKUB) {
+      val rack = obj.get("rack")?.asString ?: "[]"
+      val table = obj.get("table")?.asString ?: "[]"
+      val pool = obj.get("pool")?.asInt ?: 0
+      val firstMoveDone = obj.get("firstMoveDone")?.asBoolean ?: false
+      val gameOver = obj.get("gameOver")?.asBoolean ?: false
+
+      _state.value =
+        baseUpdate.copy(
+          rummikub =
+            RummikubUiState(
+              rack = rack,
+              table = table,
+              pool = pool,
+              firstMoveDone = firstMoveDone,
+              currentPlayer = currentPlayer,
+              winner = winner,
+              gameOver = gameOver,
+            ),
+        )
+    }
+  }
+
+  private fun parseStringList(
+    obj: JsonObject,
+    key: String,
+  ): List<String> {
+    val arr = obj.get(key)
+    if (arr == null || !arr.isJsonArray) return emptyList()
+    return arr.asJsonArray.map { it.asString }
+  }
+
+  private fun parseNestedStringList(
+    obj: JsonObject,
+    key: String,
+  ): List<List<String>> {
+    val arr = obj.get(key)
+    if (arr == null || !arr.isJsonArray) return emptyList()
+    return arr.asJsonArray.map { sectorArr ->
+      if (sectorArr.isJsonArray) {
+        sectorArr.asJsonArray.map { it.asString }
+      } else {
+        listOf(sectorArr.asString)
+      }
+    }
   }
 
   override fun onCleared() {

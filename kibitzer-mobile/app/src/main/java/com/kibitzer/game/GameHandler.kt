@@ -25,4 +25,10 @@ interface GameHandler {
     player: Player,
     hand: Hand,
   ): Message
+
+  fun handleRawPutdown(
+    controller: Controller,
+    player: Player,
+    payload: String,
+  ): Message = Message("message", "not supported")
 }

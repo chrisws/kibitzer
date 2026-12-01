@@ -29,6 +29,8 @@ class Room(
   var cheatState: CheatState = CheatState()
   var activeSuit: Char? = null
   var gameOver: Boolean = false
+  var battleship: BattleshipState? = null
+  var rummikub: RummikubState? = null
 
   var saveDeck: Deck? = null
   var saveHand: Hand? = null

@@ -79,9 +79,10 @@ class GameTest {
   }
 
   @Test
-  fun `all games have maxPlayers of 6`() {
+  fun `all games have valid maxPlayers`() {
     for (game in Game.entries) {
-      assertEquals(6, game.maxPlayers)
+      assertTrue(game.maxPlayers >= game.minPlayers)
+      assertTrue(game.maxPlayers <= 6)
     }
   }
 
@@ -94,6 +95,6 @@ class GameTest {
 
   @Test
   fun `there are exactly 6 games`() {
-    assertEquals(6, Game.entries.size)
+    assertEquals(8, Game.entries.size)
   }
 }

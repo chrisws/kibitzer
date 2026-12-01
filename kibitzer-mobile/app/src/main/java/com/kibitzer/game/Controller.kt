@@ -46,13 +46,19 @@ class Controller(
         Game.CHEAT -> CheatRules()
         Game.OLD_MAID -> OldMaidRules()
         Game.GO_FISH -> GoFishRules()
+        Game.BATTLESHIP -> PresidentRules() // placeholder, not used for board games
+        Game.RUMMIKUB -> PresidentRules() // placeholder, not used for board games
       }
     rooms[0].cheatState = CheatState()
     rooms[0].activeSuit = null
+    rooms[0].battleship = null
+    rooms[0].rummikub = null
     gameHandler =
       when (game) {
         Game.OLD_MAID -> OldMaidHandler()
         Game.GO_FISH -> GoFishHandler()
+        Game.BATTLESHIP -> BattleshipHandler()
+        Game.RUMMIKUB -> RummikubHandler()
         else -> null
       }
   }
@@ -259,6 +265,44 @@ class Controller(
     }
 
     val numPlayers = activePlayers.size
+    val playerIds = activePlayers.map { it.sessionId }
+
+    // Board game initialization
+    if (currentGame == Game.BATTLESHIP) {
+      val state = BattleshipState()
+      state.init(playerIds)
+      room.battleship = state
+      room.gameOver = false
+      activePlayers.forEach { it.state = PlayerState.DEALT }
+      val targetId = state.ships.keys.find { it != player.sessionId } ?: -1
+      val sb = StringBuilder("{")
+      sb.append("\"message\":\"Battleship started — place your ships!\"")
+      sb.append(",\"phase\":\"PLACING\"")
+      sb.append(",\"currentPlayer\":").append(state.currentPlayer)
+      sb.append(",\"placingPlayer\":").append(state.placingPlayer)
+      sb.append(",\"placingShipIndex\":").append(state.placingShipIndex)
+      sb.append(",\"myGrid\":").append(state.gridJson(player.sessionId, player.sessionId))
+      if (targetId != -1) {
+        sb.append(",\"opponentGrid\":").append(state.gridJson(targetId, player.sessionId))
+      }
+      sb.append(",\"myShots\":").append(state.shotsJson(player.sessionId))
+      sb.append(",\"myShips\":").append(state.shipsJson(player.sessionId))
+      sb.append(",\"probeCount\":").append(state.probeCount(player.sessionId))
+      sb.append(",\"winner\":").append(state.winner)
+      sb.append(",\"sessionId\":").append(player.sessionId)
+      sb.append("}")
+      return Message("board", sb.toString())
+    }
+    if (currentGame == Game.RUMMIKUB) {
+      val state = RummikubState()
+      state.init(playerIds)
+      room.rummikub = state
+      room.gameOver = false
+      activePlayers.forEach { it.state = PlayerState.DEALT }
+      val json = state.toJson(player.sessionId)
+      return Message("board", json)
+    }
+
     val cardsPerPlayer = room.rules.handSize(numPlayers)
 
     if (room.rules is OldMaidRules) {
@@ -300,10 +344,20 @@ class Controller(
     player: Player,
     count: String,
   ): Message {
-    if (!isTurn(player)) {
+    // Board games manage their own turn logic in the handler
+    val isBoardGame = currentGame == Game.BATTLESHIP || currentGame == Game.RUMMIKUB
+    if (!isBoardGame && !isTurn(player)) {
       return Message("message", "wait for your turn!")
     }
     val room = rooms[player.room]
+
+    // Rummikub: draw a tile from the pool
+    if (currentGame == Game.RUMMIKUB) {
+      val handler = gameHandler as? RummikubHandler
+        ?: return Message("message", "rummikub handler not found")
+      return handler.handleDraw(this, player)
+    }
+
     val rules = room.rules
     val deck = room.deck
 
@@ -362,11 +416,18 @@ class Controller(
 
     // Delegate to game handler if present
     gameHandler?.let { handler ->
-      val msg = handler.handlePutdown(this, player, hand)
-      // Advance turn after handler processes the putdown
-      val room = rooms[player.room]
-      if (room.turn == player.sessionId) {
-        room.turn = nextTurn(player.room)
+      val msg =
+        if (currentGame == Game.BATTLESHIP || currentGame == Game.RUMMIKUB) {
+          handler.handleRawPutdown(this, player, handJson)
+        } else {
+          handler.handlePutdown(this, player, hand)
+        }
+      // For board games, the handler manages its own turn logic
+      if (currentGame != Game.BATTLESHIP && currentGame != Game.RUMMIKUB) {
+        val room = rooms[player.room]
+        if (room.turn == player.sessionId) {
+          room.turn = nextTurn(player.room)
+        }
       }
       return msg
     }

@@ -61,6 +61,29 @@ enum class GameMode {
   AI,
 }
 
+data class BattleshipUiState(
+  val phase: String = "PLACING",
+  val myGrid: List<List<String>> = emptyList(),
+  val opponentGrid: List<List<String>> = emptyList(),
+  val myShots: List<String> = emptyList(),
+  val myShips: String = "[]",
+  val placingPlayer: Int = -1,
+  val placingShipIndex: Int = 0,
+  val currentPlayer: Int = -1,
+  val probeCount: Int = 0,
+  val winner: Int = -1,
+)
+
+data class RummikubUiState(
+  val rack: String = "[]",
+  val table: String = "[]",
+  val pool: Int = 0,
+  val firstMoveDone: Boolean = false,
+  val currentPlayer: Int = -1,
+  val winner: Int = -1,
+  val gameOver: Boolean = false,
+)
+
 data class GameState(
   val screen: Screen = Screen.HOME,
   val game: Game = Game.PRESIDENT,
@@ -80,10 +103,15 @@ data class GameState(
   val chatLog: List<String> = emptyList(),
   val discoveredGames: List<DiscoveredGame> = emptyList(),
   val canSkip: Boolean = false,
+  val battleship: BattleshipUiState? = null,
+  val rummikub: RummikubUiState? = null,
 ) {
   val myTurn: Boolean
     get() = currentTurn == mySessionId
 
   val myPlayer: PlayerInfo?
     get() = players.find { it.sessionId == mySessionId }
+
+  val isBoardGame: Boolean
+    get() = game == Game.BATTLESHIP || game == Game.RUMMIKUB
 }
