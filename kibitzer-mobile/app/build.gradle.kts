@@ -15,9 +15,9 @@ fun localProp(key: String): String {
 
 android {
     namespace = "com.kibitzer"
-  compileSdk = 37
+    compileSdk = 37
 
-  signingConfigs {
+    signingConfigs {
         create("release") {
             storeFile = file(localProp("storeFile"))
             storePassword = localProp("storePassword")
@@ -30,8 +30,8 @@ android {
         applicationId = "com.kibitzer"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -52,7 +52,7 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
-  compileSdkMinor = 2
+    compileSdkMinor = 2
 }
 
 kotlin {

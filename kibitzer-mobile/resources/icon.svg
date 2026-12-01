@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a237e"/>
+      <stop offset="100%" stop-color="#0d1442"/>
+    </linearGradient>
+    <linearGradient id="cardFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8eaf6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect x="16" y="16" width="480" height="480" rx="96" ry="96" fill="url(#bg)"/>
+
+  <!-- Back card (face down, rotated) -->
+  <g transform="translate(256,256) rotate(-12) translate(-256,-256)">
+    <rect x="148" y="148" width="160" height="220" rx="16" ry="16" fill="#283593" stroke="#5c6bc0" stroke-width="4"/>
+    <rect x="164" y="164" width="128" height="188" rx="10" ry="10" fill="none" stroke="#5c6bc0" stroke-width="2" stroke-dasharray="8,6"/>
+    <polygon points="228,210 248,230 228,250 208,230" fill="#5c6bc0" opacity="0.5"/>
+    <polygon points="228,270 248,290 228,310 208,290" fill="#5c6bc0" opacity="0.5"/>
+  </g>
+
+  <!-- Front card (face up, showing spade) -->
+  <g transform="translate(256,256) rotate(8) translate(-256,-256)">
+    <rect x="204" y="136" width="160" height="220" rx="16" ry="16" fill="url(#cardFace)" stroke="#9fa8da" stroke-width="3"/>
+    <g transform="translate(284,246)">
+      <path d="M0,-48 C-8,-32 -36,-16 -36,8 C-36,24 -24,36 -8,36 C-2,36 2,32 4,28 C6,32 10,36 16,36 C32,36 44,24 44,8 C44,-16 16,-32 8,-48 C4,-56 -4,-56 -8,-48 Z" fill="#1a237e"/>
+      <rect x="-6" y="36" width="12" height="24" rx="3" fill="#1a237e"/>
+    </g>
+    <text x="220" y="172" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="bold" fill="#1a237e">A</text>
+    <text x="348" y="336" font-family="Arial,Helvetica,sans-serif" font-size="28" font-weight="bold" fill="#1a237e" transform="rotate(180,348,336)">A</text>
+  </g>
+
+  <!-- Bluetooth symbol (top-right corner) -->
+  <g transform="translate(396,100)">
+    <circle cx="0" cy="0" r="28" fill="#2979ff" opacity="0.9"/>
+    <path d="M-8,-16 L8,0 L-8,16 M-8,-16 L8,16 M-8,0 L8,-16" stroke="#ffffff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
