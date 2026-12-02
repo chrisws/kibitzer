@@ -60,7 +60,7 @@ can't find an open slot.
 
 ```kotlin
 // game/bb/Cell.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 data class Cell(
     val sector: Int,  // 0..2
@@ -78,7 +78,7 @@ data class Cell(
 
 ```kotlin
 // game/bb/Ship.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 data class Ship(
     val index: Int,        // 0..3
@@ -107,7 +107,7 @@ Direct port of `CFleet::ShipWidth()` and `CFleet::ShipHeight()`.
 
 ```kotlin
 // game/bb/ShipSpec.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 object ShipSpec {
     // Ship class 1: 3×3 (all rotations same)
@@ -140,7 +140,7 @@ object ShipSpec {
 
 ```kotlin
 // game/bb/Rect.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 data class Rect(
     var left: Int = 0,
@@ -161,7 +161,7 @@ Tracks what the AI knows about the opponent's grid. Direct port of
 
 ```kotlin
 // game/bb/StateGrid.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 class StateGrid {
     enum class State { EMPTY, HIT, MISS, PROBE, DESTROYED, INVALID }
@@ -205,7 +205,7 @@ class StateGrid {
 
 ```kotlin
 // game/bb/ProbeCache.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 class ProbeCache(private val maxProbes: Int = 4) {
     var count: Int = maxProbes
@@ -235,13 +235,54 @@ class ProbeCache(private val maxProbes: Int = 4) {
 
 ```kotlin
 // game/bb/Fleet.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
-class Fleet(private val rng: Random) {
-    val ships: List<Ship>
+class Fleet {
+    val ships = mutableListOf<Ship>()
 
-    init {
-        ships = buildFleet(rng)
+    val isComplete: Boolean get() = ships.size == 4
+    val unplacedIndices: List<Int>
+        get() = (0..3).filter { idx -> ships.none { it.index == idx } }
+
+    /**
+     * Validate a placement without committing.
+     * Checks bounds, overlap, hot-zone, max-2-per-sector.
+     */
+    fun canPlace(index: Int, sector: Int, left: Int, top: Int, setup: Int): Boolean {
+        val w = ShipSpec.width(setup)
+        val h = ShipSpec.height(setup)
+        if (left + w > 10 || top + h > 10) return false
+
+        val rc = Rect(left, top, left + w - 1, top + h - 1)
+
+        // Hot-zone avoidance (centre 2×2 for odd, 4×4 for even)
+        val hotZone = if (index % 2 == 1) Rect(4, 4, 5, 5) else Rect(3, 3, 6, 6)
+        if (rc.intersects(hotZone)) return false
+
+        for (s in ships) {
+            if (s.sector != sector) continue
+            val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
+            if (rc.intersects(rcNext)) return false
+            if (ships.count { it.sector == sector } >= 2) return false
+        }
+        return true
+    }
+
+    /**
+     * Place a ship at the given position. Returns false if invalid.
+     */
+    fun placeShip(index: Int, sector: Int, left: Int, top: Int, setup: Int): Boolean {
+        if (index !in 0..3 || ships.any { it.index == index }) return false
+        if (!canPlace(index, sector, left, top, setup)) return false
+        ships.add(Ship(index, sector, left, top, setup, ShipSpec.lives(setup)))
+        return true
+    }
+
+    /**
+     * Remove a previously placed ship (re-drag during setup).
+     */
+    fun removeShip(index: Int) {
+        ships.removeAll { it.index == index }
     }
 
     fun ptOverShip(sector: Int, x: Int, y: Int): Int {
@@ -274,7 +315,29 @@ class Fleet(private val rng: Random) {
         return FireResult.Hit(sector, x, y)
     }
 
-    // --- Ship placement (see below) ---
+    companion object {
+        /**
+         * Generate a fleet with all 4 ships randomly placed (for AI).
+         */
+        fun random(rng: Random): Fleet {
+            val fleet = Fleet()
+            for (i in 0..3) {
+                val rotation = rng.nextInt(4)
+                val setup = rotation * 4 + i
+                var placed = false
+                while (!placed) {
+                    val sector = rng.nextInt(3)
+                    val left = rng.nextInt(10 - ShipSpec.width(setup))
+                    val top = rng.nextInt(10 - ShipSpec.height(setup))
+                    placed = fleet.placeShip(i, sector, left, top, setup)
+                }
+            }
+            return fleet
+        }
+        // Note: The C++ CFleet constructor uses ShipWidth() for both
+        // left and top bounds (a bug). This port correctly uses
+        // ShipSpec.height(setup) for the top coordinate.
+    }
 }
 
 sealed class FireResult {
@@ -293,7 +356,7 @@ sealed class FireResult {
 
 ```kotlin
 // game/bb/Target.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 data class Target(
     var sector: Int = -1,
@@ -313,23 +376,22 @@ instance.
 
 ```kotlin
 // game/bb/BattleBugsState.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
-class BattleBugsState(private val rng: Random) {
-    val localFleet: Fleet
+class BattleBugsState(val localFleet: Fleet) {
     val remoteGrid = StateGrid()
     val probeCache = ProbeCache()
     var mission: Cell = Cell.EMPTY
     var active: Boolean = true
-        private set
 
     enum class Mode { REMOTE, REVIEW, ATTACK, LOCAL }
     var mode: Mode = Mode.REMOTE
         private set
 
-    init {
-        localFleet = Fleet(rng)
-    }
+    fun beginAttack() { mode = Mode.ATTACK }
+    fun beginReview() { mode = Mode.REVIEW }
+    fun beginRemote() { mode = Mode.REMOTE }
+    fun beginLocal() { mode = Mode.LOCAL }
 
     /**
      * Process an incoming fire/probe from the opponent.
@@ -456,8 +518,8 @@ class BattleBugsState(private val rng: Random) {
     fun nextAttack(): String {
         val target = remoteGrid.nextTarget(mission, probeCache)
         mode = Mode.LOCAL
-        return if (target.isProbe) "P" else "F" +
-            "${target.sector}${target.x}${target.y}"
+        val prefix = if (target.isProbe) "P" else "F"
+        return prefix + "${target.sector}${target.x}${target.y}"
     }
 }
 ```
@@ -470,11 +532,12 @@ and win detection.
 
 ```kotlin
 // game/bb/BattleBugsController.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
-class BattleBugsController(private val rng: Random) {
-    val player1 = BattleBugsState(rng)
-    val player2 = BattleBugsState(rng)
+class BattleBugsController(
+    val player1: BattleBugsState,
+    val player2: BattleBugsState,
+) {
 
     var currentPlayer: Int = 1  // 1 or 2
         private set
@@ -512,7 +575,7 @@ class BattleBugsController(private val rng: Random) {
         val attacker = if (currentPlayer == 1) player1 else player2
         val defender = if (currentPlayer == 1) player2 else player1
 
-        attacker.mode = BattleBugsState.Mode.ATTACK
+        attacker.beginAttack()
         val response = defender.onIncomingFire(sector, x, y)
 
         // Update scores
@@ -529,8 +592,6 @@ class BattleBugsController(private val rng: Random) {
             winner = currentPlayer
         }
 
-        // Advance turn
-        currentPlayer = if (currentPlayer == 1) 2 else 1
         return response
     }
 
@@ -551,11 +612,8 @@ class BattleBugsController(private val rng: Random) {
             return "E000"  // error: no probes left
         }
 
-        attacker.mode = BattleBugsState.Mode.ATTACK
+        attacker.beginAttack()
         val response = defender.onIncomingProbe(sector, x, y)
-
-        // Advance turn
-        currentPlayer = if (currentPlayer == 1) 2 else 1
         return response
     }
 
@@ -563,10 +621,15 @@ class BattleBugsController(private val rng: Random) {
      * Handle the result of an outgoing fire/probe.
      * Called by the attacker when they receive the defender's response.
      * The packet is the response from handleFire/handleProbe.
+     * Advances the turn after processing.
      */
     fun handleResult(packet: String) {
         val attacker = if (currentPlayer == 1) player1 else player2
         attacker.onFireResult(packet)
+        // Advance turn after result is processed
+        if (!gameOver) {
+            currentPlayer = if (currentPlayer == 1) 2 else 1
+        }
     }
 
     /**
@@ -574,7 +637,7 @@ class BattleBugsController(private val rng: Random) {
      */
     fun handleReviewDone() {
         val player = if (currentPlayer == 1) player1 else player2
-        player.mode = BattleBugsState.Mode.REMOTE
+        player.beginRemote()
     }
 
     /**
@@ -622,6 +685,8 @@ interface GameBackend {
   fun handle(command: String, sessionId: Int): Message
   fun createSession(): Int
   fun destroySession(sessionId: Int)
+  fun findSession(sessionId: Int): Boolean
+  fun getCurrentGame(): Game
   fun getStateJson(sessionId: Int): String
   fun getPlayersJson(): String
   fun getHandshakeJson(sessionId: Int): String
@@ -635,8 +700,20 @@ interface GameBackend {
 - GATT characteristics need **no changes** — COMMAND/STATE/CHAT/HANDSHAKE/PLAYERS are generic
 
 The host app selects which `GameBackend` to inject based on the active
-game type. If `BATTLE_BUGS`, it wires `BattleBugsController`;
-otherwise `Controller`.
+game type. In `model/BleConnection.kt`, the `BleHost` is constructed
+with the appropriate backend:
+
+```kotlin
+// model/BleConnection.kt
+val backend: GameBackend = when (activeGameType) {
+    GameType.BATTLE_BUGS -> BattleBugsController()
+    else -> Controller()
+}
+val bleHost = BleHost(context, backend)
+```
+
+This keeps `BleHost` and all BLE plumbing game-agnostic — it only
+speaks the `GameBackend` interface.
 
 #### Wire Protocol
 
@@ -659,68 +736,18 @@ characteristic as JSON, chunked by `Chunker`.
 
 ## Ship Placement
 
+Placement logic lives in the `Fleet` class (see above):
+
+- **`Fleet.canPlace(index, sector, left, top, setup)`** — validates
+  bounds, overlap, hot-zone, and max-2-per-sector without committing.
+  Used by the setup screen to highlight valid/invalid cells in real time.
+- **`Fleet.placeShip(index, sector, left, top, setup)`** — commits a
+  placement. Returns `false` if invalid.
+- **`Fleet.removeShip(index)`** — removes a ship (re-drag during setup).
+- **`Fleet.random(rng)`** — companion factory that generates all 4
+  ships at random valid positions (used for AI opponents).
+
 Direct port of `CFleet` constructor + `OverlappedShip()`.
-
-```kotlin
-// game/bb/Fleet.kt (placement section)
-
-private fun buildFleet(rng: Random): List<Ship> {
-    val ships = mutableListOf<Ship>()
-    val lives = intArrayOf(9, 6, 3, 4)  // 3×3, 2×3, 1×3, 2×2
-
-    for (i in 0..3) {
-        // Choose rotation: 0, 4, 8, 12 (column in setup table)
-        val rotation = rng.nextInt(4)
-        val col = rotation * 4
-        val setup = col + i
-
-        // Choose non-overlapping position
-        var sector = 0; var left = 0; var top = 0
-        var valid = false
-        while (!valid) {
-            sector = rng.nextInt(3)
-            left = rng.nextInt(10 - ShipSpec.width(setup))
-            top = rng.nextInt(10 - ShipSpec.height(setup))
-            valid = !overlaps(ships, sector, left, top, setup, i)
-        }
-
-        ships.add(Ship(i, sector, left, top, setup, lives[i]))
-    }
-    return ships
-}
-
-private fun overlaps(
-    existing: List<Ship>,
-    sector: Int, left: Int, top: Int,
-    setup: Int, index: Int
-): Boolean {
-    val w = ShipSpec.width(setup)
-    val h = ShipSpec.height(setup)
-    val rc = Rect(left, top, left + w - 1, top + h - 1)
-
-    // Bounds check
-    if (rc.right >= 10 || rc.bottom >= 10) return true
-
-    // Hot zone avoidance (center 2×2 or 4×4)
-    val hotZone = if (index % 2 == 1) Rect(4, 4, 5, 5) else Rect(3, 3, 6, 6)
-    if (rc.intersects(hotZone)) return true
-
-    for (i in existing.indices) {
-        val s = existing[i]
-        val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
-
-        // No overlap in same sector
-        if (rc.intersects(rcNext) && s.sector == sector) return true
-
-        // Max 2 ships per sector
-        if (s.sector == sector) {
-            val count = existing.count { it.sector == sector }
-            if (count >= 2) return true
-        }
-    }
-    return false
-}
-```
 
 ## AI Targeting (The Core Intelligence)
 
@@ -968,7 +995,7 @@ instead of the card-based `Controller`/`AiPlayer`.
 
 ```kotlin
 // game/bb/BattleBugsAi.kt
-package com.kibitzer.mobile.game.bb
+package com.kibitzer.game.bb
 
 class BattleBugsAi(
     private val seed: Long = 0L,
@@ -1030,16 +1057,16 @@ They use a `BattleBugsViewModel` that wraps `BattleBugsController`.
 ├──────────────────────────────────────────┤
 │                                          │
 │   1  2  3  4  5  6  7  8  9  10         │
-│  1  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  2  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │  ← 10×10 grid
-│  3  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │     tap to fire
-│  4  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  5  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  6  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  7  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  8  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  9  ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
-│  10 ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   A ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   B ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │  ← 10×10 grid
+│   C ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │     tap to fire
+│   D ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   E ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   F ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   G ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   H ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   I ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
+│   J ·  ·  ·  ·  ·  ·  ·  ·  ·  ·        │
 │                                          │
 ├──────────────────────────────────────────┤
 │  [🔥 Fire]  [📡 Probe (2 left)]         │  ← action buttons
@@ -1059,11 +1086,17 @@ They use a `BattleBugsViewModel` that wraps `BattleBugsController`.
 
 ### Ship Placement (Setup Screen)
 
-- 3 sector tabs, each showing a 10×10 grid
-- Ship palette at bottom: 4 ships with rotate button
-- Drag ship onto grid; snap to cell
-- Overlap and hot-zone violations shown in red
-- "Done" button enables when all 4 ships placed
+- 3 sector tabs, each showing a 10×10 grid (rows A–J, cols 1–10)
+- Ship palette at bottom: 4 unplaced ships, each with a rotate button
+  (cycles through 4 rotations: setup indices `i`, `4+i`, `8+i`, `12+i`)
+- **Tap a ship** in the palette to pick it up (it follows the finger)
+- **Drag** onto the active sector grid; snaps to the nearest cell
+- Valid positions highlighted in green; invalid (overlap, hot-zone,
+  bounds, >2 per sector) shown in red via `Fleet.canPlace()`
+- **Drop** to commit (`Fleet.placeShip()`); drop outside grid to cancel
+- **Tap a placed ship** on the grid to pick it up again
+  (`Fleet.removeShip()` + re-drag)
+- "Done" button enables when `Fleet.isComplete` is true
 
 ### Animations
 
@@ -1071,6 +1104,68 @@ They use a `BattleBugsViewModel` that wraps `BattleBugsController`.
 - **Hit**: explosion frames (port of `doExplosion()`)
 - **Probe**: sonar ping ripple effect
 - **Destroy**: ship reveal + explosion
+
+### `BattleBugsViewModel`
+
+Wraps `BattleBugsController` and exposes observable state to the
+Compose screens. Lives in `ui/bb/`.
+
+```kotlin
+// ui/bb/BattleBugsViewModel.kt
+package com.kibitzer.ui.bb
+
+class BattleBugsViewModel(
+    private val controller: BattleBugsController,
+    private val ai: BattleBugsAi?,
+    private val connection: GameConnection?,
+) : ViewModel() {
+
+    // --- Observable state (backed by StateFlow) ---
+    val gameState: StateFlow<BattleBugsUiState>
+
+    data class BattleBugsUiState(
+        val mode: BattleBugsState.Mode,
+        val currentPlayer: Int,
+        val activeSector: Int,
+        val remoteGrid: Array<Array<Array<StateGrid.State>>>,
+        val localFleet: List<Ship>,
+        val probesRemaining: Int,
+        val score1: Int,
+        val score2: Int,
+        val gameOver: Boolean,
+        val winner: Int,
+        val statusMessage: String,
+    )
+
+    // --- Player actions ---
+    fun fire(sector: Int, x: Int, y: Int)
+    fun probe(sector: Int, x: Int, y: Int)
+    fun selectSector(sector: Int)
+    fun reviewDone()
+    fun quit()
+
+    // --- AI turn driver (called on a background dispatcher) ---
+    private fun runAiTurn() {
+        // ai.decide() → controller.handleFire/handleProbe
+        // update gameState on main thread
+    }
+
+    // --- BLE connection callbacks ---
+    fun onRemoteCommand(cmd: String)
+    fun onRemoteState(json: String)
+}
+```
+
+Key design points:
+- **Single source of truth**: `gameState` is the only state the UI reads.
+  The controller is the engine; the ViewModel is the bridge.
+- **AI turns** run on `Dispatchers.Default` and post results back to
+  `Dispatchers.Main`.
+- **BLE mode**: `onRemoteCommand()` feeds incoming packets to
+  `controller.handleResult()`. `onRemoteState()` updates the
+  opponent's grid display.
+- **Local (no BLE)**: AI turn is driven automatically after each
+  player action.
 
 ### Navigation
 
@@ -1083,38 +1178,33 @@ composable("battle_bugs_game_over") { BattleBugsGameOverScreen(...) }
 ```
 
 The lobby routes to `battle_bugs_setup` when the selected game is
-`BATTLE_BUGS`, instead of the card-based game flow.
-
-## High Scores
-
-Port of `hiscore.cpp` / `hiscore.hh`:
+`BATTLE_BUGS`, instead of the card-based game flow. Concretely, in
+`LobbyScreen` (and `AiLobbyScreen`), the "Play" button handler
+branches on the selected game type:
 
 ```kotlin
-// game/bb/HiScore.kt
-package com.kibitzer.mobile.game.bb
-
-data class HiScore(
-    val name: String,
-    val score: Int
-)
-
-object HiScoreManager {
-    private const val MAX_SCORES = 10
-    private const val FILE_NAME = "battle_bugs_hs.json"
-
-    fun load(context: Context): List<HiScore> { /* read JSON file */ }
-    fun save(context: Context, scores: List<HiScore>) { /* write JSON file */ }
-    fun addScore(context: Context, name: String, score: Int): Boolean {
-        // Returns true if this is a new high score
-        val scores = load(context).toMutableList()
-        scores.add(HiScore(name, score))
-        scores.sortByDescending { it.score }
-        val trimmed = scores.take(MAX_SCORES)
-        save(context, trimmed)
-        return trimmed.any { it.name == name && it.score == score }
+// LobbyScreen.kt — onPlayClick
+fun onPlayClick() {
+    when (selectedGame) {
+        GameType.BATTLE_BUGS -> navController.navigate("battle_bugs_setup")
+        else -> navController.navigate("game_setup")  // existing card flow
     }
 }
 ```
+
+`AiLobbyScreen` follows the same pattern — when the AI opponent is
+selected and the game type is `BATTLE_BUGS`, it navigates to
+`battle_bugs_setup` with the AI flag set so the setup screen can
+pre-select "vs AI" mode.
+
+## High Scores
+
+Battle Bugs reuses the existing `model/HighScoreManager` — no new
+`HiScoreManager` is needed. The `HighScore` data class already has a
+`game: String` field, so Battle Bugs scores are tagged with
+`game = "BATTLE_BUGS"`. A `getScores(game: String)` filter method
+needs to be added to `HighScoreManager` (currently `getScores()`
+returns all scores unfiltered).
 
 Score = number of opponent ships destroyed × 100 + number of hits × 10.
 
@@ -1128,28 +1218,56 @@ Score = number of opponent ships destroyed × 100 + number of hits × 10.
 class BattleBugsTest {
 
     @Test fun `fleet placement has no overlaps`() {
-        val fleet = Fleet(Random(42))
+        val fleet = Fleet.random(Random(42))
         for (i in fleet.ships.indices) {
             for (j in fleet.ships.indices) {
                 if (i == j) continue
                 val a = fleet.ships[i]
                 val b = fleet.ships[j]
                 if (a.sector == b.sector) {
-                    assertFalse(a.rect().intersects(b.rect()))
+                    val ra = Rect(a.left, a.top, a.left + a.width - 1, a.top + a.height - 1)
+                    val rb = Rect(b.left, b.top, b.left + b.width - 1, b.top + b.height - 1)
+                    assertFalse(ra.intersects(rb))
                 }
             }
         }
     }
 
     @Test fun `fleet placement max 2 per sector`() {
-        val fleet = Fleet(Random(42))
+        val fleet = Fleet.random(Random(42))
         for (s in 0..2) {
             assertTrue(fleet.ships.count { it.sector == s } <= 2)
         }
     }
 
+    @Test fun `fleet placement is complete`() {
+        val fleet = Fleet.random(Random(42))
+        assertTrue(fleet.isComplete)
+        assertEquals(4, fleet.ships.size)
+    }
+
+    @Test fun `placeShip rejects overlap`() {
+        val fleet = Fleet()
+        assertTrue(fleet.placeShip(0, 0, 0, 0, 0))  // 3×3 at A1
+        assertFalse(fleet.placeShip(1, 0, 0, 1, 5))  // overlaps ship 0
+    }
+
+    @Test fun `placeShip rejects hot zone`() {
+        val fleet = Fleet()
+        // Ship index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
+        assertFalse(fleet.placeShip(1, 0, 4, 4, 5))  // 3×2 at (4,4) hits hot zone
+    }
+
+    @Test fun `removeShip allows re-placement`() {
+        val fleet = Fleet()
+        assertTrue(fleet.placeShip(0, 0, 0, 0, 0))
+        fleet.removeShip(0)
+        assertEquals(0, fleet.ships.size)
+        assertTrue(fleet.placeShip(0, 0, 5, 5, 0))  // same ship, new position
+    }
+
     @Test fun `incoming fire hit reduces lives`() {
-        val fleet = Fleet(Random(42))
+        val fleet = Fleet.random(Random(42))
         val ship = fleet.ships[0]
         val result = fleet.incomingFire(ship.sector, ship.left, ship.top)
         assertTrue(result is FireResult.Hit || result is FireResult.Destroyed)
@@ -1157,7 +1275,7 @@ class BattleBugsTest {
     }
 
     @Test fun `incoming fire miss returns miss`() {
-        val fleet = Fleet(Random(42))
+        val fleet = Fleet.random(Random(42))
         // Find an empty cell
         val empty = findEmptyCell(fleet)
         val result = fleet.incomingFire(empty.sector, empty.x, empty.y)
@@ -1165,7 +1283,7 @@ class BattleBugsTest {
     }
 
     @Test fun `probe reveals ships in 5x5 area`() {
-        val state = BattleBugsState(Random(42))
+        val state = BattleBugsState(Fleet.random(Random(42)))
         val result = state.onIncomingProbe(0, 5, 5)
         assertTrue(result.startsWith("P0"))
         // Parse hit count and verify
@@ -1200,18 +1318,24 @@ class BattleBugsTest {
         assertTrue(target.sector == 0)
     }
 
-    @Test fun `controller fire advances turn`() {
-        val controller = BattleBugsController(Random(42))
+    @Test fun `controller fire advances turn on result`() {
+        val p1 = BattleBugsState(Fleet.random(Random(42)))
+        val p2 = BattleBugsState(Fleet.random(Random(43)))
+        val controller = BattleBugsController(p1, p2)
         controller.startGame()
         assertEquals(1, controller.getCurrentPlayer())
-        controller.handleFire("000")
-        assertEquals(2, controller.getCurrentPlayer())
-        controller.handleFire("000")
+        val response = controller.handleFire("000")
+        // Turn hasn't advanced yet — still player 1
         assertEquals(1, controller.getCurrentPlayer())
+        controller.handleResult(response)
+        // Now turn advances to player 2
+        assertEquals(2, controller.getCurrentPlayer())
     }
 
     @Test fun `controller detects game over`() {
-        val controller = BattleBugsController(Random(42))
+        val p1 = BattleBugsState(Fleet.random(Random(42)))
+        val p2 = BattleBugsState(Fleet.random(Random(43)))
+        val controller = BattleBugsController(p1, p2)
         controller.startGame()
         // Simulate destroying all 4 ships
         // (implementation detail: use a seeded RNG that produces
@@ -1222,7 +1346,9 @@ class BattleBugsTest {
     }
 
     @Test fun `ai vs ai battle bugs completes`() {
-        val controller = BattleBugsController(Random(42))
+        val p1 = BattleBugsState(Fleet.random(Random(42)))
+        val p2 = BattleBugsState(Fleet.random(Random(43)))
+        val controller = BattleBugsController(p1, p2)
         controller.startGame()
         val ai1 = BattleBugsAi(seed = 42L)
         val ai2 = BattleBugsAi(seed = 99L)
@@ -1232,12 +1358,16 @@ class BattleBugsTest {
             val current = controller.getCurrentPlayer()
             val ai = if (current == 1) ai1 else ai2
             val cmd = ai.decide(controller, current)
-            if (cmd.startsWith("F")) {
-                controller.handleFire(cmd.substring(1))
-            } else if (cmd.startsWith("P")) {
-                controller.handleProbe(cmd.substring(1))
-            } else if (cmd.startsWith("S")) {
-                controller.handleReviewDone()
+            when {
+                cmd.startsWith("F") -> {
+                    val response = controller.handleFire(cmd.substring(1))
+                    controller.handleResult(response)
+                }
+                cmd.startsWith("P") -> {
+                    val response = controller.handleProbe(cmd.substring(1))
+                    controller.handleResult(response)
+                }
+                cmd.startsWith("S") -> controller.handleReviewDone()
             }
             turns++
         }
@@ -1280,7 +1410,7 @@ class BattleBugsTest {
 ## File Structure
 
 ```
-app/src/main/kotlin/com/kibitzer/mobile/
+app/src/main/kotlin/com/kibitzer/
 ├── game/
 │   ├── Card.kt
 │   ├── Game.kt              ← add BATTLE_BUGS
@@ -1304,7 +1434,6 @@ app/src/main/kotlin/com/kibitzer/mobile/
 │   │   ├── BattleBugsState.kt
 │   │   ├── BattleBugsController.kt  ← game controller
 │   │   ├── BattleBugsAi.kt          ← AI player
-│   │   ├── HiScore.kt
 │   │   └── Target.kt
 │   └── ...
 ├── ui/
@@ -1317,7 +1446,7 @@ app/src/main/kotlin/com/kibitzer/mobile/
 │       └── BattleBugsViewModel.kt
 └── ...
 
-app/src/test/kotlin/com/kibitzer/mobile/
+app/src/test/kotlin/com/kibitzer/
 └── game/
     └── bb/
         ├── BattleBugsTest.kt
@@ -1338,7 +1467,7 @@ app/src/test/kotlin/com/kibitzer/mobile/
 | `CFleet` (game.cpp) | `Fleet` (bb/Fleet.kt) | ships list + placement |
 | `CGame` (game.cpp) | `BattleBugsState` (bb/BattleBugsState.kt) | per-player state |
 | `SHIPMANIFEST` (bc.cpp) | `Ship` (bb/Ship.kt) | |
-| `doHiScores()` (hiscore.cpp) | `HiScoreManager` (bb/HiScore.kt) | JSON file |
+| `doHiScores()` (hiscore.cpp) | `HighScoreManager` (model/) | existing — reuse |
 | `txtXfer.LinkExecute` (bc.cpp) | `GameConnection.send()` | transport-agnostic |
 | `playMode` (bc.cpp) | `BattleBugsState.Mode` | enum |
 | `IncommingStrikes[]` (bc.cpp) | `StateGrid` states | unified |
