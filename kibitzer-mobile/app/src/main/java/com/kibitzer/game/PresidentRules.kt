@@ -116,7 +116,9 @@ class PresidentRules : Rules() {
       return "You must play ${deck.lastSize} card${if (deck.lastSize != 1) "s" else ""} (last play was 2s)"
     }
     if (hand.size != deck.lastSize) {
-      return "You must play ${deck.lastSize} card${if (deck.lastSize != 1) "s" else ""} (last play was ${deck.lastSize})"
+      val n = deck.lastSize
+      val plural = if (n != 1) "s" else ""
+      return "You must play $n card$plural (last play was $n)"
     }
     if (!hand.hasHigher(last, 1, ::rank32)) {
       return "Your rank is not high enough to beat ${rankName(last)}"
@@ -159,9 +161,7 @@ class PresidentRules : Rules() {
     return "no rank higher than ${rankName(last)} with ${deck.lastSize} card${if (deck.lastSize != 1) "s" else ""}"
   }
 
-  override fun clearExplanation(
-    hand: Hand,
-  ): String {
+  override fun clearExplanation(hand: Hand): String {
     if (hand.has(Card.THREE_CLUBS)) return "3 of clubs — deck cleared"
     if (hand.has(Card.TEN_CLUBS)) return "10 of clubs — deck cleared"
     return "four of a kind — deck cleared"

@@ -216,17 +216,18 @@ class ChatBotTest {
 
   @Test
   fun `multiple exchanges do not crash`() {
-    val inputs = listOf(
-      "hello",
-      "how are you",
-      "i feel great about my hand",
-      "what should i play",
-      "the cards are not in my favor",
-      "i think i should bluff",
-      "that was a good move",
-      "thanks for the advice",
-      "bye",
-    )
+    val inputs =
+      listOf(
+        "hello",
+        "how are you",
+        "i feel great about my hand",
+        "what should i play",
+        "the cards are not in my favor",
+        "i think i should bluff",
+        "that was a good move",
+        "thanks for the advice",
+        "bye",
+      )
     for (input in inputs) {
       val response = bot.respond(input)
       assertNotNull(response)

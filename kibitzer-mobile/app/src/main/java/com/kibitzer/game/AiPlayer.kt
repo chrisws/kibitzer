@@ -24,6 +24,7 @@ import kotlin.random.Random
 class AiPlayer(
   private val seed: Long = 0L,
   private val difficulty: Difficulty = Difficulty.MEDIUM,
+  val name: String = NAMES.random(),
 ) {
   enum class Difficulty { EASY, MEDIUM, HARD }
 
@@ -38,7 +39,6 @@ class AiPlayer(
     RELAXED("takes it easy, enjoys the game"),
   }
 
-  val name: String = NAMES.random()
   val personality: Personality = Personality.entries.random()
 
   private val rng = Random(seed)
@@ -228,6 +228,7 @@ class AiPlayer(
           }
         return "bid:$bid"
       }
+
       CheatState.Phase.PLAYING -> {
         val toPlay =
           hand
@@ -248,6 +249,7 @@ class AiPlayer(
         val h = Hand().apply { final.forEach { add(it) } }
         return "putd:${h.toJson()}"
       }
+
       CheatState.Phase.RESOLVING -> { }
     }
     return "skip:"

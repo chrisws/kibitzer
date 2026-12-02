@@ -57,9 +57,10 @@ fun GameOverScreen(
   val pulse by transition.animateFloat(
     initialValue = 1f,
     targetValue = 1.2f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(800),
-    ),
+    animationSpec =
+      infiniteRepeatable(
+        animation = tween(800),
+      ),
   )
 
   Column(

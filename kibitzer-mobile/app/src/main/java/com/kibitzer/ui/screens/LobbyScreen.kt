@@ -86,18 +86,21 @@ fun LobbyScreen(
           style = MaterialTheme.typography.bodyLarge,
         )
       }
+
       ConnectionState.CONNECTING -> {
         Text(
           text = "Connecting…",
           style = MaterialTheme.typography.bodyLarge,
         )
       }
+
       ConnectionState.CONNECTED -> {
         Text(
           text = "Connected",
           style = MaterialTheme.typography.bodyLarge,
         )
       }
+
       else -> {
         Text(
           text = "Not connected",

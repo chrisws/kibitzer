@@ -546,7 +546,12 @@ class GameViewModel(
       } else {
         ""
       }
-    val canSkip = ctrl?.rooms?.get(0)?.rules?.canSkip() ?: false
+    val canSkip =
+      ctrl
+        ?.rooms
+        ?.get(0)
+        ?.rules
+        ?.canSkip() ?: false
     val wasOver = _state.value.isGameOver
     _state.value =
       _state.value.copy(

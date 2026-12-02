@@ -79,8 +79,9 @@ class GameTest {
   }
 
   @Test
-  fun `all games have maxPlayers of 6`() {
+  fun `all card games have maxPlayers of 6`() {
     for (game in Game.entries) {
+      if (game == Game.BATTLE_BUGS) continue
       assertEquals(6, game.maxPlayers)
     }
   }
@@ -93,7 +94,7 @@ class GameTest {
   }
 
   @Test
-  fun `there are exactly 6 games`() {
-    assertEquals(6, Game.entries.size)
+  fun `there are exactly 7 games`() {
+    assertEquals(7, Game.entries.size)
   }
 }

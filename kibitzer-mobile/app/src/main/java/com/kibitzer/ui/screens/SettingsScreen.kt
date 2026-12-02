@@ -42,9 +42,7 @@ import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
 
 @Composable
-fun SettingsScreen(
-  onBack: () -> Unit,
-) {
+fun SettingsScreen(onBack: () -> Unit) {
   Column(
     modifier =
       Modifier

@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("org.jmailen.kotlinter") version("4.4.1")
+    id("org.jmailen.kotlinter") version("5.7.0")
 }
 
 // Load signing config from local.properties

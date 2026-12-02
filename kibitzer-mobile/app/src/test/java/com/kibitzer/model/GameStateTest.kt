@@ -135,28 +135,31 @@ class GameStateTest {
 
   @Test
   fun `myTurn is true when currentTurn matches mySessionId`() {
-    val state = GameState(
-      mySessionId = 5,
-      currentTurn = 5,
-    )
+    val state =
+      GameState(
+        mySessionId = 5,
+        currentTurn = 5,
+      )
     assertTrue(state.myTurn)
   }
 
   @Test
   fun `myTurn is false when currentTurn does not match`() {
-    val state = GameState(
-      mySessionId = 5,
-      currentTurn = 3,
-    )
+    val state =
+      GameState(
+        mySessionId = 5,
+        currentTurn = 3,
+      )
     assertFalse(state.myTurn)
   }
 
   @Test
   fun `myTurn is false when no turn active`() {
-    val state = GameState(
-      mySessionId = 5,
-      currentTurn = -1,
-    )
+    val state =
+      GameState(
+        mySessionId = 5,
+        currentTurn = -1,
+      )
     assertFalse(state.myTurn)
   }
 
@@ -166,10 +169,11 @@ class GameStateTest {
   fun `myPlayer returns matching player`() {
     val p1 = PlayerInfo(sessionId = 1, nickname = "Alice")
     val p2 = PlayerInfo(sessionId = 2, nickname = "Bob")
-    val state = GameState(
-      mySessionId = 2,
-      players = listOf(p1, p2),
-    )
+    val state =
+      GameState(
+        mySessionId = 2,
+        players = listOf(p1, p2),
+      )
     assertNotNull(state.myPlayer)
     assertEquals("Bob", state.myPlayer!!.nickname)
   }
@@ -177,19 +181,21 @@ class GameStateTest {
   @Test
   fun `myPlayer returns null when not found`() {
     val p1 = PlayerInfo(sessionId = 1, nickname = "Alice")
-    val state = GameState(
-      mySessionId = 99,
-      players = listOf(p1),
-    )
+    val state =
+      GameState(
+        mySessionId = 99,
+        players = listOf(p1),
+      )
     assertNull(state.myPlayer)
   }
 
   @Test
   fun `myPlayer returns null with empty players`() {
-    val state = GameState(
-      mySessionId = 1,
-      players = emptyList(),
-    )
+    val state =
+      GameState(
+        mySessionId = 1,
+        players = emptyList(),
+      )
     assertNull(state.myPlayer)
   }
 

@@ -41,11 +41,19 @@ class Controller(
     rooms[0].rules =
       when (game) {
         Game.PRESIDENT -> PresidentRules()
+
         Game.FREE -> FreeRules()
+
         Game.CRAZY_EIGHTS -> CrazyEightsRules()
+
         Game.CHEAT -> CheatRules()
+
         Game.OLD_MAID -> OldMaidRules()
+
         Game.GO_FISH -> GoFishRules()
+
+        // Battle Bugs doesn't use the card rules system
+        Game.BATTLE_BUGS -> PresidentRules()
       }
     rooms[0].cheatState = CheatState()
     rooms[0].activeSuit = null
@@ -419,7 +427,10 @@ class Controller(
         ?: return Message("message", "other player has left")
 
     if (command == "Q") {
-      val json = """{"fromId":${player.sessionId},"from":"${player.name()}","toId":$toId,"hand":"$handJson","message":"${player.name()} offering $toGive to ${fromPlayer.name()}"}"""
+      val from = player.name()
+      val to = fromPlayer.name()
+      val json =
+        """{"fromId":${player.sessionId},"from":"$from","toId":$toId,"hand":"$handJson","message":"$from offering $toGive to $to"}"""
       return Message("exchange", json)
     } else if (fromPlayer.hand.has(toGive)) {
       val rules = rooms[player.room].rules

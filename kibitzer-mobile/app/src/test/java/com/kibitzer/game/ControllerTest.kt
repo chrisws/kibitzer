@@ -439,7 +439,10 @@ class ControllerTest {
 
     assertEquals("cards", msg.id)
     val data = msg.data as String
-    val obj = com.google.gson.Gson().fromJson(data, com.google.gson.JsonObject::class.java)
+    val obj =
+      com.google.gson
+        .Gson()
+        .fromJson(data, com.google.gson.JsonObject::class.java)
     val message = obj.get("message")?.asString ?: ""
 
     // Should contain newline, not <br/>
@@ -601,7 +604,9 @@ class ControllerTest {
     ctrl.handle("putd:${Hand().apply { add(card) }.toJson()}", id1)
 
     // Empty the pack to force pickup from discard
-    ctrl.rooms[0].deck.pack.clear()
+    ctrl.rooms[0]
+      .deck.pack
+      .clear()
     val msg = ctrl.handle("picu:1", id2)
     assertEquals("cards", msg.id)
     val data = msg.data as String

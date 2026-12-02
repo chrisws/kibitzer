@@ -127,6 +127,7 @@ class BleHost(
         pendingChunks[device] = mutableListOf()
         sendHandshake(device, sessionId)
       }
+
       BluetoothProfile.STATE_DISCONNECTED -> {
         Log.d(TAG, "Device disconnected: ${device.address}")
         val sessionId = connectedDevices.remove(device)

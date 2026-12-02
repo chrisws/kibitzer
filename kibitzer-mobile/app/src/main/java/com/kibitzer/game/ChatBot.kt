@@ -274,11 +274,13 @@ class ChatBot(
     // --- Pattern matching (adapted from ELIZA) ---
     val response =
       when {
-        text == "bye" || text == "goodbye" || text == "exit" ->
+        text == "bye" || text == "goodbye" || text == "exit" -> {
           "Good game! Remember: the next hand is always a fresh start."
+        }
 
-        text == "help" ->
+        text == "help" -> {
           "Ask me about your strategy, your hand, luck, or just chat. I'm here to keep things fun!"
+        }
 
         text == "restart" -> {
           memory.clear()
@@ -287,87 +289,113 @@ class ChatBot(
           "Fresh start! What are you feeling about this hand?"
         }
 
-        text.contains("i feel") ->
+        text.contains("i feel") -> {
           "Why do you feel ${reflect(text.substringAfter("i feel").trim())}?"
+        }
 
-        text.contains("i am") ->
+        text.contains("i am") -> {
           "Being ${reflect(text.substringAfter("i am").trim())} - how long have you felt that way?"
+        }
 
-        text.contains("i think") ->
+        text.contains("i think") -> {
           "What leads you to think ${reflect(text.substringAfter("i think").trim())}?"
+        }
 
-        text.contains("i want") ->
+        text.contains("i want") -> {
           "What would having ${reflect(text.substringAfter("i want").trim())} mean for this game?"
+        }
 
-        text.contains("i need") ->
+        text.contains("i need") -> {
           "How important is it to get ${reflect(text.substringAfter("i need").trim())} right now?"
+        }
 
-        text.contains("because") ->
+        text.contains("because") -> {
           if (rng.nextFloat() < 0.5) {
             "Is that the whole reason, or is there more to it?"
           } else {
             "How sure are you about that?"
           }
+        }
 
-        text.contains("always") || text.contains("never") ->
+        text.contains("always") || text.contains("never") -> {
           "Are there any exceptions to that pattern you've noticed?"
+        }
 
-        text.contains("should") ->
+        text.contains("should") -> {
           "Where does that expectation come from? The rules, or your gut?"
+        }
 
-        text.contains("everyone") || text.contains("nobody") ->
+        text.contains("everyone") || text.contains("nobody") -> {
           "Are you sure that applies without exception?"
+        }
 
-        text.contains("hate") || text.contains("can't stand") ->
+        text.contains("hate") || text.contains("can't stand") -> {
           "Strong feelings! What's underneath that reaction in this game?"
+        }
 
-        text.contains("love") || text.contains("adore") ->
+        text.contains("love") || text.contains("adore") -> {
           "What makes that so appealing to you?"
+        }
 
-        text.contains("confused") || text.contains("uncertain") || text.contains("unsure") ->
+        text.contains("confused") || text.contains("uncertain") || text.contains("unsure") -> {
           "Confusion is where good strategy begins. What part feels unclear?"
+        }
 
-        text.contains("remember") || text.contains("memory") ->
+        text.contains("remember") || text.contains("memory") -> {
           "How does that earlier play affect your current strategy?"
+        }
 
-        text.contains("afraid") || text.contains("fear") || text.contains("scared") ->
+        text.contains("afraid") || text.contains("fear") || text.contains("scared") -> {
           "What are you most worried about losing here?"
+        }
 
-        text.contains("regret") || text.contains("mistake") ->
+        text.contains("regret") || text.contains("mistake") -> {
           "We all make bad calls. How does it change your next move?"
+        }
 
-        text.contains("happy") || text.contains("joy") || text.contains("wonderful") ->
+        text.contains("happy") || text.contains("joy") || text.contains("wonderful") -> {
           "That positive energy is great! What's going well for you?"
+        }
 
-        text.contains("tired") || text.contains("exhausted") ->
+        text.contains("tired") || text.contains("exhausted") -> {
           "Sounds draining. Is it the game or the stakes getting to you?"
+        }
 
-        text.contains("angry") || text.contains("mad") || text.contains("upset") ->
+        text.contains("angry") || text.contains("mad") || text.contains("upset") -> {
           "Frustration is normal. What boundary did the game cross?"
+        }
 
-        text.contains("why can't i") ->
+        text.contains("why can't i") -> {
           "What do you think is stopping you from ${reflect(text.substringAfter("why can't i").trim())}?"
+        }
 
-        text.contains("i don't know") && text.length < 15 ->
+        text.contains("i don't know") && text.length < 15 -> {
           "That's okay. Sometimes the best move emerges when you stop overthinking."
+        }
 
-        text.contains("sorry") ->
+        text.contains("sorry") -> {
           "No apologies needed. We're just playing cards."
+        }
 
-        text.contains("thank") ->
+        text.contains("thank") -> {
           "Anytime! I'm here to keep the game fun."
+        }
 
-        text.contains("who are you") || text.contains("tell me about yourself") ->
+        text.contains("who are you") || text.contains("tell me about yourself") -> {
           "I'm your AI game companion. I watch the game, chat with you, and try to keep things interesting. What do you want to talk about?"
+        }
 
-        repeatCount > 1 ->
+        repeatCount > 1 -> {
           "You've mentioned that a few times. It seems important. What's really on your mind?"
+        }
 
-        text.length < 8 ->
+        text.length < 8 -> {
           "Give me a bit more to work with! What are you thinking?"
+        }
 
-        else ->
+        else -> {
           adaptiveResponse(text, mood, topics, depth)
+        }
       }
 
     lastResponseType = if (response.endsWith("?")) "question" else "statement"
@@ -406,10 +434,12 @@ class ChatBot(
           INSIGHTS[rng.nextInt(INSIGHTS.size)]
         }
       }
+
       r < insightProb + recallProb && memory.size > 2 -> {
         val old = memory.first().first
         "Earlier you said \"$old\" - does that still influence your play?"
       }
+
       r < insightProb + recallProb + personalityProb -> {
         val pool =
           when (rng.nextInt(3)) {
@@ -419,16 +449,26 @@ class ChatBot(
           }
         pool[rng.nextInt(pool.size)]
       }
-      mood == "negative" && r < 0.5f ->
+
+      mood == "negative" && r < 0.5f -> {
         EMPATHETIC[rng.nextInt(EMPATHETIC.size)]
-      mood == "positive" && r < 0.5f ->
+      }
+
+      mood == "positive" && r < 0.5f -> {
         SUPPORTIVE[rng.nextInt(SUPPORTIVE.size)]
-      topics.isNotEmpty() && r < 0.6f ->
+      }
+
+      topics.isNotEmpty() && r < 0.6f -> {
         topicQuestion(topics[rng.nextInt(topics.size)])
-      lastResponseType == "question" && r < 0.7f ->
+      }
+
+      lastResponseType == "question" && r < 0.7f -> {
         CURIOUS[rng.nextInt(CURIOUS.size)]
-      else ->
+      }
+
+      else -> {
         RESPONSES[rng.nextInt(RESPONSES.size)]
+      }
     }
   }
 

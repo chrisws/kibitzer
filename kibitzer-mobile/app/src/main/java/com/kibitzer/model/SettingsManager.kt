@@ -49,18 +49,23 @@ object SettingsManager {
     textScale = prefs.getFloat(KEY_TEXT_SCALE, 1.0f)
     android.util.Log.d("SettingsMgr", "init: nickname from prefs='$nickname'")
     if (nickname.isEmpty()) {
-      val deviceName = android.provider.Settings.Global.getString(
-        context.contentResolver,
-        "device_name",
-      )
+      val deviceName =
+        android.provider.Settings.Global.getString(
+          context.contentResolver,
+          "device_name",
+        )
       nickname = deviceName ?: android.os.Build.MODEL
-      android.util.Log.d("SettingsMgr", "init: primed nickname='$nickname' (deviceName=$deviceName, MODEL=${android.os.Build.MODEL})")
+      android.util.Log.d(
+        "SettingsMgr",
+        "init: primed nickname='$nickname' (deviceName=$deviceName, MODEL=${android.os.Build.MODEL})",
+      )
     }
   }
 
   fun updateCompactCards(value: Boolean) {
     compactCards = value
-    appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    appContext
+      ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       ?.edit()
       ?.putBoolean(KEY_COMPACT_CARDS, value)
       ?.apply()
@@ -68,7 +73,8 @@ object SettingsManager {
 
   fun updateNickname(value: String) {
     nickname = value
-    appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    appContext
+      ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       ?.edit()
       ?.putString(KEY_NICKNAME, value)
       ?.apply()
@@ -76,7 +82,8 @@ object SettingsManager {
 
   fun updateTextScale(value: Float) {
     textScale = value
-    appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    appContext
+      ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       ?.edit()
       ?.putFloat(KEY_TEXT_SCALE, value)
       ?.apply()

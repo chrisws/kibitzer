@@ -70,7 +70,5 @@ abstract class Rules {
     hand: Hand,
   ): String = "no valid plays available"
 
-  open fun clearExplanation(
-    hand: Hand,
-  ): String = "deck cleared"
+  open fun clearExplanation(hand: Hand): String = "deck cleared"
 }

@@ -32,7 +32,6 @@ import org.junit.Before
 import org.junit.Test
 
 class GameViewModelTest {
-
   private lateinit var connection: FakeGameConnection
   private lateinit var viewModel: GameViewModel
 
@@ -77,13 +76,19 @@ class GameViewModelTest {
   @Test
   fun `handleChatUpdate survives malformed JSON`() {
     connection.chatListener?.invoke("garbage{{{")
-    assertTrue(viewModel.state.value.chatLog.isEmpty())
+    assertTrue(
+      viewModel.state.value.chatLog
+        .isEmpty(),
+    )
   }
 
   @Test
   fun `handleChatUpdate survives empty string`() {
     connection.chatListener?.invoke("")
-    assertTrue(viewModel.state.value.chatLog.isEmpty())
+    assertTrue(
+      viewModel.state.value.chatLog
+        .isEmpty(),
+    )
   }
 
   @Test
@@ -242,14 +247,34 @@ private class FakeGameConnection : GameConnection {
   var scanListener: ((String) -> Unit)? = null
 
   override fun connect() {}
+
   override fun disconnect() {}
+
   override fun sendCommand(command: String) {}
-  override fun setOnStateUpdate(listener: (String) -> Unit) { stateListener = listener }
-  override fun setOnChatUpdate(listener: (String) -> Unit) { chatListener = listener }
-  override fun setOnHandshake(listener: (String) -> Unit) { handshakeListener = listener }
-  override fun setOnConnectionState(listener: (Boolean) -> Unit) { connectionListener = listener }
+
+  override fun setOnStateUpdate(listener: (String) -> Unit) {
+    stateListener = listener
+  }
+
+  override fun setOnChatUpdate(listener: (String) -> Unit) {
+    chatListener = listener
+  }
+
+  override fun setOnHandshake(listener: (String) -> Unit) {
+    handshakeListener = listener
+  }
+
+  override fun setOnConnectionState(listener: (Boolean) -> Unit) {
+    connectionListener = listener
+  }
+
   override fun isConnected() = false
+
   override fun startScan() {}
+
   override fun stopScan() {}
-  override fun setOnScanResult(listener: (String) -> Unit) { scanListener = listener }
+
+  override fun setOnScanResult(listener: (String) -> Unit) {
+    scanListener = listener
+  }
 }

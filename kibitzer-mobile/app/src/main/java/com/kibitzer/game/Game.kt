@@ -34,6 +34,11 @@ enum class Game(
   CHEAT("Bid how many of the current rank you hold. Play them truthfully or get caught and pick up.", 2, 6),
   OLD_MAID("Find and discard pairs of matching rank. Last player holding a card loses.", 2, 6),
   GO_FISH("Ask opponents for cards to complete sets of four. First to empty their hand wins.", 2, 6),
+  BATTLE_BUGS(
+    "Battleship on 3 sectors. Place 4 ships, fire and probe. First to sink all 4 wins.",
+    2,
+    2,
+  ),
   ;
 
   companion object {

@@ -22,7 +22,7 @@ package com.kibitzer.ble
 class Chunker(
   private val maxChunkSize: Int = GattConstants.MAX_CHUNK_PAYLOAD,
 ) {
-  private val MAGIC = byteArrayOf(0x4B, 0x42)
+  private val magic = byteArrayOf(0x4B, 0x42)
 
   fun split(message: String): List<ByteArray> {
     val payload = message.toByteArray(Charsets.UTF_8)
@@ -35,7 +35,7 @@ class Chunker(
       val chunkPayload = payload.copyOfRange(start, end)
 
       val chunk = ByteArray(4 + chunkPayload.size)
-      System.arraycopy(MAGIC, 0, chunk, 0, 2)
+      System.arraycopy(magic, 0, chunk, 0, 2)
       chunk[2] = i.toByte()
       chunk[3] = totalChunks.toByte()
       System.arraycopy(chunkPayload, 0, chunk, 4, chunkPayload.size)

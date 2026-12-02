@@ -54,10 +54,11 @@ class GoFishHandlerTest {
 
   @Test
   fun `handlePutdown with non-set of 4 returns go fish message`() {
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.THREE_HEARTS)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.THREE_HEARTS)
+      }
     val msg = handler.handlePutdown(controller, player1, hand)
     assertEquals("message", msg.id)
     assertTrue(msg.data.toString().contains("use ask"))
@@ -65,12 +66,13 @@ class GoFishHandlerTest {
 
   @Test
   fun `handlePutdown with set of 4 discards`() {
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.TWO_HEARTS)
-      add(Card.TWO_SPADES)
-      add(Card.TWO_DIAMONDS)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.TWO_HEARTS)
+        add(Card.TWO_SPADES)
+        add(Card.TWO_DIAMONDS)
+      }
     // Add these to player's hand first
     player1.hand.addAll(hand)
     val msg = handler.handlePutdown(controller, player1, hand)
@@ -107,7 +109,11 @@ class GoFishHandlerTest {
   @Test
   fun `handleAsk go fish when target has no matching cards`() {
     // Find a rank that player2 definitely doesn't have
-    val player2Ranks = player2.hand.toList().map { rank2A(it) }.toSet()
+    val player2Ranks =
+      player2.hand
+        .toList()
+        .map { rank2A(it) }
+        .toSet()
     // Find a rank not in player2's hand
     val missingRank = (0..12).first { it !in player2Ranks }
     val rankChar = rankToChar(missingRank)
@@ -123,7 +129,11 @@ class GoFishHandlerTest {
   @Test
   fun `handleAsk hit when target has matching cards`() {
     // Find a rank that player2 has
-    val player2Ranks = player2.hand.toList().map { rank2A(it) }.toSet()
+    val player2Ranks =
+      player2.hand
+        .toList()
+        .map { rank2A(it) }
+        .toSet()
     assertTrue(player2Ranks.isNotEmpty())
     val targetRank = player2Ranks.first()
     val rankChar = rankToChar(targetRank)

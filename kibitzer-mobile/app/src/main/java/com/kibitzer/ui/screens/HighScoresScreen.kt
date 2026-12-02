@@ -48,9 +48,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HighScoresScreen(
-  onBack: () -> Unit,
-) {
+fun HighScoresScreen(onBack: () -> Unit) {
   val scores = HighScoreManager.getScores()
 
   Column(

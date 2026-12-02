@@ -91,7 +91,5 @@ class CrazyEightsRules : Rules() {
     return "no card matches rank ${last.code[0]} or suit ${last.suit}"
   }
 
-  override fun clearExplanation(
-    hand: Hand,
-  ): String = "8s are wild — deck cleared"
+  override fun clearExplanation(hand: Hand): String = "8s are wild — deck cleared"
 }

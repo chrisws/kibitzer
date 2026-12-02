@@ -61,7 +61,7 @@ fun KibitzerTheme(
 ) {
   MaterialTheme(
     colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-    typography = KibitzerTypography(SettingsManager.textScale),
+    typography = kibitzerTypography(SettingsManager.textScale),
     content = content,
   )
 }

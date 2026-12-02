@@ -53,11 +53,12 @@ class OldMaidHandlerTest {
     player.hand.add(Card.THREE_HEARTS)
     player.hand.add(Card.FOUR_SPADES)
 
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.THREE_HEARTS)
-      add(Card.FOUR_SPADES)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.THREE_HEARTS)
+        add(Card.FOUR_SPADES)
+      }
     val msg = handler.handlePutdown(controller, player, hand)
     assertEquals("message", msg.id)
     assertTrue(msg.data.toString().contains("no pairs"))
@@ -70,11 +71,12 @@ class OldMaidHandlerTest {
     player.hand.add(Card.TWO_HEARTS)
     player.hand.add(Card.THREE_SPADES)
 
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.TWO_HEARTS)
-      add(Card.THREE_SPADES)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.TWO_HEARTS)
+        add(Card.THREE_SPADES)
+      }
     val msg = handler.handlePutdown(controller, player, hand)
     assertEquals("cards", msg.id)
     // The pair should be removed
@@ -93,13 +95,14 @@ class OldMaidHandlerTest {
     player.hand.add(Card.FIVE_DIAMONDS)
     player.hand.add(Card.SEVEN_CLUBS)
 
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.TWO_HEARTS)
-      add(Card.FIVE_SPADES)
-      add(Card.FIVE_DIAMONDS)
-      add(Card.SEVEN_CLUBS)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.TWO_HEARTS)
+        add(Card.FIVE_SPADES)
+        add(Card.FIVE_DIAMONDS)
+        add(Card.SEVEN_CLUBS)
+      }
     val msg = handler.handlePutdown(controller, player, hand)
     assertEquals("cards", msg.id)
     // Both pairs removed
@@ -118,11 +121,12 @@ class OldMaidHandlerTest {
     player.hand.add(Card.TWO_HEARTS)
     player.hand.add(Card.THREE_SPADES)
 
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.TWO_HEARTS)
-      add(Card.THREE_SPADES)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.TWO_HEARTS)
+        add(Card.THREE_SPADES)
+      }
     val msg = handler.handlePutdown(controller, player, hand)
     assertEquals("cards", msg.id)
     assertTrue(msg.data.toString().contains("1 pair"))
@@ -136,12 +140,13 @@ class OldMaidHandlerTest {
     player.hand.add(Card.TWO_SPADES)
     player.hand.add(Card.TWO_DIAMONDS)
 
-    val hand = Hand().apply {
-      add(Card.TWO_CLUBS)
-      add(Card.TWO_HEARTS)
-      add(Card.TWO_SPADES)
-      add(Card.TWO_DIAMONDS)
-    }
+    val hand =
+      Hand().apply {
+        add(Card.TWO_CLUBS)
+        add(Card.TWO_HEARTS)
+        add(Card.TWO_SPADES)
+        add(Card.TWO_DIAMONDS)
+      }
     val msg = handler.handlePutdown(controller, player, hand)
     assertEquals("cards", msg.id)
     // All four should be removed (2 pairs)

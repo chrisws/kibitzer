@@ -150,7 +150,11 @@ class MultiplayerTest {
     val p1 = ctrl.findSession(id1)!!
     val p2 = ctrl.findSession(id2)!!
 
-    val p2Ranks = p2.hand.toList().map { rank2A(it) }.toSet()
+    val p2Ranks =
+      p2.hand
+        .toList()
+        .map { rank2A(it) }
+        .toSet()
     val missingRank = (0..12).first { it !in p2Ranks }
     val rankChar = rankToChar(missingRank)
 
@@ -339,14 +343,20 @@ class MultiplayerTest {
     return handCards + room.deck.packSize + room.deck.discardSize
   }
 
-  private fun playOneCard(ctrl: Controller, sessionId: Int) {
+  private fun playOneCard(
+    ctrl: Controller,
+    sessionId: Int,
+  ) {
     val player = ctrl.findSession(sessionId)!!
     val card = player.hand.pop()
     val hand = Hand().apply { add(card) }
     ctrl.handle("putd:${hand.toJson()}", sessionId)
   }
 
-  private fun advanceTurn(ctrl: Controller, sessionId: Int) {
+  private fun advanceTurn(
+    ctrl: Controller,
+    sessionId: Int,
+  ) {
     val player = ctrl.findSession(sessionId)!!
     if (player.hand.size > 0) {
       playOneCard(ctrl, sessionId)

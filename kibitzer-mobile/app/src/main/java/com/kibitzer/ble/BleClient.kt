@@ -139,6 +139,7 @@ class BleClient(
         isConnected = true
         gatt.discoverServices()
       }
+
       BluetoothGatt.STATE_DISCONNECTED -> {
         Log.d(TAG, "Disconnected")
         isConnected = false

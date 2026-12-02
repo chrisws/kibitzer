@@ -27,6 +27,7 @@ class Hand {
     _cards.addAll(other._cards)
   }
 
+  val cards: List<Card> get() = _cards
   val size: Int get() = _cards.size
 
   fun add(card: Card) {

@@ -71,36 +71,57 @@ fun GameRulesScreen(
 
 fun Game.displayName(): String = name.replace("_", " ")
 
-fun Game.rulesSections(): List<Pair<String, String>> {
-  return when (this) {
+fun Game.rulesSections(): List<Pair<String, String>> =
+  when (this) {
     Game.PRESIDENT -> presidentRules()
     Game.FREE -> freeRules()
     Game.CRAZY_EIGHTS -> crazyEightsRules()
     Game.CHEAT -> cheatRules()
     Game.OLD_MAID -> oldMaidRules()
     Game.GO_FISH -> goFishRules()
+    Game.BATTLE_BUGS -> battleBugsRules()
   }
-}
+
+private fun battleBugsRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Take turns firing at your opponent's 3 sectors. " +
+      "Use sonar probes to reveal hidden ships. " +
+      "Destroy all 4 enemy ships to win.",
+    "Objective" to "Destroy all 4 enemy ships before they destroy yours.",
+    "Setup" to
+      "Each player places 4 ships on 3 sectors of 10×10 grids. " +
+      "Ships cannot overlap, cannot be in the hot zone, and max 2 per sector.",
+    "Turns" to
+      "Players alternate firing at opponent sectors. " +
+      "You can also use sonar probes to reveal ships in a 5×5 area.",
+    "Ships" to
+      "4 ships: 3×3, 2×3/3×2, 1×3/3×1, 2×2. " +
+      "Each ship has lives equal to its area (width × height).",
+    "Probes" to
+      "4 sonar probes per game. Each reveals all ships in a 5×5 area. " +
+      "Destroying a ship grants an extra probe.",
+  )
 
 private fun presidentRules(): List<Pair<String, String>> =
   listOf(
     "Objective" to "Be the first to get rid of all your cards.",
     "Setup" to
       "The deck is dealt evenly among all players. " +
-        "The player with the 3 of Clubs starts.",
+      "The player with the 3 of Clubs starts.",
     "How to Play" to
       "Play the same number of cards as the last play, all of the same rank, " +
-        "one rank higher than the last play (3 through A). " +
-        "If the discard pile is empty, play any cards of the same rank.",
+      "one rank higher than the last play (3 through A). " +
+      "If the discard pile is empty, play any cards of the same rank.",
     "Wild Cards" to
       "2s are wild — you can play them at any time, any number, " +
-        "regardless of the last play.",
+      "regardless of the last play.",
     "Clearing the Pile" to
       "Playing the 3 of Clubs, the 10 of Clubs, or four of a kind " +
-        "clears the discard pile. The next player can play anything.",
+      "clears the discard pile. The next player can play anything.",
     "Picking Up" to
       "If you can't make a valid play, you must pick up the entire discard pile. " +
-        "Your turn is then over.",
+      "Your turn is then over.",
   )
 
 private fun freeRules(): List<Pair<String, String>> =
@@ -109,10 +130,10 @@ private fun freeRules(): List<Pair<String, String>> =
     "Setup" to "The deck is dealt evenly among all players.",
     "How to Play" to
       "Play any card higher in rank than the last card played. " +
-        "If the discard pile is empty, play any card.",
+      "If the discard pile is empty, play any card.",
     "Picking Up" to
       "If you can't play a higher card, pick up the entire discard pile. " +
-        "Your turn is then over.",
+      "Your turn is then over.",
   )
 
 private fun crazyEightsRules(): List<Pair<String, String>> =
@@ -120,16 +141,16 @@ private fun crazyEightsRules(): List<Pair<String, String>> =
     "Objective" to "Be the first to get rid of all your cards.",
     "Setup" to
       "The deck is dealt evenly among all players. " +
-        "One card is flipped to start the discard pile.",
+      "One card is flipped to start the discard pile.",
     "How to Play" to
       "Match the rank or suit of the top card on the discard pile. " +
-        "You may play multiple cards of the same rank or suit.",
+      "You may play multiple cards of the same rank or suit.",
     "Eights" to
       "8s are wild. When you play an 8, you declare the new suit " +
-        "that the next player must match.",
+      "that the next player must match.",
     "Picking Up" to
       "If you can't match the rank or suit, pick up the entire discard pile. " +
-        "Your turn is then over.",
+      "Your turn is then over.",
   )
 
 private fun cheatRules(): List<Pair<String, String>> =
@@ -137,16 +158,16 @@ private fun cheatRules(): List<Pair<String, String>> =
     "Objective" to "Be the first to get rid of all your cards.",
     "Setup" to
       "The deck is dealt evenly among all players. " +
-        "One card is flipped to set the starting rank.",
+      "One card is flipped to set the starting rank.",
     "How to Play" to
       "Bid how many cards of the current rank you hold. " +
-        "Play that many cards of the matching rank face down.",
+      "Play that many cards of the matching rank face down.",
     "Bluffing" to
       "You may lie about your bid. Other players can call your bluff. " +
-        "If you're caught, you must pick up the entire discard pile.",
+      "If you're caught, you must pick up the entire discard pile.",
     "Rank Progression" to
       "After all players have played, the rank advances (3→4→5…→A). " +
-        "The round repeats until someone runs out of cards.",
+      "The round repeats until someone runs out of cards.",
   )
 
 private fun oldMaidRules(): List<Pair<String, String>> =
@@ -155,11 +176,11 @@ private fun oldMaidRules(): List<Pair<String, String>> =
       "Get rid of all your cards. The last player holding a card loses.",
     "Setup" to
       "All cards are dealt out except one (the Old Maid). " +
-        "Each player discards any pairs of matching rank they hold.",
+      "Each player discards any pairs of matching rank they hold.",
     "How to Play" to
       "On your turn, ask another player for a specific card rank. " +
-        "If they have it, they give it to you and you discard any new pairs. " +
-        "If they don't, you draw from the top of the deck.",
+      "If they have it, they give it to you and you discard any new pairs. " +
+      "If they don't, you draw from the top of the deck.",
     "Losing" to
       "The player left holding the single unmatched card (the Old Maid) loses.",
   )
@@ -171,9 +192,9 @@ private fun goFishRules(): List<Pair<String, String>> =
     "Setup" to "The deck is dealt evenly among all players.",
     "How to Play" to
       "Ask another player for a specific card you need to complete a set of four. " +
-        "If they have it, they give it to you and you take another turn. " +
-        "If they don't, you draw from the top of the deck (\"Go fish!\").",
+      "If they have it, they give it to you and you take another turn. " +
+      "If they don't, you draw from the top of the deck (\"Go fish!\").",
     "Sets" to
       "A set is four cards of the same rank. Discard completed sets. " +
-        "First to complete all sets wins.",
+      "First to complete all sets wins.",
   )
