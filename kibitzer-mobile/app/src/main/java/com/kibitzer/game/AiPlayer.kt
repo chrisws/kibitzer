@@ -44,7 +44,7 @@ class AiPlayer(
   private val rng = Random(seed)
 
   companion object {
-    private val NAMES =
+    val NAMES =
       listOf(
         "Ace",
         "Blaze",

@@ -159,6 +159,7 @@ fun AiLobbyScreen(
     }
 
     // --- Player list preview ---
+    val previewNames = remember(numAiPlayers) { AiPlayer.NAMES.shuffled().take(numAiPlayers) }
     Text(
       text = "Players",
       style = MaterialTheme.typography.titleMedium,
@@ -190,7 +191,7 @@ fun AiLobbyScreen(
             style = MaterialTheme.typography.bodyLarge,
           )
         }
-        repeat(numAiPlayers) { i ->
+        previewNames.forEach { name ->
           Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -201,7 +202,7 @@ fun AiLobbyScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = "AI Player ${i + 1}",
+              text = name,
               style = MaterialTheme.typography.bodyLarge,
             )
           }

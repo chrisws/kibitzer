@@ -32,6 +32,9 @@ import com.kibitzer.game.Controller
 import com.kibitzer.game.Game
 import com.kibitzer.game.Hand
 import com.kibitzer.game.Message
+import com.kibitzer.game.bb.BattleBugsController
+import com.kibitzer.game.bb.BattleBugsState
+import com.kibitzer.game.bb.Fleet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +51,7 @@ class GameViewModel(
 
   // --- Local AI mode ---
   private var controller: Controller? = null
+  private var battleBugsController: BattleBugsController? = null
   private var aiPlayerList: List<AiPlayer> = emptyList()
   private var chatBotList: List<ChatBot> = emptyList()
   private var aiSessionIds: List<Int> = emptyList()
@@ -108,8 +112,14 @@ class GameViewModel(
     difficulty: AiPlayer.Difficulty = AiPlayer.Difficulty.MEDIUM,
     nickname: String = "You",
   ) {
+    if (game == Game.BATTLE_BUGS) {
+      startAiBattleBugs(difficulty, nickname)
+      return
+    }
+
     val ctrl = Controller()
-    val aiPlayers = (1..numAiPlayers).map { AiPlayer(difficulty = difficulty) }
+    val names = AiPlayer.NAMES.shuffled().take(numAiPlayers)
+    val aiPlayers = names.map { AiPlayer(difficulty = difficulty, name = it) }
     val bots = (1..numAiPlayers).map { ChatBot() }
 
     controller = ctrl
@@ -181,8 +191,53 @@ class GameViewModel(
     }
   }
 
+  private fun startAiBattleBugs(
+    difficulty: AiPlayer.Difficulty,
+    nickname: String,
+  ) {
+    val aiName = AiPlayer.NAMES.random()
+    val ai = AiPlayer(difficulty = difficulty, name = aiName)
+
+    val bbCtrl = BattleBugsController(
+      player1 = BattleBugsState(Fleet()),
+      player2 = BattleBugsState(Fleet()),
+    )
+    battleBugsController = bbCtrl
+    aiPlayerList = listOf(ai)
+    chatBotList = listOf(ChatBot())
+    aiSessionIds = listOf(2)
+    humanSessionId = 1
+
+    bbCtrl.startGame()
+
+    val playerList = listOf(
+      PlayerInfo(1, nickname, true, false, 0, 0),
+      PlayerInfo(2, aiName, true, true, 0, 0),
+    )
+
+    val gameName = "Battle Bugs"
+    val greeting = "I'm your game companion! Ask me anything about $gameName. The rules are ${Game.BATTLE_BUGS.description}."
+    _state.value =
+      _state.value.copy(
+        gameMode = GameMode.AI,
+        game = Game.BATTLE_BUGS,
+        mySessionId = 1,
+        connectionState = ConnectionState.CONNECTED,
+        screen = Screen.GAME,
+        players = playerList,
+        currentTurn = bbCtrl.currentPlayer,
+        chatLog = listOf("$aiName: $greeting"),
+      )
+
+    // If AI goes first, let it play
+    if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
+      viewModelScope.launch { aiTurnBattleBugs() }
+    }
+  }
+
   fun stopAiGame() {
     controller = null
+    battleBugsController = null
     aiPlayerList = emptyList()
     chatBotList = emptyList()
     aiSessionIds = emptyList()
@@ -486,6 +541,56 @@ class GameViewModel(
     // Recurse AFTER clearing the guard so the next AI can proceed
     if (shouldRecurse) {
       aiTurn(depth + 1)
+    }
+  }
+
+  private suspend fun aiTurnBattleBugs() {
+    if (isAiTurnActive) return
+    isAiTurnActive = true
+    try {
+      delay(1500)
+      val bbCtrl = battleBugsController ?: return
+      val aiState = bbCtrl.player2
+      val aiName = aiPlayerList.firstOrNull()?.name ?: "AI"
+
+      // Use StateGrid to decide target
+      val target = aiState.remoteGrid.nextTarget(aiState.mission, aiState.probeCache)
+      val payload = "${target.sector}${target.x}${target.y}"
+
+      val response =
+        if (target.isProbe) {
+          bbCtrl.handleProbe(payload)
+        } else {
+          bbCtrl.handleFire(payload)
+        }
+
+      bbCtrl.handleResult(response)
+
+      // Narrate
+      val resultText =
+        when (response[0]) {
+          'H' -> "HIT!"
+          'D' -> "DESTROYED!"
+          'M' -> "Miss."
+          else -> "..."
+        }
+      aiSay("$aiName fires at ${target.sector}-${target.x}-${target.y}: $resultText")
+
+      // Update state
+      _state.value =
+        _state.value.copy(
+          currentTurn = bbCtrl.currentPlayer,
+          isGameOver = bbCtrl.gameOver,
+          winner = if (bbCtrl.gameOver) {
+            if (bbCtrl.winner == 1) _state.value.players.first().nickname else aiName
+          } else "",
+        )
+
+      if (bbCtrl.gameOver) {
+        _state.value = _state.value.copy(screen = Screen.GAME_OVER)
+      }
+    } finally {
+      isAiTurnActive = false
     }
   }
 
