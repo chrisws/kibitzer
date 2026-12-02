@@ -70,10 +70,10 @@ fun BugPalette(
     for (i in 0..3) {
       val isPlaced = placedBugs.any { it.index == i }
       val isSelected = selectedBug == i
-      val setup = rotation * 4 + i
+      val setup = (if (isSelected) rotation else 0) * 4 + i
       val w = BugSpec.width(setup)
       val h = BugSpec.height(setup)
-      val spriteRes = shipSpriteRes(context, i, rotation)
+      val spriteRes = shipSpriteRes(context, i, if (isSelected) rotation else 0)
       val spritePainter: Painter = painterResource(id = spriteRes)
 
       Column(

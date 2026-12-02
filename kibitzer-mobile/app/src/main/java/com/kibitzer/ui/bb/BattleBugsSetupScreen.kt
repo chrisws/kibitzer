@@ -20,6 +20,7 @@
 package com.kibitzer.ui.bb
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,16 @@ fun BattleBugsSetupScreen(
   val ships = remember(fleetVersion) { fleet.ships.toList() }
   val allPlaced = ships.size == 4
 
+  // Cache full sprite bitmaps to avoid re-decoding on every composition
+  val spriteCache = remember(fleetVersion) {
+    ships.associate { ship ->
+      ship.index to BitmapFactory.decodeResource(
+        context.resources,
+        shipSpriteRes(context, ship.index, ship.setup / 4),
+      )
+    }
+  }
+
   Column(
     modifier =
       Modifier
@@ -98,70 +109,84 @@ fun BattleBugsSetupScreen(
       }
     }
 
-    // Grid
-    SectorGrid(
-      cellColor = { x, y ->
-        if (ships.any {
-            it.sector == selectedSector &&
-              x in it.left until it.left + it.width &&
-              y in it.top until it.top + it.height
-          }
-        ) {
-          CellBug
-        } else {
-          CellEmpty
-        }
-      },
-      cellImage = { x, y ->
-        ships.find {
-          it.sector == selectedSector &&
-            x in it.left until it.left + it.width &&
-            y in it.top until it.top + it.height
-        }?.let { ship ->
-          val res = shipSpriteRes(context, ship.index, 0)
-          val full = BitmapFactory.decodeResource(context.resources, res)
-          val cw = full.width / ship.width
-          val ch = full.height / ship.height
-          val cx = (x - ship.left) * cw
-          val cy = (y - ship.top) * ch
-          android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
-        }
-      },
-      onCellClick = { x, y ->
-        val shipIdx = selectedBug
-        if (shipIdx != null) {
-          val setup = rotation * 4 + shipIdx
-          if (viewModel.bbPlaceBug(shipIdx, selectedSector, x, y, setup)) {
-            selectedBug = null
-            fleetVersion++
-          }
-        } else {
-          val tapped =
-            ships.find {
+    // Grid (centered in remaining space)
+    Box(
+      modifier = Modifier.weight(1f),
+      contentAlignment = Alignment.Center,
+    ) {
+      SectorGrid(
+        cellColor = { x, y ->
+          if (ships.any {
               it.sector == selectedSector &&
                 x in it.left until it.left + it.width &&
                 y in it.top until it.top + it.height
             }
-          if (tapped != null) {
-            viewModel.bbRemoveBug(tapped.index)
-            selectedBug = tapped.index
-            rotation = 0
-            fleetVersion++
+          ) {
+            CellBug
+          } else {
+            CellEmpty
           }
-        }
-      },
-      modifier = Modifier.align(Alignment.CenterHorizontally),
-    )
+        },
+        cellImage = { x, y ->
+          val ship = ships.find {
+            it.sector == selectedSector &&
+              x in it.left until it.left + it.width &&
+              y in it.top until it.top + it.height
+          }
+          if (ship != null) {
+            val full = spriteCache[ship.index]
+            if (full != null) {
+              val cw = full.width / ship.width
+              val ch = full.height / ship.height
+              val cx = (x - ship.left) * cw
+              val cy = (y - ship.top) * ch
+              android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+            } else {
+              null
+            }
+          } else {
+            null
+          }
+        },
+        onCellClick = { x, y ->
+          val shipIdx = selectedBug
+          if (shipIdx != null) {
+            val setup = rotation * 4 + shipIdx
+            if (viewModel.bbPlaceBug(shipIdx, selectedSector, x, y, setup)) {
+              selectedBug = null
+              fleetVersion++
+            }
+          } else {
+            val tapped =
+              ships.find {
+                it.sector == selectedSector &&
+                  x in it.left until it.left + it.width &&
+                  y in it.top until it.top + it.height
+              }
+            if (tapped != null) {
+              viewModel.bbRemoveBug(tapped.index)
+              selectedBug = tapped.index
+              rotation = 0
+              fleetVersion++
+            }
+          }
+        },
+      )
+    }
 
     // Bug palette
     BugPalette(
       placedBugs = ships,
       selectedBug = selectedBug,
       rotation = rotation,
-      onBugSelect = { i -> selectedBug = i },
+      onBugSelect = { i ->
+        selectedBug = i
+        rotation = 0
+      },
       onBugRemove = { i ->
         viewModel.bbRemoveBug(i)
         selectedBug = i
+        rotation = 0
         fleetVersion++
       },
     )
