@@ -395,4 +395,24 @@ class StateGrid {
 
     return Target(sector, x, y, isProbe = isProbe)
   }
+
+  /**
+   * Serialize the grid to a compact JSON string.
+   * Each sector is a 100-char string of state codes (0-4).
+   */
+  fun toJson(): String {
+    val sb = StringBuilder("{")
+    for (s in 0..2) {
+      if (s > 0) sb.append(",")
+      sb.append("\"").append(s).append("\":\"")
+      for (x in 0..9) {
+        for (y in 0..9) {
+          sb.append(grid[s][x][y].ordinal)
+        }
+      }
+      sb.append("\"")
+    }
+    sb.append("}")
+    return sb.toString()
+  }
 }

@@ -52,6 +52,7 @@ import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.DeckView
 import com.kibitzer.ui.components.HandRow
 import com.kibitzer.ui.components.PileView
+import com.kibitzer.game.Game
 import com.kibitzer.ui.theme.ChatBg
 
 @Composable
@@ -68,6 +69,17 @@ fun GameScreen(
     if (state.isGameOver) {
       onGameOver()
     }
+  }
+
+  if (state.game == Game.BATTLE_BUGS) {
+    BattleBugsGameScreen(
+      viewModel = viewModel,
+      state = state,
+      onGameOver = onGameOver,
+      onHelp = onHelp,
+      onChat = onChat,
+    )
+    return
   }
 
   Column(

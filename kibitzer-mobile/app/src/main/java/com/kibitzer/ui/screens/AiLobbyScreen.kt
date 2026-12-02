@@ -58,10 +58,11 @@ import com.kibitzer.ui.components.BackButton
 import com.kibitzer.ui.components.GameDetailsCard
 
 @Composable
-fun AiLobbyScreen(
+ fun AiLobbyScreen(
   viewModel: GameViewModel,
   onBack: () -> Unit,
   onGameStart: () -> Unit,
+  onBbSetup: () -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
@@ -216,7 +217,7 @@ fun AiLobbyScreen(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
-      Button(
+       Button(
         onClick = {
           viewModel.startAiGame(
             state.game,
@@ -224,7 +225,11 @@ fun AiLobbyScreen(
             difficulty,
             SettingsManager.nickname.ifBlank { "You" },
           )
-          onGameStart()
+          if (state.game == Game.BATTLE_BUGS) {
+            onBbSetup()
+          } else {
+            onGameStart()
+          }
         },
         modifier = Modifier.weight(2f),
       ) {

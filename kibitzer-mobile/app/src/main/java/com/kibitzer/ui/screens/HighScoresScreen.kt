@@ -32,9 +32,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,7 +54,13 @@ import java.util.Locale
 
 @Composable
 fun HighScoresScreen(onBack: () -> Unit) {
-  val scores = HighScoreManager.getScores()
+  val allScores = HighScoreManager.getScores()
+  val games = remember { allScores.map { it.game }.distinct().sorted() }
+  var selectedGame by remember { mutableStateOf<String?>(null) }
+  val selectedGameVal = selectedGame
+  val scores = remember(selectedGameVal, allScores) {
+    if (selectedGameVal == null) allScores else HighScoreManager.getScores(selectedGameVal)
+  }
 
   Column(
     modifier =
@@ -62,7 +73,26 @@ fun HighScoresScreen(onBack: () -> Unit) {
       style = MaterialTheme.typography.displayLarge,
       modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(modifier = Modifier.height(24.dp))
+    Spacer(modifier = Modifier.height(16.dp))
+
+    // Game filter chips
+    if (games.size > 1) {
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+          selected = selectedGame == null,
+          onClick = { selectedGame = null },
+          label = { Text("All") },
+        )
+        games.forEach { game ->
+          FilterChip(
+            selected = selectedGame == game,
+            onClick = { selectedGame = game },
+            label = { Text(game.replace("_", " ")) },
+          )
+        }
+      }
+      Spacer(modifier = Modifier.height(16.dp))
+    }
 
     if (scores.isEmpty()) {
       Column(

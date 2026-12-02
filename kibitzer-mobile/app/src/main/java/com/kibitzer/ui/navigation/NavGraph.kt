@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kibitzer.model.GameViewModel
+import com.kibitzer.ui.bb.BattleBugsSetupScreen
 import com.kibitzer.ui.screens.AboutScreen
 import com.kibitzer.ui.screens.AiLobbyScreen
 import com.kibitzer.ui.screens.ChatScreen
@@ -52,6 +53,7 @@ object Routes {
   const val CHAT = "chat"
   const val SETTINGS = "settings"
   const val HIGH_SCORES = "high_scores"
+  const val BB_SETUP = "bb_setup"
 }
 
 @Composable
@@ -77,6 +79,17 @@ fun NavGraph(viewModel: GameViewModel) {
         viewModel = viewModel,
         onBack = { navController.popBackStack() },
         onGameStart = { navController.navigate(Routes.GAME) },
+        onBbSetup = { navController.navigate(Routes.BB_SETUP) },
+      )
+    }
+    composable(Routes.BB_SETUP) {
+      BattleBugsSetupScreen(
+        viewModel = viewModel,
+        onBack = { navController.popBackStack() },
+        onStart = {
+          viewModel.bbStartGame()
+          navController.navigate(Routes.GAME)
+        },
       )
     }
     composable(Routes.LOBBY) {

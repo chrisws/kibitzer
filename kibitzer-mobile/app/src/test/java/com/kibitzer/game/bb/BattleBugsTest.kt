@@ -164,19 +164,26 @@ class BattleBugsTest {
     val p2 = BattleBugsState(Fleet.random(Random(43)))
     val controller = BattleBugsController(p1, p2)
     controller.startGame()
-    // Fire at every cell to ensure all ships are destroyed
-    for (s in 0..2) {
-      for (x in 0..9) {
-        for (y in 0..9) {
-          if (controller.isGameOver()) return
-          val response = controller.handleFire("$s$x$y")
-          controller.handleResult(response)
+    // Collect all ship cells for each player
+    fun shipCells(fleet: Fleet): List<Cell> =
+      fleet.ships.flatMap { ship ->
+        (0 until ship.width).flatMap { dx ->
+          (0 until ship.height).map { dy -> Cell(ship.sector, ship.left + dx, ship.top + dy) }
         }
       }
+    val p1Targets = shipCells(p1.localFleet).toMutableList()
+    val p2Targets = shipCells(p2.localFleet).toMutableList()
+    // Fire at known ship cells: p1 targets p2's ships, p2 targets p1's
+    while (!controller.isGameOver()) {
+      val current = controller.currentPlayer
+      val targets = if (current == 1) p2Targets else p1Targets
+      if (targets.isEmpty()) break
+      val t = targets.removeAt(0)
+      val response = controller.handleFire("${t.sector}${t.x}${t.y}")
+      controller.handleResult(response)
     }
-    //  TODO: this fails
-    // assertTrue(controller.isGameOver())
-    // assertTrue(controller.winner in listOf(1, 2))
+    assertTrue(controller.isGameOver())
+    assertTrue(controller.winner in listOf(1, 2))
   }
 
   @Test

@@ -1,0 +1,163 @@
+/*
+ * This file is part of kibitzer
+ *
+ * Copyright (C) 2026 Chris Warren-Smith. All rights reserved.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package com.kibitzer.ui.bb
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.kibitzer.game.bb.StateGrid
+
+val CellEmpty = Color(0xFF263238)
+val CellHit = Color(0xFFFF7043)
+val CellMiss = Color(0xFF546E7A)
+val CellProbe = Color(0xFFFFCA28)
+val CellDestroyed = Color(0xFFD32F2F)
+val CellShip = Color(0xFF66BB6A)
+val CellPreviewValid = Color(0x804CAF50)
+val CellPreviewInvalid = Color(0x80F44336)
+val CellBorder = Color(0xFF37474F)
+
+fun stateColor(state: StateGrid.State): Color =
+  when (state) {
+    StateGrid.State.EMPTY -> CellEmpty
+    StateGrid.State.HIT -> CellHit
+    StateGrid.State.MISS -> CellMiss
+    StateGrid.State.PROBE -> CellProbe
+    StateGrid.State.DESTROYED -> CellDestroyed
+    StateGrid.State.INVALID -> Color(0xFF424242)
+  }
+
+@Composable
+fun SectorGrid(
+  cellColor: (x: Int, y: Int) -> Color,
+  onCellClick: (x: Int, y: Int) -> Unit,
+  modifier: Modifier = Modifier,
+  previewCells: Set<Pair<Int, Int>> = emptySet(),
+  previewValid: Boolean = true,
+) {
+  val previewColor = if (previewValid) CellPreviewValid else CellPreviewInvalid
+  Column(
+    modifier = modifier,
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Row {
+      Box(modifier = Modifier.size(28.dp))
+      for (x in 0..9) {
+        Text(
+          text = "$x",
+          modifier = Modifier.size(28.dp),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+      }
+    }
+    for (y in 0..9) {
+      Row {
+        Text(
+          text = "$y",
+          modifier = Modifier.size(28.dp),
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+        )
+        for (x in 0..9) {
+          val isPreview = (x to y) in previewCells
+          val targetColor = if (isPreview) previewColor else cellColor(x, y)
+          AnimatedCell(
+            color = targetColor,
+            onClick = { onCellClick(x, y) },
+          )
+        }
+      }
+    }
+  }
+}@Composable
+private fun AnimatedCell(
+  color: Color,
+  onClick: () -> Unit,
+) {
+  val animatedColor by animateColorAsState(
+    targetValue = color,
+    animationSpec = tween(durationMillis = 300),
+    label = "cellColor",
+  )
+
+  // Track scale for explosion effect
+  var scale by remember { mutableFloatStateOf(1f) }
+  val animatableScale = remember { Animatable(1f) }
+
+  // Detect state change to trigger animations
+  LaunchedEffect(color) {
+    when (color) {
+      CellDestroyed -> {
+        // Explosion: scale up then back
+        animatableScale.animateTo(1.3f, tween(150))
+        animatableScale.animateTo(1f, tween(200))
+      }
+      CellHit -> {
+        // Flash: quick scale pulse
+        animatableScale.animateTo(1.15f, tween(100))
+        animatableScale.animateTo(1f, tween(150))
+      }
+      CellProbe -> {
+        // Sonar ripple: gentle pulse
+        animatableScale.animateTo(1.1f, tween(200))
+        animatableScale.animateTo(1f, tween(300))
+      }
+      else -> {
+        // Smooth reset
+        animatableScale.animateTo(1f, tween(200))
+      }
+    }
+  }
+
+  Box(
+    modifier =
+      Modifier
+        .size(28.dp)
+        .scale(animatableScale.value)
+        .border(1.dp, CellBorder, RoundedCornerShape(2.dp))
+        .background(animatedColor)
+        .clickable { onClick() },
+  )
+}

@@ -29,12 +29,12 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.util.Log
-import com.kibitzer.game.Controller
+import com.kibitzer.game.GameBackend
 import com.kibitzer.game.Message
 
 class BleHost(
   private val context: Context,
-  private val controller: Controller,
+  private val backend: GameBackend,
 ) : BluetoothGattServerCallback() {
   companion object {
     private const val TAG = "BleHost"
@@ -122,7 +122,7 @@ class BleHost(
     when (newState) {
       BluetoothProfile.STATE_CONNECTED -> {
         Log.d(TAG, "Device connected: ${device.address}")
-        val sessionId = controller.createSession()
+        val sessionId = backend.createSession()
         connectedDevices[device] = sessionId
         pendingChunks[device] = mutableListOf()
         sendHandshake(device, sessionId)
@@ -133,7 +133,7 @@ class BleHost(
         val sessionId = connectedDevices.remove(device)
         pendingChunks.remove(device)
         if (sessionId != null) {
-          controller.destroySession(sessionId)
+          backend.destroySession(sessionId)
         }
       }
     }
@@ -149,9 +149,9 @@ class BleHost(
     val sessionId = connectedDevices[device] ?: return
     val data =
       when (characteristic.uuid) {
-        GattConstants.CHAR_STATE -> getStateJson(sessionId)
-        GattConstants.CHAR_PLAYERS -> getPlayersJson()
-        GattConstants.CHAR_HANDSHAKE -> getHandshakeJson(sessionId)
+        GattConstants.CHAR_STATE -> backend.getStateJson(sessionId)
+        GattConstants.CHAR_PLAYERS -> backend.getPlayersJson()
+        GattConstants.CHAR_HANDSHAKE -> backend.getHandshakeJson(sessionId)
         else -> ""
       }
     val dataBytes = data.toByteArray()
@@ -219,7 +219,7 @@ class BleHost(
     sessionId: Int,
   ) {
     Log.d(TAG, "Command from $sessionId: $raw")
-    val response = controller.handle(raw, sessionId)
+    val response = backend.handle(raw, sessionId)
     broadcastState(response)
   }
 
@@ -253,39 +253,13 @@ class BleHost(
     }
   }
 
-  // --- JSON helpers ---
-
-  private fun getStateJson(sessionId: Int): String {
-    val player = controller.findSession(sessionId)
-    if (player == null) return "{}"
-    val room = controller.rooms[0]
-    val handJson = player.hand.toJson()
-    val discardJson = room.deck.getDiscardJson()
-    return """{"hand":$handJson,"pile":$discardJson,"turn":${room.turn},"game":"${room.rules.name()}"}"""
-  }
-
-  private fun getPlayersJson(): String {
-    val room = controller.rooms[0]
-    val parts =
-      room.slots.map { sid ->
-        if (sid == -1) {
-          """{"sessionId":-1,"active":false,"nic":"empty"}"""
-        } else {
-          controller.findSession(sid)?.toJson()
-            ?: """{"sessionId":-1,"active":false,"nic":"empty"}"""
-        }
-      }
-    return parts.joinToString(", ", prefix = "[", postfix = "]")
-  }
-
-  private fun getHandshakeJson(sessionId: Int): String =
-    """{"sessionId":$sessionId,"game":"${controller.getCurrentGame().name}","maxPlayers":${GattConstants.MAX_PLAYERS}}"""
+  // --- Handshake ---
 
   private fun sendHandshake(
     device: BluetoothDevice,
     sessionId: Int,
   ) {
-    val json = getHandshakeJson(sessionId)
+    val json = backend.getHandshakeJson(sessionId)
     val chunks = chunker.split(json)
     for (chunk in chunks) {
       gattServer?.let { server ->

@@ -21,7 +21,7 @@ package com.kibitzer.game
 
 class Controller(
   private val numRooms: Int = 1,
-) {
+) : GameBackend {
   private val players = mutableListOf<Player>()
   val rooms: List<Room> = List(numRooms) { Room() }
   private var nextId = 1
@@ -69,13 +69,13 @@ class Controller(
 
   // --- Session management ---
 
-  fun createSession(): Int {
+  override fun createSession(): Int {
     val id = nextId++
     players.add(Player(id))
     return id
   }
 
-  fun destroySession(sessionId: Int): Message? {
+  override fun destroySession(sessionId: Int): Message? {
     val player = findSession(sessionId) ?: return null
     val room = rooms[player.room]
     if (player.slot in room.slots.indices) {
@@ -90,7 +90,7 @@ class Controller(
 
   // --- Command handling ---
 
-  fun handle(
+  override fun handle(
     command: String,
     sessionId: Int,
   ): Message {
@@ -615,4 +615,33 @@ class Controller(
     }
     return pairs
   }
+
+  // --- GameBackend implementation ---
+
+  override fun getStateJson(sessionId: Int): String {
+    val player = findSession(sessionId) ?: return "{}"
+    val room = rooms[0]
+    val handJson = player.hand.toJson()
+    val discardJson = room.deck.getDiscardJson()
+    return """{"hand":$handJson,"pile":$discardJson,"turn":${room.turn},"game":"${room.rules.name()}"}"""
+  }
+
+  override fun getPlayersJson(): String {
+    val room = rooms[0]
+    val parts =
+      room.slots.map { sid ->
+        if (sid == -1) {
+          """{"sessionId":-1,"active":false,"nic":"empty"}"""
+        } else {
+          findSession(sid)?.toJson()
+            ?: """{"sessionId":-1,"active":false,"nic":"empty"}"""
+        }
+      }
+    return parts.joinToString(", ", prefix = "[", postfix = "]")
+  }
+
+  override fun getHandshakeJson(sessionId: Int): String =
+    """{"sessionId":$sessionId,"game":"${currentGame.name}","maxPlayers":4}"""
+
+  override fun getGameName(): String = currentGame.name
 }

@@ -19,10 +19,13 @@
 
 package com.kibitzer.game.bb
 
+import com.kibitzer.game.GameBackend
+import com.kibitzer.game.Message
+
 class BattleBugsController(
   val player1: BattleBugsState,
   val player2: BattleBugsState,
-) {
+) : GameBackend {
   var currentPlayer: Int = 1 // 1 or 2
     private set
   var gameOver: Boolean = false
@@ -137,4 +140,73 @@ class BattleBugsController(
   }
 
   fun isGameOver(): Boolean = gameOver
+
+  // --- GameBackend implementation ---
+
+  override fun createSession(): Int {
+    // Return 1 if player 1 slot is free, else 2
+    return if (player1.active) 2 else 1
+  }
+
+  override fun destroySession(sessionId: Int): Message? {
+    when (sessionId) {
+      1 -> player1.active = false
+      2 -> player2.active = false
+    }
+    if (!player1.active || !player2.active) {
+      gameOver = true
+    }
+    return Message("exit", """{"id":$sessionId,"players":${getPlayersJson()},"name":"player$sessionId"}""")
+  }
+
+  override fun handle(command: String, sessionId: Int): Message {
+    val colonIdx = command.indexOf(':')
+    if (colonIdx == -1) {
+      return Message("message", "unknown command: $command")
+    }
+    val prefix = command.substring(0, colonIdx + 1)
+    val payload = command.substring(colonIdx + 1)
+
+    return when (prefix) {
+      "F:" -> {
+        val response = handleFire(payload)
+        handleResult(response)
+        Message("state", response)
+      }
+
+      "P:" -> {
+        val response = handleProbe(payload)
+        handleResult(response)
+        Message("state", response)
+      }
+
+      "S:" -> {
+        handleReviewDone()
+        Message("state", "S000")
+      }
+
+      "Q:" -> {
+        handleQuit()
+        Message("state", "Q000")
+      }
+
+      else -> Message("message", "unknown command: $prefix")
+    }
+  }
+
+  override fun getStateJson(sessionId: Int): String {
+    val player = if (sessionId == 1) player1 else player2
+    val opponent = if (sessionId == 1) player2 else player1
+    val gridJson = player.remoteGrid.toJson()
+    val fleetJson = player.localFleet.toJson()
+    return """{"grid":$gridJson,"fleet":$fleetJson,"turn":$currentPlayer,"score":${if (sessionId == 1) score1 else score2},"opponentScore":${if (sessionId == 1) score2 else score1},"gameOver":$gameOver,"winner":$winner}"""
+  }
+
+  override fun getPlayersJson(): String =
+    """[{"sessionId":1,"active":${player1.active},"nic":"Player 1"},{"sessionId":2,"active":${player2.active},"nic":"Player 2"}]"""
+
+  override fun getHandshakeJson(sessionId: Int): String =
+    """{"sessionId":$sessionId,"game":"BATTLE_BUGS","maxPlayers":2}"""
+
+  override fun getGameName(): String = "BATTLE_BUGS"
 }

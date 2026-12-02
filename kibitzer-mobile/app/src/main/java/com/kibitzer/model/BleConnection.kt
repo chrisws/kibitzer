@@ -24,9 +24,11 @@ import android.util.Log
 import com.kibitzer.ble.BleClient
 import com.kibitzer.ble.BleHost
 import com.kibitzer.game.Controller
+import com.kibitzer.game.GameBackend
 
 class BleConnection(
   context: Context,
+  backend: GameBackend = Controller(),
 ) : GameConnection {
   companion object {
     private const val TAG = "BleConnection"
@@ -34,13 +36,13 @@ class BleConnection(
 
   private val bleClient: BleClient
   private val bleHost: BleHost
-  private val controller: Controller
+  private val backend: GameBackend
 
   init {
-    controller = Controller()
+    this.backend = backend
     bleClient = BleClient(context)
-    bleHost = BleHost(context, controller)
-    Log.d(TAG, "BleConnection created")
+    bleHost = BleHost(context, backend)
+    Log.d(TAG, "BleConnection created with ${backend.getGameName()}")
   }
 
   override fun connect() {

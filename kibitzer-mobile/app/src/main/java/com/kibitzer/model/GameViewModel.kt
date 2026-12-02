@@ -52,6 +52,7 @@ class GameViewModel(
   // --- Local AI mode ---
   private var controller: Controller? = null
   private var battleBugsController: BattleBugsController? = null
+  val bbController: BattleBugsController? get() = battleBugsController
   private var aiPlayerList: List<AiPlayer> = emptyList()
   private var chatBotList: List<ChatBot> = emptyList()
   private var aiSessionIds: List<Int> = emptyList()
@@ -208,8 +209,6 @@ class GameViewModel(
     aiSessionIds = listOf(2)
     humanSessionId = 1
 
-    bbCtrl.startGame()
-
     val playerList = listOf(
       PlayerInfo(1, nickname, true, false, 0, 0),
       PlayerInfo(2, aiName, true, true, 0, 0),
@@ -225,14 +224,9 @@ class GameViewModel(
         connectionState = ConnectionState.CONNECTED,
         screen = Screen.GAME,
         players = playerList,
-        currentTurn = bbCtrl.currentPlayer,
+        currentTurn = -1,
         chatLog = listOf("$aiName: $greeting"),
       )
-
-    // If AI goes first, let it play
-    if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
-      viewModelScope.launch { aiTurnBattleBugs() }
-    }
   }
 
   fun stopAiGame() {
@@ -591,6 +585,96 @@ class GameViewModel(
       }
     } finally {
       isAiTurnActive = false
+    }
+  }
+
+  // --- BattleBugs UI methods ---
+
+  fun bbFire(sector: Int, x: Int, y: Int) {
+    val bbCtrl = battleBugsController ?: return
+    if (bbCtrl.currentPlayer != humanSessionId) return
+    val payload = "${sector}$x$y"
+    val response = bbCtrl.handleFire(payload)
+    bbCtrl.handleResult(response)
+    _state.value =
+      _state.value.copy(
+        currentTurn = bbCtrl.currentPlayer,
+        isGameOver = bbCtrl.gameOver,
+        winner =
+          if (bbCtrl.gameOver) {
+            if (bbCtrl.winner == 1) _state.value.players.first().nickname
+            else _state.value.players.last().nickname
+          } else "",
+      )
+    if (bbCtrl.gameOver) recordScore()
+    if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
+      viewModelScope.launch { aiTurnBattleBugs() }
+    }
+  }
+
+  fun bbProbe(sector: Int, x: Int, y: Int) {
+    val bbCtrl = battleBugsController ?: return
+    if (bbCtrl.currentPlayer != humanSessionId) return
+    val payload = "${sector}$x$y"
+    val response = bbCtrl.handleProbe(payload)
+    if (response.startsWith("E")) {
+      _state.value = _state.value.copy(message = "No probes left!")
+      return
+    }
+    bbCtrl.handleResult(response)
+    _state.value =
+      _state.value.copy(
+        currentTurn = bbCtrl.currentPlayer,
+        isGameOver = bbCtrl.gameOver,
+        winner =
+          if (bbCtrl.gameOver) {
+            if (bbCtrl.winner == 1) _state.value.players.first().nickname
+            else _state.value.players.last().nickname
+          } else "",
+      )
+    if (bbCtrl.gameOver) recordScore()
+    if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
+      viewModelScope.launch { aiTurnBattleBugs() }
+    }
+  }
+
+  fun bbPlaceShip(
+    index: Int,
+    sector: Int,
+    left: Int,
+    top: Int,
+    setup: Int,
+  ): Boolean {
+    val bbCtrl = battleBugsController ?: return false
+    return bbCtrl.player1.localFleet.placeShip(index, sector, left, top, setup)
+  }
+
+  fun bbRemoveShip(index: Int) {
+    val bbCtrl = battleBugsController ?: return
+    bbCtrl.player1.localFleet.removeShip(index)
+  }
+
+  fun bbRandomizeFleet() {
+    val bbCtrl = battleBugsController ?: return
+    val newFleet = Fleet.random(kotlin.random.Random.Default)
+    bbCtrl.player1.localFleet.ships.clear()
+    bbCtrl.player1.localFleet.ships.addAll(newFleet.ships)
+  }
+
+  fun bbStartGame() {
+    val bbCtrl = battleBugsController ?: return
+    val aiFleet = Fleet.random(kotlin.random.Random.Default)
+    bbCtrl.player2.localFleet.ships.clear()
+    bbCtrl.player2.localFleet.ships.addAll(aiFleet.ships)
+    bbCtrl.startGame()
+    _state.value =
+      _state.value.copy(
+        currentTurn = bbCtrl.currentPlayer,
+        isGameOver = false,
+        winner = "",
+      )
+    if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
+      viewModelScope.launch { aiTurnBattleBugs() }
     }
   }
 

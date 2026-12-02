@@ -38,6 +38,8 @@ object HighScoreManager {
 
   fun getScores(): List<HighScore> = scores.toList()
 
+  fun getScores(game: String): List<HighScore> = scores.filter { it.game == game }.toList()
+
   fun addScore(score: HighScore) {
     scores = manageScores(scores, score).toMutableList()
     saveScores()

@@ -124,6 +124,17 @@ class Fleet {
     return FireResult.Hit(sector, x, y)
   }
 
+  /**
+   * Serialize the fleet to a compact JSON string.
+   */
+  fun toJson(): String {
+    val parts =
+      ships.map { s ->
+        """{"i":${s.index},"s":${s.sector},"l":${s.left},"t":${s.top},"w":${s.width},"h":${s.height},"lv":${s.lives}}"""
+      }
+    return """{"ships":[${parts.joinToString(", ")}]}"""
+  }
+
   companion object {
     /**
      * Generate a fleet with all 4 ships randomly placed (for AI).
