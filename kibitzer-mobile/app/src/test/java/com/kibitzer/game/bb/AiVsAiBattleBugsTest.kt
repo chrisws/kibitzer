@@ -50,7 +50,9 @@ class AiVsAiBattleBugsTest {
           controller.handleResult(response)
         }
 
-        cmd.startsWith("S") -> controller.handleReviewDone()
+        cmd.startsWith("S") -> {
+          controller.handleReviewDone()
+        }
       }
       turns++
     }
@@ -86,7 +88,9 @@ class AiVsAiBattleBugsTest {
           controller.handleResult(r)
         }
 
-        cmd.startsWith("S") -> controller.handleReviewDone()
+        cmd.startsWith("S") -> {
+          controller.handleReviewDone()
+        }
       }
       turns++
     }

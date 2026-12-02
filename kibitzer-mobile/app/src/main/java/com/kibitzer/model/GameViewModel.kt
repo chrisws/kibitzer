@@ -199,23 +199,27 @@ class GameViewModel(
     val aiName = AiPlayer.NAMES.random()
     val ai = AiPlayer(difficulty = difficulty, name = aiName)
 
-    val bbCtrl = BattleBugsController(
-      player1 = BattleBugsState(Fleet()),
-      player2 = BattleBugsState(Fleet()),
-    )
+    val bbCtrl =
+      BattleBugsController(
+        player1 = BattleBugsState(Fleet()),
+        player2 = BattleBugsState(Fleet()),
+      )
     battleBugsController = bbCtrl
     aiPlayerList = listOf(ai)
     chatBotList = listOf(ChatBot())
     aiSessionIds = listOf(2)
     humanSessionId = 1
 
-    val playerList = listOf(
-      PlayerInfo(1, nickname, true, false, 0, 0),
-      PlayerInfo(2, aiName, true, true, 0, 0),
-    )
+    val playerList =
+      listOf(
+        PlayerInfo(1, nickname, true, false, 0, 0),
+        PlayerInfo(2, aiName, true, true, 0, 0),
+      )
 
     val gameName = "Battle Bugs"
-    val greeting = "I'm your game companion! Ask me anything about $gameName. The rules are ${Game.BATTLE_BUGS.description}."
+    val greeting =
+      "I'm your game companion! Ask me anything about $gameName. " +
+        "The rules are ${Game.BATTLE_BUGS.description}."
     _state.value =
       _state.value.copy(
         gameMode = GameMode.AI,
@@ -575,9 +579,18 @@ class GameViewModel(
         _state.value.copy(
           currentTurn = bbCtrl.currentPlayer,
           isGameOver = bbCtrl.gameOver,
-          winner = if (bbCtrl.gameOver) {
-            if (bbCtrl.winner == 1) _state.value.players.first().nickname else aiName
-          } else "",
+          winner =
+            if (bbCtrl.gameOver) {
+              if (bbCtrl.winner == 1) {
+                _state.value.players
+                  .first()
+                  .nickname
+              } else {
+                aiName
+              }
+            } else {
+              ""
+            },
         )
 
       if (bbCtrl.gameOver) {
@@ -590,7 +603,11 @@ class GameViewModel(
 
   // --- BattleBugs UI methods ---
 
-  fun bbFire(sector: Int, x: Int, y: Int) {
+  fun bbFire(
+    sector: Int,
+    x: Int,
+    y: Int,
+  ) {
     val bbCtrl = battleBugsController ?: return
     if (bbCtrl.currentPlayer != humanSessionId) return
     val payload = "${sector}$x$y"
@@ -602,9 +619,18 @@ class GameViewModel(
         isGameOver = bbCtrl.gameOver,
         winner =
           if (bbCtrl.gameOver) {
-            if (bbCtrl.winner == 1) _state.value.players.first().nickname
-            else _state.value.players.last().nickname
-          } else "",
+            if (bbCtrl.winner == 1) {
+              _state.value.players
+                .first()
+                .nickname
+            } else {
+              _state.value.players
+                .last()
+                .nickname
+            }
+          } else {
+            ""
+          },
       )
     if (bbCtrl.gameOver) recordScore()
     if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
@@ -612,7 +638,11 @@ class GameViewModel(
     }
   }
 
-  fun bbProbe(sector: Int, x: Int, y: Int) {
+  fun bbProbe(
+    sector: Int,
+    x: Int,
+    y: Int,
+  ) {
     val bbCtrl = battleBugsController ?: return
     if (bbCtrl.currentPlayer != humanSessionId) return
     val payload = "${sector}$x$y"
@@ -628,9 +658,18 @@ class GameViewModel(
         isGameOver = bbCtrl.gameOver,
         winner =
           if (bbCtrl.gameOver) {
-            if (bbCtrl.winner == 1) _state.value.players.first().nickname
-            else _state.value.players.last().nickname
-          } else "",
+            if (bbCtrl.winner == 1) {
+              _state.value.players
+                .first()
+                .nickname
+            } else {
+              _state.value.players
+                .last()
+                .nickname
+            }
+          } else {
+            ""
+          },
       )
     if (bbCtrl.gameOver) recordScore()
     if (bbCtrl.currentPlayer == 2 && !bbCtrl.gameOver) {
@@ -657,15 +696,19 @@ class GameViewModel(
   fun bbRandomizeFleet() {
     val bbCtrl = battleBugsController ?: return
     val newFleet = Fleet.random(kotlin.random.Random.Default)
-    bbCtrl.player1.localFleet.ships.clear()
-    bbCtrl.player1.localFleet.ships.addAll(newFleet.ships)
+    bbCtrl.player1.localFleet.ships
+      .clear()
+    bbCtrl.player1.localFleet.ships
+      .addAll(newFleet.ships)
   }
 
   fun bbStartGame() {
     val bbCtrl = battleBugsController ?: return
     val aiFleet = Fleet.random(kotlin.random.Random.Default)
-    bbCtrl.player2.localFleet.ships.clear()
-    bbCtrl.player2.localFleet.ships.addAll(aiFleet.ships)
+    bbCtrl.player2.localFleet.ships
+      .clear()
+    bbCtrl.player2.localFleet.ships
+      .addAll(aiFleet.ships)
     bbCtrl.startGame()
     _state.value =
       _state.value.copy(

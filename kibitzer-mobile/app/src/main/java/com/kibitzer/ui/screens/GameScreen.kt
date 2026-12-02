@@ -47,12 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kibitzer.game.Card
+import com.kibitzer.game.Game
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.DeckView
 import com.kibitzer.ui.components.HandRow
 import com.kibitzer.ui.components.PileView
-import com.kibitzer.game.Game
 import com.kibitzer.ui.theme.ChatBg
 
 @Composable

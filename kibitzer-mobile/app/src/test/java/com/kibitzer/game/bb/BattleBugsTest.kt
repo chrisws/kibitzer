@@ -164,6 +164,7 @@ class BattleBugsTest {
     val p2 = BattleBugsState(Fleet.random(Random(43)))
     val controller = BattleBugsController(p1, p2)
     controller.startGame()
+
     // Collect all ship cells for each player
     fun shipCells(fleet: Fleet): List<Cell> =
       fleet.ships.flatMap { ship ->

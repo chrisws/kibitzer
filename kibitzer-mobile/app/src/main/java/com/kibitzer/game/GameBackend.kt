@@ -32,7 +32,10 @@ interface GameBackend {
   fun destroySession(sessionId: Int): Message?
 
   /** Process a raw command from a player. Returns the response message. */
-  fun handle(command: String, sessionId: Int): Message
+  fun handle(
+    command: String,
+    sessionId: Int,
+  ): Message
 
   /** Serialize the current game state for a specific player (includes private data). */
   fun getStateJson(sessionId: Int): String

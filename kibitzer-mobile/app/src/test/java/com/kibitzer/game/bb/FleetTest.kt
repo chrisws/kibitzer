@@ -148,10 +148,15 @@ class FleetTest {
   fun `incomingFire hit then destroy`() {
     val fleet = Fleet()
     fleet.placeShip(1, 0, 0, 0, 5) // 3×2 at (0,0), 6 lives
-    val cells = listOf(
-      Cell(0, 0, 0), Cell(0, 1, 0), Cell(0, 2, 0),
-      Cell(0, 0, 1), Cell(0, 1, 1), Cell(0, 2, 1)
-    )
+    val cells =
+      listOf(
+        Cell(0, 0, 0),
+        Cell(0, 1, 0),
+        Cell(0, 2, 0),
+        Cell(0, 0, 1),
+        Cell(0, 1, 1),
+        Cell(0, 2, 1),
+      )
     for (i in 0 until 5) {
       val r = fleet.incomingFire(cells[i].sector, cells[i].x, cells[i].y)
       assertTrue("shot ${i + 1} should be Hit", r is FireResult.Hit)

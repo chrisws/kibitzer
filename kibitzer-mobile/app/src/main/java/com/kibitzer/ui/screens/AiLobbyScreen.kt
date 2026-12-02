@@ -58,7 +58,7 @@ import com.kibitzer.ui.components.BackButton
 import com.kibitzer.ui.components.GameDetailsCard
 
 @Composable
- fun AiLobbyScreen(
+fun AiLobbyScreen(
   viewModel: GameViewModel,
   onBack: () -> Unit,
   onGameStart: () -> Unit,
@@ -217,7 +217,7 @@ import com.kibitzer.ui.components.GameDetailsCard
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
-       Button(
+      Button(
         onClick = {
           viewModel.startAiGame(
             state.game,

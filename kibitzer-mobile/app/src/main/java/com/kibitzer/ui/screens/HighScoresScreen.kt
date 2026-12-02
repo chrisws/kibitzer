@@ -58,9 +58,10 @@ fun HighScoresScreen(onBack: () -> Unit) {
   val games = remember { allScores.map { it.game }.distinct().sorted() }
   var selectedGame by remember { mutableStateOf<String?>(null) }
   val selectedGameVal = selectedGame
-  val scores = remember(selectedGameVal, allScores) {
-    if (selectedGameVal == null) allScores else HighScoreManager.getScores(selectedGameVal)
-  }
+  val scores =
+    remember(selectedGameVal, allScores) {
+      if (selectedGameVal == null) allScores else HighScoreManager.getScores(selectedGameVal)
+    }
 
   Column(
     modifier =

@@ -143,8 +143,11 @@ fun BattleBugsGameScreen(
           Text(
             text = "Sector ${s + 1}",
             color =
-              if (selected) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.onSurface,
+              if (selected) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurface
+              },
           )
         }
       }
@@ -180,8 +183,11 @@ fun BattleBugsGameScreen(
         Text(
           text = "🔥 Fire",
           color =
-            if (fireMode) MaterialTheme.colorScheme.onPrimary
-            else MaterialTheme.colorScheme.onSurface,
+            if (fireMode) {
+              MaterialTheme.colorScheme.onPrimary
+            } else {
+              MaterialTheme.colorScheme.onSurface
+            },
         )
       }
       Button(
@@ -191,8 +197,11 @@ fun BattleBugsGameScreen(
         Text(
           text = "🔍 Probe ($probesLeft)",
           color =
-            if (!fireMode) MaterialTheme.colorScheme.onPrimary
-            else MaterialTheme.colorScheme.onSurface,
+            if (!fireMode) {
+              MaterialTheme.colorScheme.onPrimary
+            } else {
+              MaterialTheme.colorScheme.onSurface
+            },
         )
       }
     }
@@ -206,8 +215,11 @@ fun BattleBugsGameScreen(
         text = if (myTurn) "Your turn" else "AI thinking...",
         style = MaterialTheme.typography.titleMedium,
         color =
-          if (myTurn) MaterialTheme.colorScheme.primary
-          else MaterialTheme.colorScheme.onSurfaceVariant,
+          if (myTurn) {
+            MaterialTheme.colorScheme.primary
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          },
       )
       Text(
         text = "You: $score1  AI: $score2",

@@ -159,7 +159,10 @@ class BattleBugsController(
     return Message("exit", """{"id":$sessionId,"players":${getPlayersJson()},"name":"player$sessionId"}""")
   }
 
-  override fun handle(command: String, sessionId: Int): Message {
+  override fun handle(
+    command: String,
+    sessionId: Int,
+  ): Message {
     val colonIdx = command.indexOf(':')
     if (colonIdx == -1) {
       return Message("message", "unknown command: $command")
@@ -190,16 +193,22 @@ class BattleBugsController(
         Message("state", "Q000")
       }
 
-      else -> Message("message", "unknown command: $prefix")
+      else -> {
+        Message("message", "unknown command: $prefix")
+      }
     }
   }
 
+  @Suppress("ktlint:standard:max-line-length")
   override fun getStateJson(sessionId: Int): String {
     val player = if (sessionId == 1) player1 else player2
     val opponent = if (sessionId == 1) player2 else player1
     val gridJson = player.remoteGrid.toJson()
     val fleetJson = player.localFleet.toJson()
-    return """{"grid":$gridJson,"fleet":$fleetJson,"turn":$currentPlayer,"score":${if (sessionId == 1) score1 else score2},"opponentScore":${if (sessionId == 1) score2 else score1},"gameOver":$gameOver,"winner":$winner}"""
+    val score = if (sessionId == 1) score1 else score2
+    val oppScore = if (sessionId == 1) score2 else score1
+    val json = """{"grid":$gridJson,"fleet":$fleetJson,"turn":$currentPlayer,"score":$score,"opponentScore":$oppScore,"gameOver":$gameOver,"winner":$winner}"""
+    return json
   }
 
   override fun getPlayersJson(): String =

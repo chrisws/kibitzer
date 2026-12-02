@@ -36,8 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kibitzer.model.GameViewModel
+import com.kibitzer.ui.components.BackButton
 
 @Composable
 fun BattleBugsSetupScreen(
@@ -45,6 +47,7 @@ fun BattleBugsSetupScreen(
   onBack: () -> Unit,
   onStart: () -> Unit,
 ) {
+  val context = LocalContext.current
   val state by viewModel.state.collectAsState()
   val bbCtrl = viewModel.bbController ?: return
 
@@ -70,6 +73,10 @@ fun BattleBugsSetupScreen(
     )
 
     // Sector tabs
+    Text(
+      text = "Sector",
+      style = MaterialTheme.typography.titleSmall,
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       for (s in 0..2) {
         val selected = s == selectedSector
@@ -78,10 +85,13 @@ fun BattleBugsSetupScreen(
           modifier = Modifier.weight(1f),
         ) {
           Text(
-            text = "Sector ${s + 1}",
+            text = "${s + 1}",
             color =
-              if (selected) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.onSurface,
+              if (selected) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurface
+              },
           )
         }
       }
@@ -100,6 +110,13 @@ fun BattleBugsSetupScreen(
         } else {
           CellEmpty
         }
+      },
+      cellImageRes = { x, y ->
+        ships.find {
+          it.sector == selectedSector &&
+            x in it.left until it.left + it.width &&
+            y in it.top until it.top + it.height
+        }?.let { shipSpriteRes(context, it.index, 0) }
       },
       onCellClick = { x, y ->
         val shipIdx = selectedShip
@@ -133,7 +150,6 @@ fun BattleBugsSetupScreen(
       selectedShip = selectedShip,
       rotation = rotation,
       onShipSelect = { i -> selectedShip = i },
-      onRotate = { rotation = (rotation + 1) % 4 },
       onShipRemove = { i ->
         viewModel.bbRemoveShip(i)
         selectedShip = i
@@ -143,12 +159,7 @@ fun BattleBugsSetupScreen(
 
     // Buttons
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      OutlinedButton(
-        onClick = onBack,
-        modifier = Modifier.weight(1f),
-      ) {
-        Text("Back")
-      }
+      BackButton(onClick = onBack)
       OutlinedButton(
         onClick = {
           viewModel.bbRandomizeFleet()
@@ -157,7 +168,7 @@ fun BattleBugsSetupScreen(
         },
         modifier = Modifier.weight(1f),
       ) {
-        Text("Random")
+        Text("RND")
       }
       Button(
         onClick = onStart,
@@ -165,6 +176,12 @@ fun BattleBugsSetupScreen(
         modifier = Modifier.weight(1f),
       ) {
         Text("Start")
+      }
+      OutlinedButton(
+        onClick = { rotation = (rotation + 1) % 4 },
+        enabled = selectedShip != null,
+      ) {
+        Text("↻")
       }
     }
   }

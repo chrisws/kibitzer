@@ -22,6 +22,7 @@ package com.kibitzer.ui.bb
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kibitzer.game.bb.StateGrid
@@ -73,6 +76,7 @@ fun SectorGrid(
   modifier: Modifier = Modifier,
   previewCells: Set<Pair<Int, Int>> = emptySet(),
   previewValid: Boolean = true,
+  cellImageRes: (x: Int, y: Int) -> Int? = { _, _ -> null },
 ) {
   val previewColor = if (previewValid) CellPreviewValid else CellPreviewInvalid
   Column(
@@ -80,11 +84,11 @@ fun SectorGrid(
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Row {
-      Box(modifier = Modifier.size(28.dp))
+      Box(modifier = Modifier.size(32.dp))
       for (x in 0..9) {
         Text(
-          text = "$x",
-          modifier = Modifier.size(28.dp),
+          text = "${x + 1}",
+          modifier = Modifier.size(32.dp),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
@@ -94,8 +98,8 @@ fun SectorGrid(
     for (y in 0..9) {
       Row {
         Text(
-          text = "$y",
-          modifier = Modifier.size(28.dp),
+          text = "${('A' + y)}",
+          modifier = Modifier.size(32.dp),
           style = MaterialTheme.typography.labelSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
@@ -103,18 +107,23 @@ fun SectorGrid(
         for (x in 0..9) {
           val isPreview = (x to y) in previewCells
           val targetColor = if (isPreview) previewColor else cellColor(x, y)
+          val imgRes = cellImageRes(x, y)
           AnimatedCell(
             color = targetColor,
             onClick = { onCellClick(x, y) },
+            imageRes = imgRes,
           )
         }
       }
     }
   }
-}@Composable
+}
+
+@Composable
 private fun AnimatedCell(
   color: Color,
   onClick: () -> Unit,
+  imageRes: Int? = null,
 ) {
   val animatedColor by animateColorAsState(
     targetValue = color,
@@ -134,16 +143,19 @@ private fun AnimatedCell(
         animatableScale.animateTo(1.3f, tween(150))
         animatableScale.animateTo(1f, tween(200))
       }
+
       CellHit -> {
         // Flash: quick scale pulse
         animatableScale.animateTo(1.15f, tween(100))
         animatableScale.animateTo(1f, tween(150))
       }
+
       CellProbe -> {
         // Sonar ripple: gentle pulse
         animatableScale.animateTo(1.1f, tween(200))
         animatableScale.animateTo(1f, tween(300))
       }
+
       else -> {
         // Smooth reset
         animatableScale.animateTo(1f, tween(200))
@@ -154,10 +166,20 @@ private fun AnimatedCell(
   Box(
     modifier =
       Modifier
-        .size(28.dp)
+        .size(32.dp)
         .scale(animatableScale.value)
         .border(1.dp, CellBorder, RoundedCornerShape(2.dp))
         .background(animatedColor)
         .clickable { onClick() },
-  )
+    contentAlignment = Alignment.Center,
+  ) {
+    if (imageRes != null) {
+      Image(
+        painter = painterResource(id = imageRes),
+        contentDescription = null,
+        modifier = Modifier.size(28.dp),
+        contentScale = ContentScale.Fit,
+      )
+    }
+  }
 }
