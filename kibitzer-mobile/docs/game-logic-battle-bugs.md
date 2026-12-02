@@ -1076,13 +1076,18 @@ They use a `BattleBugsViewModel` that wraps `BattleBugsController`.
 
 ### Cell Rendering
 
-| State | Visual |
-|---|---|
-| EMPTY | Dark blue (ocean) |
-| HIT | Red/orange (explosion) |
-| MISS | White dot |
-| PROBE | Yellow glow (sonar) |
-| DESTROYED | Dark red (sunk ship) |
+All cell states are drawn with Compose primitives — no bitmap assets.
+
+| State | Visual | Compose approach |
+|---|---|---|
+| EMPTY | Dark blue (ocean) | `Modifier.background(oceanBlue)` |
+| HIT | Red/orange (explosion) | `Modifier.background(hitOrange)` + short scale pulse |
+| MISS | White dot | Centred `Circle` (4 dp) |
+| PROBE | Yellow glow (sonar) | `Box` with `alpha` fade + `blur` |
+| DESTROYED | Dark red (sunk ship) | `Modifier.background(sunkRed)` |
+
+Ships are rendered as rounded `Box`es sized to `ShipSpec.width` ×
+`ShipSpec.height` grid cells — no sprite images needed.
 
 ### Ship Placement (Setup Screen)
 
@@ -1100,10 +1105,35 @@ They use a `BattleBugsViewModel` that wraps `BattleBugsController`.
 
 ### Animations
 
-- **Fire**: missile trail animation (port of `fireWeapon()`)
-- **Hit**: explosion frames (port of `doExplosion()`)
-- **Probe**: sonar ping ripple effect
-- **Destroy**: ship reveal + explosion
+All animations use Compose `Animatable` / `animate*AsState` — no
+sprite sheets or bitmap frames. The original BMPs in `tmp/bmp/`
+serve as visual reference only.
+
+| Effect | Compose approach |
+|---|---|
+| **Fire** | `translateY` animation on a triangle/line shape (missile trail) |
+| **Hit / Explosion** | `Animatable` scaling a radial gradient 0→1 with fade-out |
+| **Probe / Sonar** | Expanding `Circle` with decreasing `alpha` (ripple) |
+| **Destroy** | Ship `Box` fades to `sunkRed` + explosion overlay |
+
+### Asset Strategy
+
+**No bitmap assets ship in the APK.** The 28 BMPs in `tmp/bmp/`
+(16 ship sprites, 5 explosion frames, fire/probe/hit/miss icons)
+are 1996-era pixel art from the original Windows app. For the
+Compose port:
+
+- **Ships**: drawn as rounded `Box`es via `ShipSpec` dimensions —
+  no images needed
+- **Cell states**: colour-coded `Box` / `Circle` primitives
+- **Effects**: `Animatable`-driven Compose animations
+- **Optional vector icons**: if a decorative sonar or ship-silhouette
+  icon is wanted, trace the BMP in Inkscape (*Path → Trace Bitmap*)
+  and import as `ImageVector` via Android Studio's vector asset
+  import. Limit to 2–3 icons max.
+
+This keeps the APK lean, avoids density-bucket bloat, and plays
+natively with Compose's rendering pipeline.
 
 ### `BattleBugsViewModel`
 
@@ -1401,11 +1431,12 @@ class BattleBugsTest {
 | 7 | `Game` enum addition | `game/Game.kt` |
 | 8 | Unit tests (all above) | `test/game/bb/` |
 | 9 | UI: setup screen (ship placement) | `ui/bb/` |
-| 10 | UI: game screen (grid, fire, probe) | `ui/bb/` |
-| 11 | UI: game over + high scores | `ui/bb/` |
-| 12 | Animations (fire, explosion, sonar) | `ui/bb/` |
-| 13 | BLE protocol integration | `ble/` |
-| 14 | AI vs AI integration test | `test/game/bb/` |
+| 10 | UI: cell & ship rendering (Compose Canvas, no bitmaps) | `ui/bb/` |
+| 11 | UI: game screen (grid, fire, probe) | `ui/bb/` |
+| 12 | UI: game over + high scores | `ui/bb/` |
+| 13 | Animations (Compose `Animatable`: fire, explosion, sonar) | `ui/bb/` |
+| 14 | BLE protocol integration | `ble/` |
+| 15 | AI vs AI integration test | `test/game/bb/` |
 
 ## File Structure
 
