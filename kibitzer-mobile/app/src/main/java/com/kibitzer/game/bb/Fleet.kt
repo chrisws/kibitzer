@@ -22,7 +22,7 @@ package com.kibitzer.game.bb
 import kotlin.random.Random
 
 class Fleet {
-  val ships = mutableListOf<Ship>()
+  val ships = mutableListOf<Bug>()
 
   val isComplete: Boolean get() = ships.size == 4
   val unplacedIndices: List<Int>
@@ -39,8 +39,8 @@ class Fleet {
     top: Int,
     setup: Int,
   ): Boolean {
-    val w = ShipSpec.width(setup)
-    val h = ShipSpec.height(setup)
+    val w = BugSpec.width(setup)
+    val h = BugSpec.height(setup)
     if (left + w > 10 || top + h > 10) return false
 
     val rc = Rect(left, top, left + w - 1, top + h - 1)
@@ -61,7 +61,7 @@ class Fleet {
   /**
    * Place a ship at the given position. Returns false if invalid.
    */
-  fun placeShip(
+  fun placeBug(
     index: Int,
     sector: Int,
     left: Int,
@@ -70,18 +70,18 @@ class Fleet {
   ): Boolean {
     if (index !in 0..3 || ships.any { it.index == index }) return false
     if (!canPlace(index, sector, left, top, setup)) return false
-    ships.add(Ship(index, sector, left, top, setup, ShipSpec.lives(setup)))
+    ships.add(Bug(index, sector, left, top, setup, BugSpec.lives(setup)))
     return true
   }
 
   /**
    * Remove a previously placed ship (re-drag during setup).
    */
-  fun removeShip(index: Int) {
+  fun removeBug(index: Int) {
     ships.removeAll { it.index == index }
   }
 
-  fun ptOverShip(
+  fun ptOverBug(
     sector: Int,
     x: Int,
     y: Int,
@@ -104,20 +104,20 @@ class Fleet {
     x: Int,
     y: Int,
   ): FireResult {
-    val hitShip = ptOverShip(sector, x, y)
-    if (hitShip == -1) return FireResult.Miss(sector, x, y)
+    val hitBug = ptOverBug(sector, x, y)
+    if (hitBug == -1) return FireResult.Miss(sector, x, y)
 
-    ships[hitShip].lives--
-    if (ships[hitShip].lives == 0) {
+    ships[hitBug].lives--
+    if (ships[hitBug].lives == 0) {
       val remaining = ships.count { it.lives > 0 }
       return FireResult.Destroyed(
         sector,
         x,
         y,
-        hitShip,
-        ships[hitShip].setup,
-        ships[hitShip].left,
-        ships[hitShip].top,
+        hitBug,
+        ships[hitBug].setup,
+        ships[hitBug].left,
+        ships[hitBug].top,
         remaining,
       )
     }
@@ -147,9 +147,9 @@ class Fleet {
         var placed = false
         while (!placed) {
           val sector = rng.nextInt(3)
-          val left = rng.nextInt(10 - ShipSpec.width(setup))
-          val top = rng.nextInt(10 - ShipSpec.height(setup))
-          placed = fleet.placeShip(i, sector, left, top, setup)
+          val left = rng.nextInt(10 - BugSpec.width(setup))
+          val top = rng.nextInt(10 - BugSpec.height(setup))
+          placed = fleet.placeBug(i, sector, left, top, setup)
         }
       }
       return fleet

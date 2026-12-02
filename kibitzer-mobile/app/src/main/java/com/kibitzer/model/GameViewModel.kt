@@ -677,7 +677,7 @@ class GameViewModel(
     }
   }
 
-  fun bbPlaceShip(
+  fun bbPlaceBug(
     index: Int,
     sector: Int,
     left: Int,
@@ -685,12 +685,12 @@ class GameViewModel(
     setup: Int,
   ): Boolean {
     val bbCtrl = battleBugsController ?: return false
-    return bbCtrl.player1.localFleet.placeShip(index, sector, left, top, setup)
+    return bbCtrl.player1.localFleet.placeBug(index, sector, left, top, setup)
   }
 
-  fun bbRemoveShip(index: Int) {
+  fun bbRemoveBug(index: Int) {
     val bbCtrl = battleBugsController ?: return
-    bbCtrl.player1.localFleet.removeShip(index)
+    bbCtrl.player1.localFleet.removeBug(index)
   }
 
   fun bbRandomizeFleet() {

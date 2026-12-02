@@ -96,7 +96,7 @@ class BattleBugsState(
     val hits = mutableListOf<Pair<Int, Int>>()
     for (i in xBegin..xEnd) {
       for (j in yBegin..yEnd) {
-        if (localFleet.ptOverShip(sector, i, j) != -1) {
+        if (localFleet.ptOverBug(sector, i, j) != -1) {
           hits.add(i to j)
         }
       }
@@ -130,7 +130,7 @@ class BattleBugsState(
       }
 
       'D' -> {
-        onShipDestroyed(packet)
+        onBugDestroyed(packet)
       }
 
       'P' -> {
@@ -143,14 +143,14 @@ class BattleBugsState(
     }
   }
 
-  private fun onShipDestroyed(packet: String) {
+  private fun onBugDestroyed(packet: String) {
     probeCache.incr()
     val sector = packet[1].digitToInt()
     val setup = packet.substring(5, 7).toInt()
     val left = packet[7].digitToInt()
     val top = packet[8].digitToInt()
-    val right = left + ShipSpec.width(setup) - 1
-    val bottom = top + ShipSpec.height(setup) - 1
+    val right = left + BugSpec.width(setup) - 1
+    val bottom = top + BugSpec.height(setup) - 1
 
     for (i in left..right) {
       for (j in top..bottom) {

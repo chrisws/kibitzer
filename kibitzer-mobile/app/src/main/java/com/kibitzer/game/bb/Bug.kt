@@ -19,7 +19,7 @@
 
 package com.kibitzer.game.bb
 
-data class Ship(
+data class Bug(
   val index: Int, // 0..3
   val sector: Int, // 0..2
   val left: Int, // top-left x
@@ -27,8 +27,8 @@ data class Ship(
   val setup: Int, // 0..15 (determines width/height)
   var lives: Int, // remaining hits before destroyed
 ) {
-  val width: Int get() = ShipSpec.width(setup)
-  val height: Int get() = ShipSpec.height(setup)
+  val width: Int get() = BugSpec.width(setup)
+  val height: Int get() = BugSpec.height(setup)
 
   fun contains(cell: Cell): Boolean =
     cell.sector == sector &&

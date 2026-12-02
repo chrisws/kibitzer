@@ -59,26 +59,26 @@ class BattleBugsTest {
   }
 
   @Test
-  fun `placeShip rejects overlap`() {
+  fun `placeBug rejects overlap`() {
     val fleet = Fleet()
-    assertTrue(fleet.placeShip(0, 0, 0, 0, 0)) // 3×3 at A1
-    assertFalse(fleet.placeShip(1, 0, 0, 1, 5)) // overlaps ship 0
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0)) // 3×3 at A1
+    assertFalse(fleet.placeBug(1, 0, 0, 1, 5)) // overlaps ship 0
   }
 
   @Test
-  fun `placeShip rejects hot zone`() {
+  fun `placeBug rejects hot zone`() {
     val fleet = Fleet()
-    // Ship index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
-    assertFalse(fleet.placeShip(1, 0, 4, 4, 5)) // 3×2 at (4,4) hits hot zone
+    // Bug index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
+    assertFalse(fleet.placeBug(1, 0, 4, 4, 5)) // 3×2 at (4,4) hits hot zone
   }
 
   @Test
-  fun `removeShip allows re-placement`() {
+  fun `removeBug allows re-placement`() {
     val fleet = Fleet()
-    assertTrue(fleet.placeShip(0, 0, 0, 0, 0))
-    fleet.removeShip(0)
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0))
+    fleet.removeBug(0)
     assertEquals(0, fleet.ships.size)
-    assertTrue(fleet.placeShip(0, 0, 0, 5, 0)) // same ship, new position (below hot zone)
+    assertTrue(fleet.placeBug(0, 0, 0, 5, 0)) // same ship, new position (below hot zone)
   }
 
   @Test
@@ -87,7 +87,7 @@ class BattleBugsTest {
     val ship = fleet.ships[0]
     val result = fleet.incomingFire(ship.sector, ship.left, ship.top)
     assertTrue(result is FireResult.Hit || result is FireResult.Destroyed)
-    assertEquals(ship.lives, ShipSpec.lives(ship.setup) - 1)
+    assertEquals(ship.lives, BugSpec.lives(ship.setup) - 1)
   }
 
   @Test
@@ -228,7 +228,7 @@ class BattleBugsTest {
     for (s in 0..2) {
       for (x in 0..9) {
         for (y in 0..9) {
-          if (fleet.ptOverShip(s, x, y) == -1) {
+          if (fleet.ptOverBug(s, x, y) == -1) {
             return Cell(s, x, y)
           }
         }

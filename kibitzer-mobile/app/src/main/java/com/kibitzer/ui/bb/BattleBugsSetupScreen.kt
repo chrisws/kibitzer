@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.graphics.BitmapFactory
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.components.BackButton
 
@@ -52,7 +53,7 @@ fun BattleBugsSetupScreen(
   val bbCtrl = viewModel.bbController ?: return
 
   var selectedSector by remember { mutableStateOf(0) }
-  var selectedShip by remember { mutableStateOf<Int?>(null) }
+  var selectedBug by remember { mutableStateOf<Int?>(null) }
   var rotation by remember { mutableStateOf(0) }
   var fleetVersion by remember { mutableStateOf(0) }
 
@@ -68,7 +69,7 @@ fun BattleBugsSetupScreen(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(
-      text = "Place Your Ships",
+      text = "Place Your Bugs",
       style = MaterialTheme.typography.headlineMedium,
     )
 
@@ -106,24 +107,32 @@ fun BattleBugsSetupScreen(
               y in it.top until it.top + it.height
           }
         ) {
-          CellShip
+          CellBug
         } else {
           CellEmpty
         }
       },
-      cellImageRes = { x, y ->
+      cellImage = { x, y ->
         ships.find {
           it.sector == selectedSector &&
             x in it.left until it.left + it.width &&
             y in it.top until it.top + it.height
-        }?.let { shipSpriteRes(context, it.index, 0) }
+        }?.let { ship ->
+          val res = shipSpriteRes(context, ship.index, 0)
+          val full = BitmapFactory.decodeResource(context.resources, res)
+          val cw = full.width / ship.width
+          val ch = full.height / ship.height
+          val cx = (x - ship.left) * cw
+          val cy = (y - ship.top) * ch
+          android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+        }
       },
       onCellClick = { x, y ->
-        val shipIdx = selectedShip
+        val shipIdx = selectedBug
         if (shipIdx != null) {
           val setup = rotation * 4 + shipIdx
-          if (viewModel.bbPlaceShip(shipIdx, selectedSector, x, y, setup)) {
-            selectedShip = null
+          if (viewModel.bbPlaceBug(shipIdx, selectedSector, x, y, setup)) {
+            selectedBug = null
             fleetVersion++
           }
         } else {
@@ -134,8 +143,8 @@ fun BattleBugsSetupScreen(
                 y in it.top until it.top + it.height
             }
           if (tapped != null) {
-            viewModel.bbRemoveShip(tapped.index)
-            selectedShip = tapped.index
+            viewModel.bbRemoveBug(tapped.index)
+            selectedBug = tapped.index
             rotation = 0
             fleetVersion++
           }
@@ -144,15 +153,15 @@ fun BattleBugsSetupScreen(
       modifier = Modifier.align(Alignment.CenterHorizontally),
     )
 
-    // Ship palette
-    ShipPalette(
-      placedShips = ships,
-      selectedShip = selectedShip,
+    // Bug palette
+    BugPalette(
+      placedBugs = ships,
+      selectedBug = selectedBug,
       rotation = rotation,
-      onShipSelect = { i -> selectedShip = i },
-      onShipRemove = { i ->
-        viewModel.bbRemoveShip(i)
-        selectedShip = i
+      onBugSelect = { i -> selectedBug = i },
+      onBugRemove = { i ->
+        viewModel.bbRemoveBug(i)
+        selectedBug = i
         fleetVersion++
       },
     )
@@ -163,12 +172,12 @@ fun BattleBugsSetupScreen(
       OutlinedButton(
         onClick = {
           viewModel.bbRandomizeFleet()
-          selectedShip = null
+          selectedBug = null
           fleetVersion++
         },
         modifier = Modifier.weight(1f),
       ) {
-        Text("RND")
+        Text("Auto")
       }
       Button(
         onClick = onStart,
@@ -179,7 +188,7 @@ fun BattleBugsSetupScreen(
       }
       OutlinedButton(
         onClick = { rotation = (rotation + 1) % 4 },
-        enabled = selectedShip != null,
+        enabled = selectedBug != null,
       ) {
         Text("↻")
       }

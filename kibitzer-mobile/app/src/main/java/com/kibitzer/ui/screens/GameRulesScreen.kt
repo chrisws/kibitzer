@@ -86,21 +86,21 @@ private fun battleBugsRules(): List<Pair<String, String>> =
   listOf(
     "How to Play" to
       "Take turns firing at your opponent's 3 sectors. " +
-      "Use sonar probes to reveal hidden ships. " +
-      "Destroy all 4 enemy ships to win.",
-    "Objective" to "Destroy all 4 enemy ships before they destroy yours.",
+      "Use sonar probes to reveal hidden bugs. " +
+      "Destroy all 4 enemy bugs to win.",
+    "Objective" to "Destroy all 4 enemy bugs before they destroy yours.",
     "Setup" to
-      "Each player places 4 ships on 3 sectors of 10×10 grids. " +
-      "Ships cannot overlap, cannot be in the hot zone, and max 2 per sector.",
+      "Each player places 4 bugs on 3 sectors of 10×10 grids. " +
+      "Bugs cannot overlap, cannot be in the hot zone, and max 2 per sector.",
     "Turns" to
       "Players alternate firing at opponent sectors. " +
-      "You can also use sonar probes to reveal ships in a 5×5 area.",
-    "Ships" to
-      "4 ships: 3×3, 2×3/3×2, 1×3/3×1, 2×2. " +
-      "Each ship has lives equal to its area (width × height).",
+      "You can also use sonar probes to reveal bugs in a 5×5 area.",
+    "Bugs" to
+      "4 bugs: 3×3, 2×3/3×2, 1×3/3×1, 2×2. " +
+      "Each bug has lives equal to its area (width × height).",
     "Probes" to
-      "4 sonar probes per game. Each reveals all ships in a 5×5 area. " +
-      "Destroying a ship grants an extra probe.",
+      "4 sonar probes per game. Each reveals all bugs in a 5×5 area. " +
+      "Destroying a bug grants an extra probe.",
   )
 
 private fun presidentRules(): List<Pair<String, String>> =

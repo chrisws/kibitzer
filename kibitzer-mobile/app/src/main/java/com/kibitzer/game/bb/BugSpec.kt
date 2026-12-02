@@ -19,11 +19,11 @@
 
 package com.kibitzer.game.bb
 
-object ShipSpec {
-  // Ship class 1: 3×3 (all rotations same)
-  // Ship class 2: 2×3 or 3×2
-  // Ship class 3: 1×3 or 3×1
-  // Ship class 4: 2×2 (all rotations same)
+object BugSpec {
+  // Bug class 1: 3×3 (all rotations same)
+  // Bug class 2: 2×3 or 3×2
+  // Bug class 3: 1×3 or 3×1
+  // Bug class 4: 2×2 (all rotations same)
 
   private val widths =
     intArrayOf(

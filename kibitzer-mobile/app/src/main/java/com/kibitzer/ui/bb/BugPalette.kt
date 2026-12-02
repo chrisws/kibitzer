@@ -40,8 +40,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.kibitzer.game.bb.Ship
-import com.kibitzer.game.bb.ShipSpec
+import com.kibitzer.game.bb.Bug
+import com.kibitzer.game.bb.BugSpec
 
 internal fun shipSpriteRes(
   context: android.content.Context,
@@ -53,12 +53,12 @@ internal fun shipSpriteRes(
 }
 
 @Composable
-fun ShipPalette(
-  placedShips: List<Ship>,
-  selectedShip: Int?,
+fun BugPalette(
+  placedBugs: List<Bug>,
+  selectedBug: Int?,
   rotation: Int,
-  onShipSelect: (Int) -> Unit,
-  onShipRemove: (Int) -> Unit,
+  onBugSelect: (Int) -> Unit,
+  onBugRemove: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
@@ -68,11 +68,11 @@ fun ShipPalette(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     for (i in 0..3) {
-      val isPlaced = placedShips.any { it.index == i }
-      val isSelected = selectedShip == i
+      val isPlaced = placedBugs.any { it.index == i }
+      val isSelected = selectedBug == i
       val setup = rotation * 4 + i
-      val w = ShipSpec.width(setup)
-      val h = ShipSpec.height(setup)
+      val w = BugSpec.width(setup)
+      val h = BugSpec.height(setup)
       val spriteRes = shipSpriteRes(context, i, rotation)
       val spritePainter: Painter = painterResource(id = spriteRes)
 
@@ -88,23 +88,23 @@ fun ShipPalette(
                 if (isPlaced) {
                   Color(0x5066BB6A)
                 } else if (isSelected) {
-                  CellShip
+                  CellBug
                 } else {
                   Color(0xFF37474F)
                 },
                 RoundedCornerShape(3.dp),
               ).then(
                 if (isPlaced) {
-                  Modifier.clickable { onShipRemove(i) }
+                  Modifier.clickable { onBugRemove(i) }
                 } else {
-                  Modifier.clickable { onShipSelect(i) }
+                  Modifier.clickable { onBugSelect(i) }
                 },
               ),
           contentAlignment = Alignment.Center,
         ) {
           Image(
             painter = spritePainter,
-            contentDescription = "Ship ${i + 1}",
+            contentDescription = "Bug ${i + 1}",
             modifier = Modifier.size(70.dp),
             contentScale = ContentScale.Fit,
           )

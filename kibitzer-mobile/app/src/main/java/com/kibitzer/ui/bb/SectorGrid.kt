@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +55,7 @@ val CellHit = Color(0xFFFF7043)
 val CellMiss = Color(0xFF546E7A)
 val CellProbe = Color(0xFFFFCA28)
 val CellDestroyed = Color(0xFFD32F2F)
-val CellShip = Color(0xFF66BB6A)
+val CellBug = Color(0xFF66BB6A)
 val CellPreviewValid = Color(0x804CAF50)
 val CellPreviewInvalid = Color(0x80F44336)
 val CellBorder = Color(0xFF37474F)
@@ -76,7 +77,7 @@ fun SectorGrid(
   modifier: Modifier = Modifier,
   previewCells: Set<Pair<Int, Int>> = emptySet(),
   previewValid: Boolean = true,
-  cellImageRes: (x: Int, y: Int) -> Int? = { _, _ -> null },
+  cellImage: (x: Int, y: Int) -> android.graphics.Bitmap? = { _, _ -> null },
 ) {
   val previewColor = if (previewValid) CellPreviewValid else CellPreviewInvalid
   Column(
@@ -107,11 +108,11 @@ fun SectorGrid(
         for (x in 0..9) {
           val isPreview = (x to y) in previewCells
           val targetColor = if (isPreview) previewColor else cellColor(x, y)
-          val imgRes = cellImageRes(x, y)
+          val img = cellImage(x, y)
           AnimatedCell(
             color = targetColor,
             onClick = { onCellClick(x, y) },
-            imageRes = imgRes,
+            image = img,
           )
         }
       }
@@ -123,7 +124,7 @@ fun SectorGrid(
 private fun AnimatedCell(
   color: Color,
   onClick: () -> Unit,
-  imageRes: Int? = null,
+  image: android.graphics.Bitmap? = null,
 ) {
   val animatedColor by animateColorAsState(
     targetValue = color,
@@ -173,12 +174,12 @@ private fun AnimatedCell(
         .clickable { onClick() },
     contentAlignment = Alignment.Center,
   ) {
-    if (imageRes != null) {
+    if (image != null) {
       Image(
-        painter = painterResource(id = imageRes),
+        bitmap = image.asImageBitmap(),
         contentDescription = null,
         modifier = Modifier.size(28.dp),
-        contentScale = ContentScale.Fit,
+        contentScale = ContentScale.Crop,
       )
     }
   }

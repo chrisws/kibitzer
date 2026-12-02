@@ -35,7 +35,7 @@ class FleetTest {
   @Test
   fun `canPlace rejects out of bounds`() {
     val fleet = Fleet()
-    // Ship 0 setup 0 = 3×3, so left+3 > 10 when left >= 8
+    // Bug 0 setup 0 = 3×3, so left+3 > 10 when left >= 8
     assertFalse(fleet.canPlace(0, 0, 8, 0, 0))
     assertFalse(fleet.canPlace(0, 0, 0, 8, 0))
   }
@@ -43,7 +43,7 @@ class FleetTest {
   @Test
   fun `canPlace rejects overlap`() {
     val fleet = Fleet()
-    fleet.placeShip(0, 0, 0, 0, 0) // 3×3 at (0,0)
+    fleet.placeBug(0, 0, 0, 0, 0) // 3×3 at (0,0)
     assertFalse(fleet.canPlace(1, 0, 0, 0, 5)) // overlaps
     assertFalse(fleet.canPlace(1, 0, 2, 0, 5)) // overlaps
     assertTrue(fleet.canPlace(1, 0, 3, 0, 5)) // no overlap
@@ -52,7 +52,7 @@ class FleetTest {
   @Test
   fun `canPlace rejects hot zone odd ship`() {
     val fleet = Fleet()
-    // Ship 1 (odd) → hot zone 2×2 at (4,4)-(5,5)
+    // Bug 1 (odd) → hot zone 2×2 at (4,4)-(5,5)
     assertFalse(fleet.canPlace(1, 0, 4, 4, 5))
     assertFalse(fleet.canPlace(1, 0, 3, 4, 5)) // 3×2 at (3,4) covers (4,4)
     assertFalse(fleet.canPlace(1, 0, 4, 3, 5)) // 3×2 at (4,3) covers (4,4)
@@ -61,7 +61,7 @@ class FleetTest {
   @Test
   fun `canPlace rejects hot zone even ship`() {
     val fleet = Fleet()
-    // Ship 0 (even) → hot zone 4×4 at (3,3)-(6,6)
+    // Bug 0 (even) → hot zone 4×4 at (3,3)-(6,6)
     assertFalse(fleet.canPlace(0, 0, 3, 3, 0))
     assertFalse(fleet.canPlace(0, 0, 2, 3, 0)) // 3×3 at (2,3) covers (3,3)
   }
@@ -69,30 +69,30 @@ class FleetTest {
   @Test
   fun `canPlace rejects 3rd ship in same sector`() {
     val fleet = Fleet()
-    fleet.placeShip(0, 0, 0, 0, 0) // 3×3
-    fleet.placeShip(1, 0, 6, 6, 5) // 3×2
-    // Ship 2 (1×3) can't go in sector 0 (max 2)
+    fleet.placeBug(0, 0, 0, 0, 0) // 3×3
+    fleet.placeBug(1, 0, 6, 6, 5) // 3×2
+    // Bug 2 (1×3) can't go in sector 0 (max 2)
     assertFalse(fleet.canPlace(2, 0, 0, 6, 10))
     // But can go in sector 1
     assertTrue(fleet.canPlace(2, 1, 0, 0, 10))
   }
 
   @Test
-  fun `placeShip and removeShip roundtrip`() {
+  fun `placeBug and removeBug roundtrip`() {
     val fleet = Fleet()
-    assertTrue(fleet.placeShip(0, 0, 0, 0, 0))
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0))
     assertEquals(1, fleet.ships.size)
-    fleet.removeShip(0)
+    fleet.removeBug(0)
     assertEquals(0, fleet.ships.size)
-    assertTrue(fleet.placeShip(0, 0, 0, 7, 0)) // (0,7) is outside hot zone (3,3)-(6,6)
+    assertTrue(fleet.placeBug(0, 0, 0, 7, 0)) // (0,7) is outside hot zone (3,3)-(6,6)
     assertEquals(1, fleet.ships.size)
   }
 
   @Test
-  fun `placeShip rejects duplicate index`() {
+  fun `placeBug rejects duplicate index`() {
     val fleet = Fleet()
-    assertTrue(fleet.placeShip(0, 0, 0, 0, 0))
-    assertFalse(fleet.placeShip(0, 0, 5, 5, 0))
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0))
+    assertFalse(fleet.placeBug(0, 0, 5, 5, 0))
   }
 
   @Test
@@ -120,19 +120,19 @@ class FleetTest {
   }
 
   @Test
-  fun `ptOverShip finds ship`() {
+  fun `ptOverBug finds ship`() {
     val fleet = Fleet()
-    fleet.placeShip(0, 0, 0, 0, 0) // 3×3 at (0,0)
-    assertEquals(0, fleet.ptOverShip(0, 0, 0))
-    assertEquals(0, fleet.ptOverShip(0, 2, 2))
-    assertEquals(-1, fleet.ptOverShip(0, 3, 0))
-    assertEquals(-1, fleet.ptOverShip(1, 0, 0))
+    fleet.placeBug(0, 0, 0, 0, 0) // 3×3 at (0,0)
+    assertEquals(0, fleet.ptOverBug(0, 0, 0))
+    assertEquals(0, fleet.ptOverBug(0, 2, 2))
+    assertEquals(-1, fleet.ptOverBug(0, 3, 0))
+    assertEquals(-1, fleet.ptOverBug(1, 0, 0))
   }
 
   @Test
   fun `incomingFire destroys ship after all hits`() {
     val fleet = Fleet()
-    fleet.placeShip(2, 0, 0, 0, 10) // 1×3 at (0,0), 3 lives
+    fleet.placeBug(2, 0, 0, 0, 10) // 1×3 at (0,0), 3 lives
     val r1 = fleet.incomingFire(0, 0, 0)
     assertTrue(r1 is FireResult.Hit)
     assertEquals(2, fleet.ships[0].lives)
@@ -147,7 +147,7 @@ class FleetTest {
   @Test
   fun `incomingFire hit then destroy`() {
     val fleet = Fleet()
-    fleet.placeShip(1, 0, 0, 0, 5) // 3×2 at (0,0), 6 lives
+    fleet.placeBug(1, 0, 0, 0, 5) // 3×2 at (0,0), 6 lives
     val cells =
       listOf(
         Cell(0, 0, 0),
