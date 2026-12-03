@@ -217,7 +217,7 @@ class GameViewModel(
         PlayerInfo(2, aiName, true, true, 0, 0),
       )
 
-    val greeting = BbWisecracks.personalityLine()
+    val greeting = BbWisecracks.intro()
     _state.value =
       _state.value.copy(
         gameMode = GameMode.AI,
@@ -570,7 +570,8 @@ class GameViewModel(
           'M' -> "Miss."
           else -> "..."
         }
-      aiSay("$aiName fires at ${target.sector}-${target.x}-${target.y}: $resultText")
+      val cellRef = "${target.sector + 1}${'A' + target.y}${target.x + 1}"
+      aiSay("$aiName fires at $cellRef: $resultText")
 
       // Update state
       _state.value =
@@ -611,8 +612,17 @@ class GameViewModel(
     val payload = "${sector}$x$y"
     val response = bbCtrl.handleFire(payload)
     bbCtrl.handleResult(response)
+    val resultText =
+      when (response[0]) {
+        'H' -> "HIT!"
+        'D' -> "DESTROYED!"
+        'M' -> "Miss."
+        else -> "..."
+      }
+    val cellRef = "${sector + 1}${'A' + y}${x + 1}"
     _state.value =
       _state.value.copy(
+        chatLog = _state.value.chatLog + "${SettingsManager.nickname} fires at $cellRef: $resultText",
         currentTurn = bbCtrl.currentPlayer,
         isGameOver = bbCtrl.gameOver,
         winner =
@@ -650,8 +660,17 @@ class GameViewModel(
       return
     }
     bbCtrl.handleResult(response)
+    val resultText =
+      when (response[0]) {
+        'H' -> "HIT!"
+        'D' -> "DESTROYED!"
+        'M' -> "Miss."
+        else -> "..."
+      }
+    val cellRef = "${sector + 1}${'A' + y}${x + 1}"
     _state.value =
       _state.value.copy(
+        chatLog = _state.value.chatLog + "${SettingsManager.nickname} fires at $cellRef: $resultText",
         currentTurn = bbCtrl.currentPlayer,
         isGameOver = bbCtrl.gameOver,
         winner =

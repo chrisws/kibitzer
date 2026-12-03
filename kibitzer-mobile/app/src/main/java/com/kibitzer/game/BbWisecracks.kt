@@ -79,6 +79,22 @@ object BbWisecracks {
       "The sector just filed a complaint. I'm forwarding it.",
     )
 
+  private val INTROS =
+    listOf(
+      "Prepare for battle! Your fleet is on the grid and I'm already aiming.",
+      "Welcome to the firing range. Try not to blink.",
+      "Fleet's deployed, guns are hot. Let's see what you've got.",
+      "Bugs are placed, sectors are live. Good luck — you'll need it.",
+      "The grid is set. I've already picked your weakest sector.",
+      "Battle stations! Your bugs are in position and so am I.",
+      "All systems go. I hope you brought your A-game.",
+      "Fleet's ready, grid's loaded. First shot's on me… or is it?",
+      "Welcome aboard, commander. The fleet is yours — the grid is mine.",
+      "Sectors are open, bugs are armed. Let the battle begin!",
+    )
+
+  fun intro(): String = INTROS[rng.nextInt(INTROS.size)]
+
   fun wisecrack(): String = WISE_CRACKS[rng.nextInt(WISE_CRACKS.size)]
 
   fun brag(): String = BRAGS[rng.nextInt(BRAGS.size)]
