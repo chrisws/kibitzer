@@ -20,7 +20,7 @@
 package com.kibitzer.game.bb
 
 class ProbeCache(
-  private val maxProbes: Int = 4,
+  private val maxProbes: Int = 3,
 ) {
   var count: Int = maxProbes
     private set
@@ -32,10 +32,6 @@ class ProbeCache(
       return true
     }
     return false
-  }
-
-  fun incr() {
-    if (count < maxProbes) count++
   }
 
   fun nextSector(): Int {

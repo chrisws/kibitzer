@@ -26,6 +26,7 @@ class BattleBugsState(
   val probeCache = ProbeCache()
   var mission: Cell = Cell.EMPTY
   var active: Boolean = true
+  var lastActionWasProbe: Boolean = false
 
   enum class Mode { REMOTE, REVIEW, ATTACK, LOCAL }
 
@@ -88,23 +89,22 @@ class BattleBugsState(
     x: Int,
     y: Int,
   ): String {
-    val xBegin = maxOf(0, x - 2)
-    val yBegin = maxOf(0, y - 2)
-    val xEnd = minOf(9, xBegin + 4)
-    val yEnd = minOf(9, yBegin + 4)
+    val xBegin = maxOf(0, x - 1)
+    val yBegin = maxOf(0, y - 1)
+    val xEnd = minOf(9, x + 1)
+    val yEnd = minOf(9, y + 1)
 
-    val hits = mutableListOf<Pair<Int, Int>>()
+    var hits = 0
     for (i in xBegin..xEnd) {
       for (j in yBegin..yEnd) {
         if (localFleet.ptOverBug(sector, i, j) != -1) {
-          hits.add(i to j)
+          hits++
         }
       }
     }
 
     mode = Mode.REVIEW
-    val coords = hits.joinToString("") { "${it.first}${it.second}" }
-    return "P${sector}00${String.format("%02d", hits.size)}$coords"
+    return "P${sector}${x}${y}${String.format("%02d", hits)}"
   }
 
   /**
@@ -144,7 +144,6 @@ class BattleBugsState(
   }
 
   private fun onBugDestroyed(packet: String) {
-    probeCache.incr()
     val sector = packet[1].digitToInt()
     val setup = packet.substring(5, 7).toInt()
     val left = packet[7].digitToInt()
@@ -177,24 +176,18 @@ class BattleBugsState(
     val sector = packet[1].digitToInt()
     val x = packet[2].digitToInt()
     val y = packet[3].digitToInt()
-    val nHits = packet.substring(4, 6).toInt()
-    var offset = 6
+    // nHits = packet.substring(4, 6).toInt() — count only, no coords
 
-    for (i in 0 until nHits) {
-      val hx = packet[offset].digitToInt()
-      val hy = packet[offset + 1].digitToInt()
-      remoteGrid.setState(sector, hx, hy, StateGrid.State.PROBE)
-      offset += 2
-    }
-
-    // Mark rest of 5×5 area as misses
-    val xBegin = maxOf(0, x - 2)
-    val yBegin = maxOf(0, y - 2)
-    val xEnd = minOf(9, x + 2)
-    val yEnd = minOf(9, y + 2)
+    // Mark 3×3 area as PROBE (unknown status)
+    val xBegin = maxOf(0, x - 1)
+    val yBegin = maxOf(0, y - 1)
+    val xEnd = minOf(9, x + 1)
+    val yEnd = minOf(9, y + 1)
     for (i in xBegin..xEnd) {
       for (j in yBegin..yEnd) {
-        remoteGrid.setState(sector, i, j, StateGrid.State.MISS)
+        if (remoteGrid.getState(sector, i, j) == StateGrid.State.EMPTY) {
+          remoteGrid.setState(sector, i, j, StateGrid.State.PROBE)
+        }
       }
     }
   }
@@ -206,6 +199,7 @@ class BattleBugsState(
   fun nextAttack(): String {
     val target = remoteGrid.nextTarget(mission, probeCache)
     mode = Mode.LOCAL
+    lastActionWasProbe = target.isProbe
     val prefix = if (target.isProbe) "P" else "F"
     return prefix + "${target.sector}${target.x}${target.y}"
   }
@@ -216,6 +210,7 @@ class BattleBugsState(
   fun easyAttack(): String {
     val cell = remoteGrid.randomEmptyCell()
     mode = Mode.LOCAL
+    lastActionWasProbe = false
     if (cell == null) return "F000"
     return "F${cell.first}${cell.second}${cell.third}"
   }
@@ -226,6 +221,7 @@ class BattleBugsState(
   fun hardAttack(): String {
     val target = remoteGrid.nextTargetHard(mission, probeCache)
     mode = Mode.LOCAL
+    lastActionWasProbe = target.isProbe
     return target.toCommand()
   }
 }

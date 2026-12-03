@@ -64,6 +64,7 @@ class BattleBugsController(
     val defender = if (currentPlayer == 1) player2 else player1
 
     attacker.beginAttack()
+    attacker.lastActionWasProbe = false
     val response = defender.onIncomingFire(sector, x, y)
 
     // Update scores
@@ -90,11 +91,15 @@ class BattleBugsController(
     val attacker = if (currentPlayer == 1) player1 else player2
     val defender = if (currentPlayer == 1) player2 else player1
 
+    if (attacker.lastActionWasProbe) {
+      return "E001" // error: cannot probe on consecutive turns
+    }
     if (!attacker.probeCache.loadProbe()) {
       return "E000" // error: no probes left
     }
 
     attacker.beginAttack()
+    attacker.lastActionWasProbe = true
     val response = defender.onIncomingProbe(sector, x, y)
     return response
   }

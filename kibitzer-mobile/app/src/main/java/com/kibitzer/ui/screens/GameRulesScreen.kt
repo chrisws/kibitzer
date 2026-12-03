@@ -94,13 +94,13 @@ private fun battleBugsRules(): List<Pair<String, String>> =
       "Bugs cannot overlap, cannot be in the hot zone, and max 2 per sector.",
     "Turns" to
       "Players alternate firing at opponent sectors. " +
-      "You can also use sonar probes to reveal bugs in a 5×5 area.",
+      "You can also use sonar probes to scan a 3×3 area.",
     "Bugs" to
       "4 bugs: 3×3, 2×3/3×2, 1×3/3×1, 2×2. " +
       "Each bug has lives equal to its area (width × height).",
     "Probes" to
-      "4 sonar probes per game. Each reveals all bugs in a 5×5 area. " +
-      "Destroying a bug grants an extra probe.",
+      "3 sonar probes per game. Each scans a 3×3 area and reports " +
+      "how many bugs are hidden there. Cannot probe on consecutive turns.",
   )
 
 private fun presidentRules(): List<Pair<String, String>> =

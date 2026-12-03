@@ -63,7 +63,7 @@ class StateGrid {
       }
 
       State.PROBE -> {
-        if (st in listOf(State.HIT, State.DESTROYED)) {
+        if (st in listOf(State.HIT, State.MISS, State.DESTROYED)) {
           grid[sector][x][y] = st
         }
       }
@@ -308,7 +308,8 @@ class StateGrid {
     y: Int,
     loopMax: Int,
   ): Boolean {
-    if (getState(sector, x, y) != State.EMPTY) return true
+    val st = getState(sector, x, y)
+    if (st != State.EMPTY && st != State.PROBE) return true
 
     var emptyNeighbours = 0
     val rc =
@@ -345,24 +346,13 @@ class StateGrid {
     mission: Cell,
     probeCache: ProbeCache,
   ): Target {
-    // 1. Unspent probe markers
-    for (s in 0..2) {
-      for (x in 0..9) {
-        for (y in 0..9) {
-          if (getState(s, x, y) == State.PROBE) {
-            return Target(s, x, y, isProbe = false)
-          }
-        }
-      }
-    }
-
-    // 2. Active mission
+    // 1. Active mission
     val missionResult = activeMission(mission)
     if (missionResult != null) {
       return Target(mission.sector, missionResult.first, missionResult.second)
     }
 
-    // 3. Random target
+    // 2. Random target
     val isProbe = probeCache.loadProbe()
     var sector = rng.nextInt(3)
     var x: Int
@@ -422,6 +412,11 @@ class StateGrid {
     y: Int,
   ): Double {
     var score = 1.0
+
+    // PROBE cells are in a probed area with known bug count
+    if (grid[s][x][y] == State.PROBE) {
+      score += 2.0
+    }
 
     // Adjacent HIT cells (4-neighborhood) — strong signal
     for ((dx, dy) in listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0)) {
@@ -484,7 +479,8 @@ class StateGrid {
     for (s in 0..2) {
       for (x in 0..9) {
         for (y in 0..9) {
-          if (grid[s][x][y] != State.EMPTY) continue
+          val st = grid[s][x][y]
+          if (st != State.EMPTY && st != State.PROBE) continue
           val score = scoreCell(s, x, y)
           if (score > bestScore) {
             bestScore = score
@@ -511,24 +507,13 @@ class StateGrid {
     mission: Cell,
     probeCache: ProbeCache,
   ): Target {
-    // 1. Unspent probe markers
-    for (s in 0..2) {
-      for (x in 0..9) {
-        for (y in 0..9) {
-          if (getState(s, x, y) == State.PROBE) {
-            return Target(s, x, y, isProbe = false)
-          }
-        }
-      }
-    }
-
-    // 2. Active mission
+    // 1. Active mission
     val missionResult = activeMission(mission)
     if (missionResult != null) {
       return Target(mission.sector, missionResult.first, missionResult.second)
     }
 
-    // 3. Scored target
+    // 2. Scored target
     return scoredTarget(probeCache)
   }
 
