@@ -6,7 +6,7 @@
     <string name="host_waiting">Kibitzer host — waiting for players</string>
     <string name="home_title">Kibitzer</string>
     <string name="home_subtitle">Card games over Bluetooth</string>
-    <string name="btn_play">Play</string>
+    <string name="btn_play">Start Game</string>
     <string name="btn_help">Help</string>
     <string name="btn_back">Back</string>
     <string name="btn_send">Send</string>
@@ -30,4 +30,18 @@
     <string name="about">About</string>
     <string name="chat_placeholder">Chat...</string>
     <string name="discard_label">Discard</string>
+    <string name="bb_place_bugs">Place Your Bugs</string>
+    <string name="bb_auto">Auto</string>
+    <string name="bb_play">Play</string>
+    <string name="bb_rotate">↻</string>
+    <string name="bb_title">Battle Bugs</string>
+    <string name="bb_help">Help</string>
+    <string name="bb_attack">🎯 Attack</string>
+    <string name="bb_defense">🛡️ Defense</string>
+    <string name="bb_fire">🔥 Fire</string>
+    <string name="bb_probe">🔍 Probe (%1$d)</string>
+    <string name="bb_your_turn">Your turn</string>
+    <string name="bb_ai_thinking">AI thinking…</string>
+    <string name="bb_score">You: %1$d  AI: %2$d</string>
+    <string name="bb_sector">Sector</string>
 </resources>

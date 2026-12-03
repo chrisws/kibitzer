@@ -209,4 +209,23 @@ class BattleBugsState(
     val prefix = if (target.isProbe) "P" else "F"
     return prefix + "${target.sector}${target.x}${target.y}"
   }
+
+  /**
+   * EASY: random cell, always fire, no probes.
+   */
+  fun easyAttack(): String {
+    val cell = remoteGrid.randomEmptyCell()
+    mode = Mode.LOCAL
+    if (cell == null) return "F000"
+    return "F${cell.first}${cell.second}${cell.third}"
+  }
+
+  /**
+   * HARD: probability-weighted targeting with strategic probes.
+   */
+  fun hardAttack(): String {
+    val target = remoteGrid.nextTargetHard(mission, probeCache)
+    mode = Mode.LOCAL
+    return target.toCommand()
+  }
 }

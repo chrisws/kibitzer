@@ -115,4 +115,121 @@ class AiVsAiBattleBugsTest {
     // Should fire or probe — both are valid when mission is active
     assertTrue("Expected fire or probe command, got $cmd", cmd.startsWith("F") || cmd.startsWith("P"))
   }
-}
+
+  @Test
+  fun `easy ai always fires and never probes`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+    val ai1 = BattleBugsAi(seed = 42L, difficulty = BattleBugsAi.Difficulty.EASY)
+    val ai2 = BattleBugsAi(seed = 99L, difficulty = BattleBugsAi.Difficulty.EASY)
+
+    var probeCount = 0
+    var turns = 0
+    while (!controller.isGameOver() && turns < 2000) {
+      val current = controller.currentPlayer
+      val ai = if (current == 1) ai1 else ai2
+      val cmd = ai.decide(controller, current)
+      if (cmd.startsWith("P")) probeCount++
+      when {
+        cmd.startsWith("F") -> {
+          val r = controller.handleFire(cmd.substring(1))
+          controller.handleResult(r)
+        }
+
+        cmd.startsWith("P") -> {
+          val r = controller.handleProbe(cmd.substring(1))
+          controller.handleResult(r)
+        }
+
+        cmd.startsWith("S") -> {
+          controller.handleReviewDone()
+        }
+      }
+      turns++
+    }
+
+    assertTrue("Easy game should end within 2000 turns, got $turns", controller.isGameOver())
+    assertEquals("Easy AI should never probe", 0, probeCount)
+  }
+
+  @Test
+  fun `hard ai completes game`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+    val ai1 = BattleBugsAi(seed = 42L, difficulty = BattleBugsAi.Difficulty.HARD)
+    val ai2 = BattleBugsAi(seed = 99L, difficulty = BattleBugsAi.Difficulty.HARD)
+
+    var turns = 0
+    while (!controller.isGameOver() && turns < 2000) {
+      val current = controller.currentPlayer
+      val ai = if (current == 1) ai1 else ai2
+      val cmd = ai.decide(controller, current)
+      when {
+        cmd.startsWith("F") -> {
+          val r = controller.handleFire(cmd.substring(1))
+          controller.handleResult(r)
+        }
+
+        cmd.startsWith("P") -> {
+          val r = controller.handleProbe(cmd.substring(1))
+          controller.handleResult(r)
+        }
+
+        cmd.startsWith("S") -> {
+          controller.handleReviewDone()
+        }
+      }
+      turns++
+    }
+
+    assertTrue("Hard game should end within 2000 turns, got $turns", controller.isGameOver())
+    assertTrue(controller.winner in listOf(1, 2))
+  }
+
+  @Test
+  fun `hard ai prefers cells adjacent to hits`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+
+    // Set up a HIT cell with EMPTY neighbours
+    p1.remoteGrid.setState(0, 5, 5, StateGrid.State.HIT)
+    p1.mission = Cell.EMPTY // no active mission
+    p1.beginAttack()
+
+    val ai1 = BattleBugsAi(seed = 42L, difficulty = BattleBugsAi.Difficulty.HARD)
+    val cmd = ai1.decide(controller, 1)
+    assertTrue("Expected fire command, got $cmd", cmd.startsWith("F"))
+
+    // Parse the target
+    val s = cmd[1].digitToInt()
+    val x = cmd[2].digitToInt()
+    val y = cmd[3].digitToInt()
+
+    // The target should be in sector 0 and adjacent to (5,5)
+    assertEquals("Should target same sector as hit", 0, s)
+    val dist = Math.abs(x - 5) + Math.abs(y - 5)
+    assertTrue(
+      "Hard AI should target near the hit (got $x,$y, dist=$dist)",
+      dist <= 2,
+    )
+  }
+
+  @Test
+  fun `easy ai returns valid fire command`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+    p1.beginAttack()
+
+    val ai1 = BattleBugsAi(seed = 42L, difficulty = BattleBugsAi.Difficulty.EASY)
+    val cmd = ai1.decide(controller, 1)
+    assertTrue("Expected fire command, got $cmd", cmd.startsWith("F"))
+    assertEquals("Command should be 4 chars", 4, cmd.length)
+  }}

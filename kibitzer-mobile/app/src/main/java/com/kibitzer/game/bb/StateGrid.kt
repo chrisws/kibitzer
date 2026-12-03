@@ -397,6 +397,142 @@ class StateGrid {
   }
 
   /**
+   * Pick a random EMPTY cell. Returns (sector, x, y) or null.
+   */
+  fun randomEmptyCell(): Triple<Int, Int, Int>? {
+    val empties = mutableListOf<Triple<Int, Int, Int>>()
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          if (grid[s][x][y] == State.EMPTY) {
+            empties.add(Triple(s, x, y))
+          }
+        }
+      }
+    }
+    return empties.randomOrNull()
+  }
+
+  /**
+   * Score a single EMPTY cell based on surrounding information.
+   */
+  private fun scoreCell(
+    s: Int,
+    x: Int,
+    y: Int,
+  ): Double {
+    var score = 1.0
+
+    // Adjacent HIT cells (4-neighborhood) — strong signal
+    for ((dx, dy) in listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0)) {
+      val nx = x + dx
+      val ny = y + dy
+      if (nx in 0..9 && ny in 0..9 && grid[s][nx][ny] == State.HIT) {
+        score += 3.0
+      }
+    }
+
+    // Diagonal HIT cells — weaker signal
+    for ((dx, dy) in listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1)) {
+      val nx = x + dx
+      val ny = y + dy
+      if (nx in 0..9 && ny in 0..9 && grid[s][nx][ny] == State.HIT) {
+        score += 1.5
+      }
+    }
+
+    // Adjacent MISS cells reduce likelihood
+    for ((dx, dy) in listOf(0 to 1, 0 to -1, 1 to 0, -1 to 0)) {
+      val nx = x + dx
+      val ny = y + dy
+      if (nx in 0..9 && ny in 0..9 && grid[s][nx][ny] == State.MISS) {
+        score -= 2.0
+      }
+    }
+
+    // Center bias: ships are more likely in the center
+    if (x in 2..7 && y in 2..7) {
+      score += 0.5
+    }
+
+    // PROBE-adjacent cells are interesting
+    for ((dx, dy) in listOf(
+      0 to 1, 0 to -1, 1 to 0, -1 to 0,
+      1 to 1, 1 to -1, -1 to 1, -1 to -1,
+    )) {
+      val nx = x + dx
+      val ny = y + dy
+      if (nx in 0..9 && ny in 0..9 && grid[s][nx][ny] == State.PROBE) {
+        score += 1.0
+      }
+    }
+
+    return score
+  }
+
+  /**
+   * Probability-weighted target selection for HARD difficulty.
+   * Scores each EMPTY cell and picks the highest.
+   * Uses a probe only when confidence is low (score < 3.0).
+   */
+  fun scoredTarget(probeCache: ProbeCache): Target {
+    var bestScore = -1.0
+    var bestS = 0
+    var bestX = 0
+    var bestY = 0
+
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          if (grid[s][x][y] != State.EMPTY) continue
+          val score = scoreCell(s, x, y)
+          if (score > bestScore) {
+            bestScore = score
+            bestS = s
+            bestX = x
+            bestY = y
+          }
+        }
+      }
+    }
+
+    if (bestScore < 0.0) {
+      return Target(0, 0, 0)
+    }
+
+    val isProbe = if (bestScore < 3.0) probeCache.loadProbe() else false
+    return Target(bestS, bestX, bestY, isProbe = isProbe)
+  }
+
+  /**
+   * HARD difficulty targeting: probes > mission > scored.
+   */
+  fun nextTargetHard(
+    mission: Cell,
+    probeCache: ProbeCache,
+  ): Target {
+    // 1. Unspent probe markers
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          if (getState(s, x, y) == State.PROBE) {
+            return Target(s, x, y, isProbe = false)
+          }
+        }
+      }
+    }
+
+    // 2. Active mission
+    val missionResult = activeMission(mission)
+    if (missionResult != null) {
+      return Target(mission.sector, missionResult.first, missionResult.second)
+    }
+
+    // 3. Scored target
+    return scoredTarget(probeCache)
+  }
+
+  /**
    * Serialize the grid to a compact JSON string.
    * Each sector is a 100-char string of state codes (0-4).
    */

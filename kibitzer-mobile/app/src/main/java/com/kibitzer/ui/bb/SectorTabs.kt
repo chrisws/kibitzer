@@ -27,7 +27,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kibitzer.R
 
 @Composable
 fun SectorTabs(
@@ -37,7 +39,7 @@ fun SectorTabs(
 ) {
   Column {
     Text(
-      text = "Sector",
+      text = stringResource(R.string.bb_sector),
       style = MaterialTheme.typography.titleSmall,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

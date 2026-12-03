@@ -26,6 +26,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonSyntaxException
 import com.kibitzer.game.AiPlayer
+import com.kibitzer.game.BbWisecracks
 import com.kibitzer.game.Card
 import com.kibitzer.game.ChatBot
 import com.kibitzer.game.Controller
@@ -216,10 +217,7 @@ class GameViewModel(
         PlayerInfo(2, aiName, true, true, 0, 0),
       )
 
-    val gameName = "Battle Bugs"
-    val greeting =
-      "I'm your game companion! Ask me anything about $gameName. " +
-        "The rules are ${Game.BATTLE_BUGS.description}."
+    val greeting = BbWisecracks.personalityLine()
     _state.value =
       _state.value.copy(
         gameMode = GameMode.AI,

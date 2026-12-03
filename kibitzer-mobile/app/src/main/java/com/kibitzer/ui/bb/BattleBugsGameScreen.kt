@@ -19,7 +19,9 @@
 
 package com.kibitzer.ui.bb
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,8 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.kibitzer.R
 import com.kibitzer.game.bb.StateGrid
 import com.kibitzer.model.GameState
 import com.kibitzer.model.GameViewModel
@@ -64,6 +70,7 @@ fun BattleBugsGameScreen(
 ) {
   val bbCtrl = viewModel.bbController ?: return
   val remoteGrid = bbCtrl.player1.remoteGrid
+  val context = LocalContext.current
 
   var selectedSector by remember { mutableStateOf(0) }
   var fireMode by remember { mutableStateOf(true) }
@@ -88,14 +95,13 @@ fun BattleBugsGameScreen(
   LaunchedEffect(firingTarget) {
     val target = firingTarget ?: return@LaunchedEffect
     val (tx, ty) = target
-    // Build the sequence: row cells (0..tx) then column cells (1..ty)
-    val sequence = buildList {
-      for (x in 0..tx) add(x to ty)
-      for (y in 1..ty) add(tx to y)
-    }
-    // Animate: light up each cell in sequence
-    for (cell in sequence) {
-      firingCells = firingCells + cell
+    // Firing tone
+    playTone(android.media.ToneGenerator.TONE_PROP_BEEP)
+    // Animate both beams simultaneously: advance one cell on each per step
+    val maxSteps = maxOf(tx, ty) + 1
+    for (i in 0 until maxSteps) {
+      if (i <= tx) firingCells = firingCells + (i to ty)
+      if (i <= ty) firingCells = firingCells + (tx to i)
       delay(40)
     }
     // Brief hold at full brightness
@@ -112,6 +118,28 @@ fun BattleBugsGameScreen(
   val score1 = remember(gridVersion) { bbCtrl.score1 }
   val score2 = remember(gridVersion) { bbCtrl.score2 }
 
+  // Pre-compute bug cell images for defense view
+  val cellImages = remember {
+    val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
+    for (ship in bbCtrl.player1.localFleet.ships) {
+      val full = BitmapFactory.decodeResource(
+        context.resources,
+        shipSpriteRes(context, ship.index, ship.setup / 4),
+      ) ?: continue
+      val cw = full.width / ship.width
+      val ch = full.height / ship.height
+      for (x in ship.left until ship.left + ship.width) {
+        for (y in ship.top until ship.top + ship.height) {
+          val cx = (x - ship.left) * cw
+          val cy = (y - ship.top) * ch
+          map[Triple(ship.sector, x, y)] =
+            android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+        }
+      }
+    }
+    map
+  }
+
   Column(
     modifier =
       Modifier
@@ -126,11 +154,11 @@ fun BattleBugsGameScreen(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        text = "Battle Bugs",
+        text = stringResource(R.string.bb_title),
         style = MaterialTheme.typography.titleLarge,
       )
       OutlinedButton(onClick = onHelp) {
-        Text("Help")
+        Text(stringResource(R.string.bb_help))
       }
     }
 
@@ -150,7 +178,8 @@ fun BattleBugsGameScreen(
             .height(120.dp)
             .background(ChatBg, RoundedCornerShape(8.dp))
             .padding(8.dp)
-            .verticalScroll(chatScrollState),
+            .verticalScroll(chatScrollState)
+            .clickable { onChat() },
       ) {
         recentChat.forEach { msg ->
           Text(
@@ -207,6 +236,20 @@ fun BattleBugsGameScreen(
             gridVersion++
           }
         },
+        cellImage = { x, y ->
+          if (!isAttackView) {
+            val oppState = bbCtrl.player2.remoteGrid.getState(selectedSector, x, y)
+            if (oppState != StateGrid.State.HIT &&
+              oppState != StateGrid.State.MISS
+            ) {
+              cellImages[Triple(selectedSector, x, y)]
+            } else {
+              null
+            }
+          } else {
+            null
+          }
+        },
       )
     }
 
@@ -216,71 +259,77 @@ fun BattleBugsGameScreen(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Button(
-        onClick = { isAttackView = true },
-        modifier = Modifier.weight(1f),
-      ) {
-        Text(
-          text = "🎯 Attack",
-          color =
-            if (isAttackView) {
-              MaterialTheme.colorScheme.onPrimary
-            } else {
-              MaterialTheme.colorScheme.onSurface
-            },
-        )
+      if (isAttackView) {
+        Button(
+          onClick = { isAttackView = true },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(stringResource(R.string.bb_attack))
+        }
+      } else {
+        OutlinedButton(
+          onClick = { isAttackView = true },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(stringResource(R.string.bb_attack))
+        }
       }
-      Button(
-        onClick = { isAttackView = false },
-        modifier = Modifier.weight(1f),
-      ) {
-        Text(
-          text = "🛡️ Defense",
-          color =
-            if (!isAttackView) {
-              MaterialTheme.colorScheme.onPrimary
-            } else {
-              MaterialTheme.colorScheme.onSurface
-            },
-        )
+      if (!isAttackView) {
+        Button(
+          onClick = { isAttackView = false },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(stringResource(R.string.bb_defense))
+        }
+      } else {
+        OutlinedButton(
+          onClick = { isAttackView = false },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(stringResource(R.string.bb_defense))
+        }
       }
     }
 
-    // Fire/Probe (attack view only)
-    if (isAttackView) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Button(
-          onClick = { fireMode = true },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = "🔥 Fire",
-            color =
-              if (fireMode) {
-                MaterialTheme.colorScheme.onPrimary
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
-          )
+    // Fire/Probe (always reserves space to keep grid stable)
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (isAttackView) {
+        if (fireMode) {
+          Button(
+            onClick = { fireMode = true },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(stringResource(R.string.bb_fire))
+          }
+        } else {
+          OutlinedButton(
+            onClick = { fireMode = true },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(stringResource(R.string.bb_fire))
+          }
         }
-        Button(
-          onClick = { fireMode = false },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = "🔍 Probe ($probesLeft)",
-            color =
-              if (!fireMode) {
-                MaterialTheme.colorScheme.onPrimary
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
-          )
+        if (!fireMode) {
+          Button(
+            onClick = { fireMode = false },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(stringResource(R.string.bb_probe, probesLeft))
+          }
+        } else {
+          OutlinedButton(
+            onClick = { fireMode = false },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(stringResource(R.string.bb_probe, probesLeft))
+          }
         }
+      } else {
+        Spacer(modifier = Modifier.weight(1f).height(48.dp))
       }
     }
 
@@ -290,7 +339,7 @@ fun BattleBugsGameScreen(
       horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
       Text(
-        text = if (myTurn) "Your turn" else "AI thinking...",
+        text = if (myTurn) stringResource(R.string.bb_your_turn) else stringResource(R.string.bb_ai_thinking),
         style = MaterialTheme.typography.titleMedium,
         color =
           if (myTurn) {
@@ -300,7 +349,7 @@ fun BattleBugsGameScreen(
           },
       )
       Text(
-        text = "You: $score1  AI: $score2",
+        text = stringResource(R.string.bb_score, score1, score2),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

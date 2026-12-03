@@ -117,6 +117,35 @@ fun SettingsScreen(onBack: () -> Unit) {
       }
     }
 
+    HorizontalDivider()
+
+    Text(
+      text = "Sound",
+      style = MaterialTheme.typography.titleMedium,
+    )
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "Sound effects",
+          style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+          text = "Beeps and tones during gameplay",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Switch(
+        checked = SettingsManager.soundEffects,
+        onCheckedChange = { SettingsManager.updateSoundEffects(it) },
+      )
+    }
+
     Spacer(modifier = Modifier.height(32.dp))
 
     BackButton(onClick = onBack)

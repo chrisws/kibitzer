@@ -38,7 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kibitzer.R
 import android.graphics.BitmapFactory
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.components.BackButton
@@ -92,7 +94,7 @@ fun BattleBugsSetupScreen(
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(
-      text = "Place Your Bugs",
+      text = stringResource(R.string.bb_place_bugs),
       style = MaterialTheme.typography.headlineMedium,
     )
 
@@ -175,20 +177,20 @@ fun BattleBugsSetupScreen(
         },
         modifier = Modifier.weight(1f),
       ) {
-        Text("Auto")
+        Text(stringResource(R.string.bb_auto))
       }
       Button(
         onClick = onStart,
         enabled = allPlaced,
         modifier = Modifier.weight(1f),
       ) {
-        Text("Start")
+        Text(stringResource(R.string.bb_play))
       }
       OutlinedButton(
         onClick = { rotation = (rotation + 1) % 4 },
         enabled = selectedBug != null,
       ) {
-        Text("↻")
+        Text(stringResource(R.string.bb_rotate))
       }
     }
   }

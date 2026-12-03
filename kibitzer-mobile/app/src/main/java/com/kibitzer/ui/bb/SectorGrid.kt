@@ -39,12 +39,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.media.ToneGenerator
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -126,29 +131,36 @@ private fun AnimatedCell(
   onClick: () -> Unit,
   image: android.graphics.Bitmap? = null,
 ) {
+  val haptics = LocalHapticFeedback.current
   val animatedColor by animateColorAsState(
     targetValue = color,
     animationSpec = tween(durationMillis = 300),
     label = "cellColor",
   )
-
-  // Track scale for explosion effect
-  var scale by remember { mutableFloatStateOf(1f) }
   val animatableScale = remember { Animatable(1f) }
 
-  // Detect state change to trigger animations
+  // Detect state change to trigger animations, haptics, and sound
   LaunchedEffect(color) {
     when (color) {
       CellDestroyed -> {
-        // Explosion: scale up then back
-        animatableScale.animateTo(1.3f, tween(150))
+        // Explosion: big pulse, dip, settle
+        animatableScale.animateTo(1.5f, tween(120))
+        animatableScale.animateTo(0.8f, tween(100))
         animatableScale.animateTo(1f, tween(200))
+        // Haptic: double tap
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        // Sound: low beep
+        playTone(ToneGenerator.TONE_PROP_BEEP2)
       }
 
       CellHit -> {
-        // Flash: quick scale pulse
-        animatableScale.animateTo(1.15f, tween(100))
+        // Flash: quick strong pulse
+        animatableScale.animateTo(1.4f, tween(80))
         animatableScale.animateTo(1f, tween(150))
+        // Haptic: long press
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        // Sound: high beep
+        playTone(ToneGenerator.TONE_PROP_BEEP)
       }
 
       CellProbe -> {
@@ -182,5 +194,33 @@ private fun AnimatedCell(
         contentScale = ContentScale.Crop,
       )
     }
+    if (color == CellDestroyed) {
+      // X overlay for destroyed cells
+      Canvas(modifier = Modifier.size(24.dp)) {
+        drawLine(
+          color = Color(0xFFFFEB3B),
+          start = Offset(size.minDimension * 0.15f, size.minDimension * 0.15f),
+          end = Offset(size.minDimension * 0.85f, size.minDimension * 0.85f),
+          strokeWidth = 4f,
+        )
+        drawLine(
+          color = Color(0xFFFFEB3B),
+          start = Offset(size.minDimension * 0.85f, size.minDimension * 0.15f),
+          end = Offset(size.minDimension * 0.15f, size.minDimension * 0.85f),
+          strokeWidth = 4f,
+        )
+      }
+    }
+  }
+}
+
+internal fun playTone(tone: Int) {
+  if (!com.kibitzer.model.SettingsManager.soundEffects) return
+  try {
+    val tg = ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80)
+    tg.startTone(tone, 200)
+    // Release after tone completes
+    tg.release()
+  } catch (_: Exception) {
   }
 }

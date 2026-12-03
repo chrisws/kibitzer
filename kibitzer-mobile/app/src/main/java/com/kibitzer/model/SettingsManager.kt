@@ -29,6 +29,7 @@ object SettingsManager {
   private const val KEY_COMPACT_CARDS = "compact_cards"
   private const val KEY_NICKNAME = "nickname"
   private const val KEY_TEXT_SCALE = "text_scale"
+  private const val KEY_SOUND_EFFECTS = "sound_effects"
 
   private var appContext: Context? = null
 
@@ -41,12 +42,16 @@ object SettingsManager {
   var textScale: Float by mutableStateOf(1.0f)
     private set
 
+  var soundEffects: Boolean by mutableStateOf(true)
+    private set
+
   fun init(context: Context) {
     appContext = context.applicationContext
     val prefs = appContext!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     compactCards = prefs.getBoolean(KEY_COMPACT_CARDS, true)
     nickname = prefs.getString(KEY_NICKNAME, "") ?: ""
     textScale = prefs.getFloat(KEY_TEXT_SCALE, 1.0f)
+    soundEffects = prefs.getBoolean(KEY_SOUND_EFFECTS, true)
     android.util.Log.d("SettingsMgr", "init: nickname from prefs='$nickname'")
     if (nickname.isEmpty()) {
       val deviceName =
@@ -86,6 +91,15 @@ object SettingsManager {
       ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       ?.edit()
       ?.putFloat(KEY_TEXT_SCALE, value)
+      ?.apply()
+  }
+
+  fun updateSoundEffects(value: Boolean) {
+    soundEffects = value
+    appContext
+      ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      ?.edit()
+      ?.putBoolean(KEY_SOUND_EFFECTS, value)
       ?.apply()
   }
 }

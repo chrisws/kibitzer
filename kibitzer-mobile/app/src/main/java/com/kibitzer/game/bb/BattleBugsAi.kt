@@ -47,7 +47,11 @@ class BattleBugsAi(
       BattleBugsState.Mode.REVIEW -> "S000"
 
       // done reviewing
-      BattleBugsState.Mode.ATTACK -> state.nextAttack()
+      BattleBugsState.Mode.ATTACK -> when (difficulty) {
+        Difficulty.EASY -> state.easyAttack()
+        Difficulty.MEDIUM -> state.nextAttack()
+        Difficulty.HARD -> state.hardAttack()
+      }
 
       else -> "skip:" // waiting for opponent
     }
