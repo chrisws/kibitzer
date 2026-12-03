@@ -358,9 +358,9 @@ class StateGrid {
     var x: Int
     var y: Int
     if (isProbe) {
-      // Aim for 5×5 center: x,y in 2..7
-      x = 2 + rng.nextInt(6)
-      y = 2 + rng.nextInt(6)
+      // Aim for 3×3 center: x,y in 1..8
+      x = 1 + rng.nextInt(8)
+      y = 1 + rng.nextInt(8)
       sector = probeCache.nextSector()
     } else {
       x = rng.nextInt(10)
@@ -371,8 +371,8 @@ class StateGrid {
     while (invalidTarget(sector, x, y, ++loopMax)) {
       sector = rng.nextInt(3)
       if (isProbe) {
-        x = 2 + rng.nextInt(6)
-        y = 2 + rng.nextInt(6)
+        x = 1 + rng.nextInt(8)
+        y = 1 + rng.nextInt(8)
       } else {
         x = rng.nextInt(10)
         y = rng.nextInt(10)

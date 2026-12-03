@@ -656,7 +656,8 @@ class GameViewModel(
     val payload = "${sector}$x$y"
     val response = bbCtrl.handleProbe(payload)
     if (response.startsWith("E")) {
-      _state.value = _state.value.copy(message = "No probes left!")
+      val msg = if (response == "E001") "Cannot probe twice in a row!" else "No probes left!"
+      _state.value = _state.value.copy(message = msg)
       return
     }
     bbCtrl.handleResult(response)

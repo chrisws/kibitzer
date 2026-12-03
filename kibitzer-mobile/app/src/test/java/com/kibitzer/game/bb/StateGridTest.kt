@@ -86,11 +86,11 @@ class StateGridTest {
   }
 
   @Test
-  fun `setState PROBE to MISS is rejected`() {
+  fun `setState PROBE to MISS works`() {
     val grid = StateGrid()
     grid.setState(0, 3, 4, StateGrid.State.PROBE)
     grid.setState(0, 3, 4, StateGrid.State.MISS)
-    assertEquals(StateGrid.State.PROBE, grid.getState(0, 3, 4))
+    assertEquals(StateGrid.State.MISS, grid.getState(0, 3, 4))
   }
 
   @Test
@@ -102,16 +102,6 @@ class StateGridTest {
     assertEquals(StateGrid.State.INVALID, grid.getState(0, 10, 0))
     assertEquals(StateGrid.State.INVALID, grid.getState(0, 0, -1))
     assertEquals(StateGrid.State.INVALID, grid.getState(0, 0, 10))
-  }
-
-  @Test
-  fun `nextTarget prefers PROBE cells`() {
-    val grid = StateGrid()
-    grid.setState(1, 2, 7, StateGrid.State.PROBE)
-    val target = grid.nextTarget(Cell.EMPTY, ProbeCache())
-    assertEquals(1, target.sector)
-    assertEquals(2, target.x)
-    assertEquals(7, target.y)
   }
 
   @Test
@@ -140,9 +130,30 @@ class StateGridTest {
     val grid = StateGrid()
     val cache = ProbeCache()
     val target = grid.nextTarget(Cell.EMPTY, cache)
-    // First target should use a probe (4 available)
+    // First target should use a probe (3 available)
     assertTrue(target.isProbe)
-    assertEquals(3, cache.count)
+    assertEquals(2, cache.count)
+  }
+
+  @Test
+  fun `hard ai scores probe cells higher`() {
+    val grid = StateGrid()
+    // Place a PROBE cell in an otherwise empty area
+    grid.setState(0, 5, 5, StateGrid.State.PROBE)
+    val target = grid.nextTargetHard(Cell.EMPTY, ProbeCache())
+    // Should prefer the PROBE cell (score bonus) over random empty cells
+    assertEquals(0, target.sector)
+    assertEquals(5, target.x)
+    assertEquals(5, target.y)
+  }
+
+  @Test
+  fun `probe cells are valid fire targets`() {
+    val grid = StateGrid()
+    grid.setState(0, 3, 3, StateGrid.State.PROBE)
+    // Firing at a PROBE cell should result in MISS (if empty)
+    grid.setState(0, 3, 3, StateGrid.State.MISS)
+    assertEquals(StateGrid.State.MISS, grid.getState(0, 3, 3))
   }
 
   @Test

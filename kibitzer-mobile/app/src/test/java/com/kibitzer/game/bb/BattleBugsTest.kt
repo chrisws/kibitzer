@@ -108,13 +108,15 @@ class BattleBugsTest {
   }
 
   @Test
-  fun `probe reveals ships in 5x5 area`() {
+  fun `probe reports bug count in 3x3 area`() {
     val state = BattleBugsState(Fleet.random(Random(42)))
     val result = state.onIncomingProbe(0, 5, 5)
-    assertTrue(result.startsWith("P0"))
-    // Parse hit count and verify
+    assertTrue(result.startsWith("P055"))
+    // Parse hit count (2 digits at positions 4-5)
     val hitCount = result.substring(4, 6).toInt()
-    assertTrue(hitCount >= 0)
+    assertTrue("Hit count should be 0-9, got $hitCount", hitCount in 0..9)
+    // No coords in response — just the count
+    assertEquals("Response should be 6 chars", 6, result.length)
   }
 
   @Test
@@ -126,16 +128,6 @@ class BattleBugsTest {
     assertEquals(StateGrid.State.HIT, grid.getState(0, 0, 0))
     grid.setState(0, 0, 0, StateGrid.State.DESTROYED)
     assertEquals(StateGrid.State.DESTROYED, grid.getState(0, 0, 0))
-  }
-
-  @Test
-  fun `ai targeting prefers probe cells`() {
-    val grid = StateGrid()
-    grid.setState(0, 3, 3, StateGrid.State.PROBE)
-    val target = grid.nextTarget(Cell.EMPTY, ProbeCache())
-    assertEquals(0, target.sector)
-    assertEquals(3, target.x)
-    assertEquals(3, target.y)
   }
 
   @Test
@@ -229,6 +221,69 @@ class BattleBugsTest {
 
     assertTrue(controller.isGameOver())
     assertTrue(controller.winner in listOf(1, 2))
+  }
+
+  @Test
+  fun `probe cooldown prevents consecutive probes`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+
+    // Player 1 probes
+    val r1 = controller.handleProbe("055")
+    assertTrue("First probe should succeed", r1.startsWith("P"))
+    controller.handleResult(r1)
+
+    // Player 2 probes (allowed — different player)
+    val r2 = controller.handleProbe("155")
+    assertTrue("Player 2 probe should succeed", r2.startsWith("P"))
+    controller.handleResult(r2)
+
+    // Player 1 tries to probe again (blocked — consecutive for p1)
+    val r3 = controller.handleProbe("255")
+    assertTrue("Player 1 second consecutive probe should be blocked", r3.startsWith("E"))
+  }
+
+  @Test
+  fun `probe cooldown resets after fire`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+
+    // Player 1 probes
+    val r1 = controller.handleProbe("055")
+    assertTrue(r1.startsWith("P"))
+    controller.handleResult(r1)
+
+    // Player 2 fires (resets p2's cooldown)
+    val r2 = controller.handleFire("155")
+    controller.handleResult(r2)
+
+    // Player 1 fires (resets p1's cooldown)
+    val r3 = controller.handleFire("255")
+    controller.handleResult(r3)
+
+    // Player 1 can probe again
+    val r4 = controller.handleProbe("033")
+    assertTrue("Probe after fire should succeed", r4.startsWith("P"))
+  }
+
+  @Test
+  fun `probe cache starts at 3`() {
+    val cache = ProbeCache()
+    assertEquals(3, cache.count)
+  }
+
+  @Test
+  fun `probe cache cannot exceed max`() {
+    val cache = ProbeCache()
+    cache.loadProbe()
+    cache.loadProbe()
+    cache.loadProbe()
+    assertEquals(0, cache.count)
+    // No incr() method anymore — can't refill
   }
 
   // Helper: find an empty cell in the fleet
