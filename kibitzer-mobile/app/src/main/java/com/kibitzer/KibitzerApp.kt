@@ -20,13 +20,28 @@
 package com.kibitzer
 
 import android.app.Application
+import com.kibitzer.game.GameSoundPlayer
 import com.kibitzer.model.HighScoreManager
 import com.kibitzer.model.SettingsManager
 
 class KibitzerApp : Application() {
+
+  lateinit var soundPlayer: GameSoundPlayer
+    private set
+
   override fun onCreate() {
     super.onCreate()
+    instance = this
     SettingsManager.init(this)
     HighScoreManager.init(this)
+    soundPlayer = GameSoundPlayer(this)
+  }
+
+  companion object {
+    lateinit var instance: KibitzerApp
+      private set
+
+    val sounds: GameSoundPlayer
+      get() = instance.soundPlayer
   }
 }

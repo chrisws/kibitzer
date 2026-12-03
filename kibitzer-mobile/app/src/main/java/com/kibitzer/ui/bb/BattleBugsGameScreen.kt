@@ -20,6 +20,7 @@
 package com.kibitzer.ui.bb
 
 import android.graphics.BitmapFactory
+import com.kibitzer.KibitzerApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,8 +96,8 @@ fun BattleBugsGameScreen(
   LaunchedEffect(firingTarget) {
     val target = firingTarget ?: return@LaunchedEffect
     val (tx, ty) = target
-    // Firing tone
-    playTone(android.media.ToneGenerator.TONE_PROP_BEEP)
+    // Firing sound
+    KibitzerApp.sounds.playLaser()
     // Animate both beams simultaneously: advance one cell on each per step
     val maxSteps = maxOf(tx, ty) + 1
     for (i in 0 until maxSteps) {

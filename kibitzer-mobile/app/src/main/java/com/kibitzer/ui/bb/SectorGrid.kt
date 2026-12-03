@@ -39,7 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import android.media.ToneGenerator
+import com.kibitzer.KibitzerApp
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,8 +149,8 @@ private fun AnimatedCell(
         animatableScale.animateTo(1f, tween(200))
         // Haptic: double tap
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-        // Sound: low beep
-        playTone(ToneGenerator.TONE_PROP_BEEP2)
+        // Sound: explosion
+        KibitzerApp.sounds.playExplosionSmall()
       }
 
       CellHit -> {
@@ -159,8 +159,8 @@ private fun AnimatedCell(
         animatableScale.animateTo(1f, tween(150))
         // Haptic: long press
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        // Sound: high beep
-        playTone(ToneGenerator.TONE_PROP_BEEP)
+        // Sound: radar ping
+        KibitzerApp.sounds.playRadarPing()
       }
 
       CellProbe -> {
@@ -214,13 +214,4 @@ private fun AnimatedCell(
   }
 }
 
-internal fun playTone(tone: Int) {
-  if (!com.kibitzer.model.SettingsManager.soundEffects) return
-  try {
-    val tg = ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80)
-    tg.startTone(tone, 200)
-    // Release after tone completes
-    tg.release()
-  } catch (_: Exception) {
-  }
-}
+
