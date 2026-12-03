@@ -29,8 +29,9 @@ class Fleet {
     get() = (0..3).filter { idx -> ships.none { it.index == idx } }
 
   /**
-   * Validate a placement without committing.
-   * Checks bounds, overlap, hot-zone, max-2-per-sector.
+   * Validate a manual (human) placement without committing.
+   * Checks bounds and overlap only.
+   * (Hot-zone and max-2-per-sector are AI-only rules — see canPlaceAi.)
    */
   fun canPlace(
     index: Int,
@@ -44,17 +45,38 @@ class Fleet {
     if (left + w > 10 || top + h > 10) return false
 
     val rc = Rect(left, top, left + w - 1, top + h - 1)
+    for (s in ships) {
+      if (s.sector != sector) continue
+      val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
+      if (rc.intersects(rcNext)) return false
+    }
+    return true
+  }
+
+  /**
+   * Validate an AI placement without committing.
+   * Checks bounds, overlap, hot-zone, and max-2-per-sector.
+   * (Ported from C++ CFleet::OverlappedShip — AI-only constraints.)
+   */
+  fun canPlaceAi(
+    index: Int,
+    sector: Int,
+    left: Int,
+    top: Int,
+    setup: Int,
+  ): Boolean {
+    if (!canPlace(index, sector, left, top, setup)) return false
+
+    val w = BugSpec.width(setup)
+    val h = BugSpec.height(setup)
+    val rc = Rect(left, top, left + w - 1, top + h - 1)
 
     // Hot-zone avoidance (centre 2×2 for odd, 4×4 for even)
     val hotZone = if (index % 2 == 1) Rect(4, 4, 5, 5) else Rect(3, 3, 6, 6)
     if (rc.intersects(hotZone)) return false
 
-    for (s in ships) {
-      if (s.sector != sector) continue
-      val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
-      if (rc.intersects(rcNext)) return false
-      if (ships.count { it.sector == sector } >= 2) return false
-    }
+    // Max 2 ships per sector
+    if (ships.count { it.sector == sector } >= 2) return false
     return true
   }
 
@@ -138,6 +160,7 @@ class Fleet {
   companion object {
     /**
      * Generate a fleet with all 4 ships randomly placed (for AI).
+     * Uses canPlaceAi which enforces hot-zone and max-2-per-sector.
      */
     fun random(rng: Random): Fleet {
       val fleet = Fleet()
@@ -149,7 +172,10 @@ class Fleet {
           val sector = rng.nextInt(3)
           val left = rng.nextInt(10 - BugSpec.width(setup))
           val top = rng.nextInt(10 - BugSpec.height(setup))
-          placed = fleet.placeBug(i, sector, left, top, setup)
+          if (fleet.canPlaceAi(i, sector, left, top, setup)) {
+            fleet.ships.add(Bug(i, sector, left, top, setup, BugSpec.lives(setup)))
+            placed = true
+          }
         }
       }
       return fleet

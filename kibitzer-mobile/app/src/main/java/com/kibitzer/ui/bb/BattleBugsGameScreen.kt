@@ -21,6 +21,7 @@ package com.kibitzer.ui.bb
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +46,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import com.kibitzer.game.bb.StateGrid
 import com.kibitzer.model.GameState
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.theme.ChatBg
@@ -63,7 +67,10 @@ fun BattleBugsGameScreen(
 
   var selectedSector by remember { mutableStateOf(0) }
   var fireMode by remember { mutableStateOf(true) }
+  var isAttackView by remember { mutableStateOf(true) }
   var gridVersion by remember { mutableIntStateOf(0) }
+  var firingCells by remember { mutableStateOf<Set<Pair<Int, Int>>>(emptySet()) }
+  var firingTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
   // Bump grid version when turn changes to force recomposition
   LaunchedEffect(state.currentTurn) {
@@ -75,6 +82,29 @@ fun BattleBugsGameScreen(
     if (state.isGameOver) {
       onGameOver()
     }
+  }
+
+  // Firing animation: light up cells along row + column to target
+  LaunchedEffect(firingTarget) {
+    val target = firingTarget ?: return@LaunchedEffect
+    val (tx, ty) = target
+    // Build the sequence: row cells (0..tx) then column cells (1..ty)
+    val sequence = buildList {
+      for (x in 0..tx) add(x to ty)
+      for (y in 1..ty) add(tx to y)
+    }
+    // Animate: light up each cell in sequence
+    for (cell in sequence) {
+      firingCells = firingCells + cell
+      delay(40)
+    }
+    // Brief hold at full brightness
+    delay(100)
+    // Clear and fire
+    firingCells = emptySet()
+    firingTarget = null
+    viewModel.bbFire(selectedSector, tx, ty)
+    gridVersion++
   }
 
   val myTurn = state.currentTurn == 1
@@ -133,57 +163,67 @@ fun BattleBugsGameScreen(
     }
 
     // Sector tabs
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      for (s in 0..2) {
-        val selected = s == selectedSector
-        OutlinedButton(
-          onClick = { selectedSector = s },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = "Sector ${s + 1}",
-            color =
-              if (selected) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
-          )
-        }
-      }
-    }
-
-    // Grid
-    SectorGrid(
-      cellColor = { x, y ->
-        stateColor(remoteGrid.getState(selectedSector, x, y))
-      },
-      onCellClick = { x, y ->
-        if (!myTurn || state.isGameOver) return@SectorGrid
-        if (fireMode) {
-          viewModel.bbFire(selectedSector, x, y)
-        } else {
-          viewModel.bbProbe(selectedSector, x, y)
-        }
-        gridVersion++
-      },
-      modifier = Modifier.align(Alignment.CenterHorizontally),
+    SectorTabs(
+      selectedSector = selectedSector,
+      onSectorSelect = { selectedSector = it },
     )
 
-    // Mode toggle + status
+    // Grid — centered in remaining space
+    Box(
+      modifier = Modifier.weight(1f),
+      contentAlignment = Alignment.Center,
+    ) {
+      SectorGrid(
+        cellColor = { x, y ->
+          if (isAttackView) {
+            if (firingCells.contains(x to y)) {
+              Color(0xFFFFEB3B)
+            } else {
+              stateColor(remoteGrid.getState(selectedSector, x, y))
+            }
+          } else {
+            val oppState = bbCtrl.player2.remoteGrid.getState(selectedSector, x, y)
+            when (oppState) {
+              StateGrid.State.HIT -> CellHit
+              StateGrid.State.DESTROYED -> CellDestroyed
+              StateGrid.State.MISS -> CellMiss
+              else -> {
+                val hasBug = bbCtrl.player1.localFleet.ships.any {
+                  it.sector == selectedSector &&
+                    x in it.left until it.left + it.width &&
+                    y in it.top until it.top + it.height
+                }
+                if (hasBug) CellBug else CellEmpty
+              }
+            }
+          }
+        },
+        onCellClick = { x, y ->
+          if (!isAttackView || !myTurn || state.isGameOver) return@SectorGrid
+          if (fireMode) {
+            firingTarget = x to y
+          } else {
+            viewModel.bbProbe(selectedSector, x, y)
+            gridVersion++
+          }
+        },
+      )
+    }
+
+    // View toggle
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Button(
-        onClick = { fireMode = true },
+        onClick = { isAttackView = true },
         modifier = Modifier.weight(1f),
       ) {
         Text(
-          text = "🔥 Fire",
+          text = "🎯 Attack",
           color =
-            if (fireMode) {
+            if (isAttackView) {
               MaterialTheme.colorScheme.onPrimary
             } else {
               MaterialTheme.colorScheme.onSurface
@@ -191,18 +231,56 @@ fun BattleBugsGameScreen(
         )
       }
       Button(
-        onClick = { fireMode = false },
+        onClick = { isAttackView = false },
         modifier = Modifier.weight(1f),
       ) {
         Text(
-          text = "🔍 Probe ($probesLeft)",
+          text = "🛡️ Defense",
           color =
-            if (!fireMode) {
+            if (!isAttackView) {
               MaterialTheme.colorScheme.onPrimary
             } else {
               MaterialTheme.colorScheme.onSurface
             },
         )
+      }
+    }
+
+    // Fire/Probe (attack view only)
+    if (isAttackView) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Button(
+          onClick = { fireMode = true },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(
+            text = "🔥 Fire",
+            color =
+              if (fireMode) {
+                MaterialTheme.colorScheme.onPrimary
+              } else {
+                MaterialTheme.colorScheme.onSurface
+              },
+          )
+        }
+        Button(
+          onClick = { fireMode = false },
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(
+            text = "🔍 Probe ($probesLeft)",
+            color =
+              if (!fireMode) {
+                MaterialTheme.colorScheme.onPrimary
+              } else {
+                MaterialTheme.colorScheme.onSurface
+              },
+          )
+        }
       }
     }
 

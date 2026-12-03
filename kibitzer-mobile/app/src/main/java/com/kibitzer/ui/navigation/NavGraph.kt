@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.kibitzer.game.Game
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.bb.BattleBugsSetupScreen
 import com.kibitzer.ui.screens.AboutScreen
@@ -32,6 +33,7 @@ import com.kibitzer.ui.screens.AiLobbyScreen
 import com.kibitzer.ui.screens.ChatScreen
 import com.kibitzer.ui.screens.ConnectionHelpScreen
 import com.kibitzer.ui.screens.GameOverScreen
+import com.kibitzer.ui.screens.GameRulesMenuScreen
 import com.kibitzer.ui.screens.GameRulesScreen
 import com.kibitzer.ui.screens.GameScreen
 import com.kibitzer.ui.screens.HelpScreen
@@ -48,12 +50,15 @@ object Routes {
   const val GAME_OVER = "game_over"
   const val HELP = "help"
   const val CONNECTION_HELP = "connection_help"
-  const val GAME_RULES = "game_rules"
+  const val GAME_RULES_MENU = "game_rules_menu"
+  const val GAME_RULES = "game_rules/{game}"
   const val ABOUT = "about"
   const val CHAT = "chat"
   const val SETTINGS = "settings"
   const val HIGH_SCORES = "high_scores"
   const val BB_SETUP = "bb_setup"
+
+  fun gameRules(game: String) = "game_rules/$game"
 }
 
 @Composable
@@ -103,7 +108,7 @@ fun NavGraph(viewModel: GameViewModel) {
       GameScreen(
         viewModel = viewModel,
         onGameOver = { navController.navigate(Routes.GAME_OVER) },
-        onHelp = { navController.navigate(Routes.GAME_RULES) },
+        onHelp = { navController.navigate(Routes.gameRules(state.game.name)) },
         onChat = { navController.navigate(Routes.CHAT) },
       )
     }
@@ -118,8 +123,14 @@ fun NavGraph(viewModel: GameViewModel) {
       HelpScreen(
         onBack = { navController.popBackStack() },
         onConnectionHelp = { navController.navigate(Routes.CONNECTION_HELP) },
-        onGameRules = { navController.navigate(Routes.GAME_RULES) },
+        onGameRules = { navController.navigate(Routes.GAME_RULES_MENU) },
         onAbout = { navController.navigate(Routes.ABOUT) },
+      )
+    }
+    composable(Routes.GAME_RULES_MENU) {
+      GameRulesMenuScreen(
+        onBack = { navController.popBackStack() },
+        onGameSelect = { game -> navController.navigate(Routes.gameRules(game.name)) },
       )
     }
     composable(Routes.CONNECTION_HELP) {
@@ -128,8 +139,10 @@ fun NavGraph(viewModel: GameViewModel) {
       )
     }
     composable(Routes.GAME_RULES) {
+      val gameName = it.arguments?.getString("game") ?: "PRESIDENT"
+      val game = Game.fromName(gameName) ?: Game.PRESIDENT
       GameRulesScreen(
-        game = state.game,
+        game = game,
         onBack = { navController.popBackStack() },
       )
     }

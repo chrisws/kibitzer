@@ -120,16 +120,18 @@ fun AiLobbyScreen(
     Spacer(modifier = Modifier.height(8.dp))
 
     // --- AI player count ---
+    val isBb = state.game == Game.BATTLE_BUGS
     Text(
-      text = "AI Opponents: $numAiPlayers",
+      text = "AI Opponents: ${if (isBb) 1 else numAiPlayers}",
       style = MaterialTheme.typography.titleMedium,
     )
     @Suppress("DEPRECATION")
     Slider(
-      value = numAiPlayers.toFloat(),
-      onValueChange = { numAiPlayers = it.toInt().coerceIn(1, 5) },
+      value = (if (isBb) 1 else numAiPlayers).toFloat(),
+      onValueChange = { if (!isBb) numAiPlayers = it.toInt().coerceIn(1, 5) },
       valueRange = 1f..5f,
       steps = 3,
+      enabled = !isBb,
       modifier = Modifier.fillMaxWidth(),
     )
 
@@ -221,7 +223,7 @@ fun AiLobbyScreen(
         onClick = {
           viewModel.startAiGame(
             state.game,
-            numAiPlayers,
+            if (isBb) 1 else numAiPlayers,
             difficulty,
             SettingsManager.nickname.ifBlank { "You" },
           )

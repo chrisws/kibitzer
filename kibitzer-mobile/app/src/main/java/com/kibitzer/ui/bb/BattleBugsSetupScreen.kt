@@ -62,14 +62,26 @@ fun BattleBugsSetupScreen(
   val ships = remember(fleetVersion) { fleet.ships.toList() }
   val allPlaced = ships.size == 4
 
-  // Cache full sprite bitmaps to avoid re-decoding on every composition
-  val spriteCache = remember(fleetVersion) {
-    ships.associate { ship ->
-      ship.index to BitmapFactory.decodeResource(
+  // Pre-compute all cell images so composition is just a map lookup
+  val cellImages = remember(fleetVersion) {
+    val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
+    for (ship in ships) {
+      val full = BitmapFactory.decodeResource(
         context.resources,
         shipSpriteRes(context, ship.index, ship.setup / 4),
-      )
+      ) ?: continue
+      val cw = full.width / ship.width
+      val ch = full.height / ship.height
+      for (x in ship.left until ship.left + ship.width) {
+        for (y in ship.top until ship.top + ship.height) {
+          val cx = (x - ship.left) * cw
+          val cy = (y - ship.top) * ch
+          map[Triple(ship.sector, x, y)] =
+            android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+        }
+      }
     }
+    map
   }
 
   Column(
@@ -85,29 +97,10 @@ fun BattleBugsSetupScreen(
     )
 
     // Sector tabs
-    Text(
-      text = "Sector",
-      style = MaterialTheme.typography.titleSmall,
+    SectorTabs(
+      selectedSector = selectedSector,
+      onSectorSelect = { selectedSector = it },
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      for (s in 0..2) {
-        val selected = s == selectedSector
-        OutlinedButton(
-          onClick = { selectedSector = s },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = "${s + 1}",
-            color =
-              if (selected) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
-          )
-        }
-      }
-    }
 
     // Grid (centered in remaining space)
     Box(
@@ -127,27 +120,7 @@ fun BattleBugsSetupScreen(
             CellEmpty
           }
         },
-        cellImage = { x, y ->
-          val ship = ships.find {
-            it.sector == selectedSector &&
-              x in it.left until it.left + it.width &&
-              y in it.top until it.top + it.height
-          }
-          if (ship != null) {
-            val full = spriteCache[ship.index]
-            if (full != null) {
-              val cw = full.width / ship.width
-              val ch = full.height / ship.height
-              val cx = (x - ship.left) * cw
-              val cy = (y - ship.top) * ch
-              android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
-            } else {
-              null
-            }
-          } else {
-            null
-          }
-        },
+        cellImage = { x, y -> cellImages[Triple(selectedSector, x, y)] },
         onCellClick = { x, y ->
           val shipIdx = selectedBug
           if (shipIdx != null) {

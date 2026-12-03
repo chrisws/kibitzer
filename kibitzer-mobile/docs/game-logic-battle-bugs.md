@@ -245,8 +245,9 @@ class Fleet {
         get() = (0..3).filter { idx -> ships.none { it.index == idx } }
 
     /**
-     * Validate a placement without committing.
-     * Checks bounds, overlap, hot-zone, max-2-per-sector.
+     * Validate a manual (human) placement without committing.
+     * Checks bounds and overlap only.
+     * (Hot-zone and max-2-per-sector are AI-only rules — see canPlaceAi.)
      */
     fun canPlace(index: Int, sector: Int, left: Int, top: Int, setup: Int): Boolean {
         val w = ShipSpec.width(setup)
@@ -254,17 +255,32 @@ class Fleet {
         if (left + w > 10 || top + h > 10) return false
 
         val rc = Rect(left, top, left + w - 1, top + h - 1)
+        for (s in ships) {
+            if (s.sector != sector) continue
+            val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
+            if (rc.intersects(rcNext)) return false
+        }
+        return true
+    }
+
+    /**
+     * Validate an AI placement without committing.
+     * Checks bounds, overlap, hot-zone, and max-2-per-sector.
+     * (Ported from C++ CFleet::OverlappedShip — AI-only constraints.)
+     */
+    fun canPlaceAi(index: Int, sector: Int, left: Int, top: Int, setup: Int): Boolean {
+        if (!canPlace(index, sector, left, top, setup)) return false
+
+        val w = ShipSpec.width(setup)
+        val h = ShipSpec.height(setup)
+        val rc = Rect(left, top, left + w - 1, top + h - 1)
 
         // Hot-zone avoidance (centre 2×2 for odd, 4×4 for even)
         val hotZone = if (index % 2 == 1) Rect(4, 4, 5, 5) else Rect(3, 3, 6, 6)
         if (rc.intersects(hotZone)) return false
 
-        for (s in ships) {
-            if (s.sector != sector) continue
-            val rcNext = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
-            if (rc.intersects(rcNext)) return false
-            if (ships.count { it.sector == sector } >= 2) return false
-        }
+        // Max 2 ships per sector
+        if (ships.count { it.sector == sector } >= 2) return false
         return true
     }
 
@@ -329,7 +345,10 @@ class Fleet {
                     val sector = rng.nextInt(3)
                     val left = rng.nextInt(10 - ShipSpec.width(setup))
                     val top = rng.nextInt(10 - ShipSpec.height(setup))
-                    placed = fleet.placeShip(i, sector, left, top, setup)
+                    if (fleet.canPlaceAi(i, sector, left, top, setup)) {
+                        fleet.ships.add(Ship(i, sector, left, top, setup, ShipSpec.lives(setup)))
+                        placed = true
+                    }
                 }
             }
             return fleet
@@ -739,15 +758,33 @@ characteristic as JSON, chunked by `Chunker`.
 Placement logic lives in the `Fleet` class (see above):
 
 - **`Fleet.canPlace(index, sector, left, top, setup)`** — validates
-  bounds, overlap, hot-zone, and max-2-per-sector without committing.
-  Used by the setup screen to highlight valid/invalid cells in real time.
+  bounds and overlap without committing. Used by the setup screen to
+  highlight valid/invalid cells in real time. This is the **manual
+  (human) placement** rule set — matches the original C++ `placeShip()`
+  / `formDragOver()` which only checked overlap and bounds.
+- **`Fleet.canPlaceAi(index, sector, left, top, setup)`** — extends
+  `canPlace` with hot-zone avoidance and max-2-per-sector. Used only
+  by `Fleet.random()` for AI fleet generation. Direct port of C++
+  `CFleet::OverlappedShip()`.
 - **`Fleet.placeShip(index, sector, left, top, setup)`** — commits a
-  placement. Returns `false` if invalid.
+  manual placement. Returns `false` if invalid (uses `canPlace`).
 - **`Fleet.removeShip(index)`** — removes a ship (re-drag during setup).
 - **`Fleet.random(rng)`** — companion factory that generates all 4
-  ships at random valid positions (used for AI opponents).
+  ships at random valid positions using `canPlaceAi` (AI opponents).
 
-Direct port of `CFleet` constructor + `OverlappedShip()`.
+### Placement Rules Summary
+
+| Rule | Manual (human) | AI (random) |
+|------|:--------------:|:-----------:|
+| Grid bounds (10×10) | ✅ | ✅ |
+| No overlap with existing ships | ✅ | ✅ |
+| Hot-zone avoidance (2×2 / 4×4 centre) | ❌ | ✅ |
+| Max 2 ships per sector | ❌ | ✅ |
+
+The hot-zone and max-2-per-sector rules exist only in the AI placement
+path (`CFleet::OverlappedShip` in the original C++). The human player
+(`formDragOver` in `bc.cpp`, `placeShip` in `cruiser.cpp`) was never
+subject to these constraints.
 
 ## AI Targeting (The Core Intelligence)
 
@@ -1096,8 +1133,8 @@ Ships are rendered as rounded `Box`es sized to `ShipSpec.width` ×
   (cycles through 4 rotations: setup indices `i`, `4+i`, `8+i`, `12+i`)
 - **Tap a ship** in the palette to pick it up (it follows the finger)
 - **Drag** onto the active sector grid; snaps to the nearest cell
-- Valid positions highlighted in green; invalid (overlap, hot-zone,
-  bounds, >2 per sector) shown in red via `Fleet.canPlace()`
+- Valid positions highlighted in green; invalid (overlap, bounds)
+  shown in red via `Fleet.canPlace()`
 - **Drop** to commit (`Fleet.placeShip()`); drop outside grid to cancel
 - **Tap a placed ship** on the grid to pick it up again
   (`Fleet.removeShip()` + re-drag)
@@ -1263,10 +1300,19 @@ class BattleBugsTest {
         }
     }
 
-    @Test fun `fleet placement max 2 per sector`() {
+    @Test fun `ai fleet placement max 2 per sector`() {
         val fleet = Fleet.random(Random(42))
         for (s in 0..2) {
             assertTrue(fleet.ships.count { it.sector == s } <= 2)
+        }
+    }
+
+    @Test fun `ai fleet placement avoids hot zone`() {
+        val fleet = Fleet.random(Random(42))
+        for (s in fleet.ships) {
+            val rc = Rect(s.left, s.top, s.left + s.width - 1, s.top + s.height - 1)
+            val hotZone = if (s.index % 2 == 1) Rect(4, 4, 5, 5) else Rect(3, 3, 6, 6)
+            assertFalse(rc.intersects(hotZone))
         }
     }
 
@@ -1282,10 +1328,19 @@ class BattleBugsTest {
         assertFalse(fleet.placeShip(1, 0, 0, 1, 5))  // overlaps ship 0
     }
 
-    @Test fun `placeShip rejects hot zone`() {
+    @Test fun `manual placement allows hot zone`() {
         val fleet = Fleet()
         // Ship index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
-        assertFalse(fleet.placeShip(1, 0, 4, 4, 5))  // 3×2 at (4,4) hits hot zone
+        // Manual placement has no hot-zone restriction
+        assertTrue(fleet.placeShip(1, 0, 4, 4, 5))  // 3×2 at (4,4) is fine
+    }
+
+    @Test fun `manual placement allows 3 ships in one sector`() {
+        val fleet = Fleet()
+        assertTrue(fleet.placeShip(0, 0, 0, 0, 0))   // 3×3 at (0,0)
+        assertTrue(fleet.placeShip(1, 0, 3, 0, 5))   // 3×2 at (3,0)
+        assertTrue(fleet.placeShip(2, 0, 6, 0, 10))  // 1×3 at (6,0)
+        assertEquals(3, fleet.ships.count { it.sector == 0 })
     }
 
     @Test fun `removeShip allows re-placement`() {

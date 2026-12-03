@@ -66,10 +66,18 @@ class BattleBugsTest {
   }
 
   @Test
-  fun `placeBug rejects hot zone`() {
+  fun `placeBug allows hot zone for manual placement`() {
     val fleet = Fleet()
     // Bug index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
-    assertFalse(fleet.placeBug(1, 0, 4, 4, 5)) // 3×2 at (4,4) hits hot zone
+    // Manual placement has no hot-zone restriction
+    assertTrue(fleet.placeBug(1, 0, 4, 4, 5)) // 3×2 at (4,4) is fine
+  }
+
+  @Test
+  fun `canPlaceAi rejects hot zone`() {
+    val fleet = Fleet()
+    // Bug index 1 (odd) → hot zone is 2×2 at (4,4)-(5,5)
+    assertFalse(fleet.canPlaceAi(1, 0, 4, 4, 5)) // 3×2 at (4,4) hits hot zone
   }
 
   @Test
@@ -78,7 +86,7 @@ class BattleBugsTest {
     assertTrue(fleet.placeBug(0, 0, 0, 0, 0))
     fleet.removeBug(0)
     assertEquals(0, fleet.ships.size)
-    assertTrue(fleet.placeBug(0, 0, 0, 5, 0)) // same ship, new position (below hot zone)
+    assertTrue(fleet.placeBug(0, 0, 0, 5, 0)) // same ship, new position
   }
 
   @Test

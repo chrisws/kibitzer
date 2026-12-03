@@ -50,31 +50,62 @@ class FleetTest {
   }
 
   @Test
-  fun `canPlace rejects hot zone odd ship`() {
+  fun `canPlace allows hot zone for manual placement`() {
     val fleet = Fleet()
     // Bug 1 (odd) → hot zone 2×2 at (4,4)-(5,5)
-    assertFalse(fleet.canPlace(1, 0, 4, 4, 5))
-    assertFalse(fleet.canPlace(1, 0, 3, 4, 5)) // 3×2 at (3,4) covers (4,4)
-    assertFalse(fleet.canPlace(1, 0, 4, 3, 5)) // 3×2 at (4,3) covers (4,4)
+    // Manual placement has no hot-zone restriction
+    assertTrue(fleet.canPlace(1, 0, 4, 4, 5))
+    assertTrue(fleet.canPlace(1, 0, 3, 4, 5))
+    assertTrue(fleet.canPlace(1, 0, 4, 3, 5))
   }
 
   @Test
-  fun `canPlace rejects hot zone even ship`() {
-    val fleet = Fleet()
-    // Bug 0 (even) → hot zone 4×4 at (3,3)-(6,6)
-    assertFalse(fleet.canPlace(0, 0, 3, 3, 0))
-    assertFalse(fleet.canPlace(0, 0, 2, 3, 0)) // 3×3 at (2,3) covers (3,3)
-  }
-
-  @Test
-  fun `canPlace rejects 3rd ship in same sector`() {
+  fun `canPlace allows 3rd ship in same sector for manual placement`() {
     val fleet = Fleet()
     fleet.placeBug(0, 0, 0, 0, 0) // 3×3
     fleet.placeBug(1, 0, 6, 6, 5) // 3×2
+    // Manual placement allows 3+ ships in same sector
+    assertTrue(fleet.canPlace(2, 0, 0, 6, 10))
+  }
+
+  @Test
+  fun `canPlaceAi rejects hot zone odd ship`() {
+    val fleet = Fleet()
+    // Bug 1 (odd) → hot zone 2×2 at (4,4)-(5,5)
+    assertFalse(fleet.canPlaceAi(1, 0, 4, 4, 5))
+    assertFalse(fleet.canPlaceAi(1, 0, 3, 4, 5)) // 3×2 at (3,4) covers (4,4)
+    assertFalse(fleet.canPlaceAi(1, 0, 4, 3, 5)) // 3×2 at (4,3) covers (4,4)
+  }
+
+  @Test
+  fun `canPlaceAi rejects hot zone even ship`() {
+    val fleet = Fleet()
+    // Bug 0 (even) → hot zone 4×4 at (3,3)-(6,6)
+    assertFalse(fleet.canPlaceAi(0, 0, 3, 3, 0))
+    assertFalse(fleet.canPlaceAi(0, 0, 2, 3, 0)) // 3×3 at (2,3) covers (3,3)
+  }
+
+  @Test
+  fun `canPlaceAi rejects 3rd ship in same sector`() {
+    val fleet = Fleet()
+    fleet.ships.add(Bug(0, 0, 0, 0, 0, BugSpec.lives(0))) // 3×3
+    fleet.ships.add(Bug(1, 0, 6, 6, 5, BugSpec.lives(5))) // 3×2
     // Bug 2 (1×3) can't go in sector 0 (max 2)
-    assertFalse(fleet.canPlace(2, 0, 0, 6, 10))
+    assertFalse(fleet.canPlaceAi(2, 0, 0, 6, 10))
     // But can go in sector 1
-    assertTrue(fleet.canPlace(2, 1, 0, 0, 10))
+    assertTrue(fleet.canPlaceAi(2, 1, 0, 0, 10))
+  }
+
+  @Test
+  fun `manual placement allows all 4 ships in one sector`() {
+    val fleet = Fleet()
+    // S1 (3×3) at A1, S2 (2×3) at D1, S3 (1×3) at G1, S4 (2×2) at J1
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0))  // 3×3 at (0,0)
+    assertTrue(fleet.placeBug(1, 0, 3, 0, 1))  // 2×3 at (3,0)
+    assertTrue(fleet.placeBug(2, 0, 6, 0, 2))  // 1×3 at (6,0)
+    assertTrue(fleet.placeBug(3, 0, 7, 0, 3))  // 2×2 at (7,0)
+    assertEquals(4, fleet.ships.count { it.sector == 0 })
+    assertTrue(fleet.isComplete)
   }
 
   @Test
