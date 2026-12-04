@@ -65,6 +65,12 @@ kotlin {
     }
 }
 
+tasks.register<JavaExec>("train") {
+    val testTask = tasks.named("testDebugUnitTest", Test::class.java).get()
+    classpath = testTask.classpath
+    mainClass.set("com.kibitzer.game.TrainMainKt")
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")

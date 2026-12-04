@@ -22,6 +22,9 @@ package com.kibitzer.game
 class Controller(
   private val numRooms: Int = 1,
 ) : GameBackend {
+  companion object {
+    const val MAX_TURNS = 2000
+  }
   private val players = mutableListOf<Player>()
   val rooms: List<Room> = List(numRooms) { Room() }
   private var nextId = 1
@@ -103,8 +106,21 @@ class Controller(
     }
     val prefix = command.substring(0, colonIdx + 1)
     val payload = command.substring(colonIdx + 1)
+    val cmd = Command.fromPrefix(prefix)
 
-    return when (Command.fromPrefix(prefix)) {
+    // Track gameplay turns and enforce max-turns limit
+    if (cmd != null && cmd != Command.INIT && cmd != Command.JOIN &&
+      cmd != Command.NICKNAME && cmd != Command.GAME &&
+      cmd != Command.SHUFFLE && cmd != Command.DEAL
+    ) {
+      val room = rooms[player.room]
+      room.turnCount++
+      if (room.turnCount >= MAX_TURNS) {
+        return forceEndGame(player)
+      }
+    }
+
+    return when (cmd) {
       Command.INIT -> init(player)
       Command.JOIN -> join(player, payload)
       Command.NICKNAME -> nic(player, payload)
@@ -242,6 +258,7 @@ class Controller(
     val room = rooms[player.room]
     room.deck.shuffle()
     room.gameOver = false
+    room.turnCount = 0
     for (p in players) {
       if (p.room == player.room) {
         if (p.state == PlayerState.DEALT) {
@@ -595,6 +612,17 @@ class Controller(
   ) {
     val roomObj = rooms[room]
     roomObj.turn = nextTurn(room)
+  }
+
+  private fun forceEndGame(player: Player): Message {
+    val room = rooms[player.room]
+    room.gameOver = true
+    room.turn = -1
+    val remaining = players
+      .filter { it.room == player.room && it.state == PlayerState.DEALT && it.hand.size > 0 }
+      .sortedBy { it.hand.size }
+    remaining.firstOrNull()?.points++
+    return Message("gameover", "Game ended after ${room.turnCount} turns")
   }
 
   private fun isTurn(player: Player): Boolean =

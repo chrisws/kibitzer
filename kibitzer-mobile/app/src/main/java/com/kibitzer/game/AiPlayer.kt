@@ -25,6 +25,7 @@ class AiPlayer(
   private val seed: Long = 0L,
   private val difficulty: Difficulty = Difficulty.MEDIUM,
   val name: String = NAMES.random(),
+  private val qLearner: QLearner? = null,
 ) {
   enum class Difficulty { EASY, MEDIUM, HARD }
 
@@ -73,6 +74,30 @@ class AiPlayer(
         "Yuri",
         "Zara",
       )
+
+    /**
+     * Creates an AiPlayer with a pre-trained Q-table loaded from assets.
+     * Falls back to a fresh (untrained) table if the asset is missing.
+     */
+    fun create(
+      context: android.content.Context,
+      seed: Long = 0L,
+      difficulty: Difficulty = Difficulty.MEDIUM,
+    ): AiPlayer {
+      val table = QTableLoader.load(context) ?: QTable()
+      val epsilon =
+        when (difficulty) {
+          Difficulty.EASY -> 1.0f // pure random (Q-table unused)
+          Difficulty.MEDIUM -> 0.3f
+          Difficulty.HARD -> 0.0f // pure greedy
+        }
+      val learner = QLearner(table, epsilon = epsilon)
+      return AiPlayer(
+        seed = seed,
+        difficulty = difficulty,
+        qLearner = learner,
+      )
+    }
   }
 
   fun decide(
@@ -104,11 +129,101 @@ class AiPlayer(
     val hand = player.hand
     val deck = room.deck
 
+    // Always play 2s immediately — they're a trump card
     val clearPlay = findClearPlay(hand)
     if (clearPlay != null) {
       return "putd:${clearPlay.toJson()}"
     }
 
+    // EASY: skip Q-table, use heuristic only
+    if (difficulty == Difficulty.EASY) {
+      return greedyPresidentMove(hand, deck)
+    }
+
+    // MEDIUM/HARD: Try Q-learning
+    val ql = qLearner
+    if (ql != null) {
+      val qResult = qLearnPresidentMove(controller, player, room, hand, deck, ql)
+      if (qResult != null) return qResult
+    }
+
+    // Fallback: greedy heuristic
+    return greedyPresidentMove(hand, deck)
+  }
+
+  private fun qLearnPresidentMove(
+    controller: Controller,
+    player: Player,
+    room: Room,
+    hand: Hand,
+    deck: Deck,
+    ql: QLearner,
+  ): String? {
+    val lastRank = deck.lastPlay?.let { rank32(it) } ?: -1
+    val lastSize = if (deck.discardSize == 0) 1 else deck.lastSize
+
+    // Build opponent card counts
+    val oppCounts = IntArray(3)
+    var oppIdx = 0
+    for (sid in room.slots) {
+      if (sid == -1 || sid == player.sessionId) continue
+      val opp = controller.findSession(sid) ?: continue
+      oppCounts[oppIdx++] = opp.hand.size
+    }
+    while (oppIdx < 3) {
+      oppCounts[oppIdx++] = 0
+    }
+
+    val state = QState.fromHand(hand, lastRank, lastSize, oppCounts, false)
+    val stateKey = state.mediumKey()
+
+    // Build valid actions
+    val validActions = mutableListOf<Int>()
+    if (deck.packSize > 0) {
+      validActions.add(QTable.ACTION_PICKUP_DECK)
+    }
+    if (deck.discardSize > 0) {
+      validActions.add(QTable.ACTION_PICKUP_DISCARD)
+    }
+
+    val neededSize = if (deck.discardSize == 0) 1 else deck.lastSize
+    val byRank = hand.toList().groupBy { rank32(it) }
+    for ((rank, cards) in byRank) {
+      if (cards.size < neededSize) continue
+      val valid =
+        if (rank == 12) true
+        else if (lastRank == -1) true
+        else if (lastRank == 12) true
+        else rank > lastRank
+      if (valid) {
+        val action = QTable.rank32ToAction(rank)
+        if (action >= 0) validActions.add(action)
+      }
+    }
+
+    if (validActions.isEmpty()) return null
+
+    val action = ql.chooseAction(stateKey, validActions)
+    if (action == -1) return null
+
+    // Convert action to command
+    return when {
+      action == QTable.ACTION_PICKUP_DECK -> "picu:1"
+      action == QTable.ACTION_PICKUP_DISCARD -> "picu:1" // pickup handles discard
+      else -> {
+        val rank = QTable.actionToRank32(action)
+        if (rank < 0) return null
+        val cards = byRank[rank]?.take(neededSize) ?: return null
+        val play = Hand().apply { cards.forEach { add(it) } }
+        "putd:${play.toJson()}"
+      }
+    }
+  }
+
+  private fun greedyPresidentMove(
+    hand: Hand,
+    deck: Deck,
+  ): String {
     val last = deck.lastPlay
     val lastRank = last?.let { rank32(it) }
     val neededSize = if (deck.discardSize == 0) 1 else deck.lastSize
