@@ -41,6 +41,7 @@ import com.kibitzer.ui.screens.HighScoresScreen
 import com.kibitzer.ui.screens.HomeScreen
 import com.kibitzer.ui.screens.LobbyScreen
 import com.kibitzer.ui.screens.SettingsScreen
+import com.kibitzer.ui.sol.SolitaireScreen
 
 object Routes {
   const val HOME = "home"
@@ -57,6 +58,7 @@ object Routes {
   const val SETTINGS = "settings"
   const val HIGH_SCORES = "high_scores"
   const val BB_SETUP = "bb_setup"
+  const val SOLITAIRE = "solitaire"
 
   fun gameRules(game: String) = "game_rules/$game"
 }
@@ -85,6 +87,7 @@ fun NavGraph(viewModel: GameViewModel) {
         onBack = { navController.popBackStack() },
         onGameStart = { navController.navigate(Routes.GAME) },
         onBbSetup = { navController.navigate(Routes.BB_SETUP) },
+        onSolitaireStart = { navController.navigate(Routes.SOLITAIRE) },
       )
     }
     composable(Routes.BB_SETUP) {
@@ -95,6 +98,11 @@ fun NavGraph(viewModel: GameViewModel) {
           viewModel.bbStartGame()
           navController.navigate(Routes.GAME)
         },
+      )
+    }
+    composable(Routes.SOLITAIRE) {
+      SolitaireScreen(
+        onBack = { navController.popBackStack() },
       )
     }
     composable(Routes.LOBBY) {

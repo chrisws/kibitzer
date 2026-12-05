@@ -58,6 +58,9 @@ class Controller(
 
         // Battle Bugs doesn't use the card rules system
         Game.BATTLE_BUGS -> PresidentRules()
+
+        // Solitaire doesn't use the card rules system
+        Game.SOLITAIRE -> PresidentRules()
       }
     rooms[0].cheatState = CheatState()
     rooms[0].activeSuit = null

@@ -179,11 +179,12 @@ class AiPlayer(
     val neededSize = lastSize
     val byRank = hand.toList().groupBy { rank32(it) }
 
-    // Build opponent card counts for state key
+    // Build opponent card counts for state key (max 3 tracked)
     val oppCounts = IntArray(3)
     var oppIdx = 0
     for (sid in room.slots) {
       if (sid == -1 || sid == player.sessionId) continue
+      if (oppIdx >= 3) break
       val opp = controller.findSession(sid) ?: continue
       oppCounts[oppIdx++] = opp.hand.size
     }

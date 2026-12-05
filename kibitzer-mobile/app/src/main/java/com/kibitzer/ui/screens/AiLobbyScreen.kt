@@ -63,10 +63,12 @@ fun AiLobbyScreen(
   onBack: () -> Unit,
   onGameStart: () -> Unit,
   onBbSetup: () -> Unit,
+  onSolitaireStart: () -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
   var difficulty by remember { mutableStateOf(AiPlayer.Difficulty.MEDIUM) }
+  val isSolitaire = state.game == Game.SOLITAIRE
 
   Column(
     modifier =
@@ -119,95 +121,97 @@ fun AiLobbyScreen(
 
     Spacer(modifier = Modifier.height(8.dp))
 
-    // --- AI player count ---
-    val isBb = state.game == Game.BATTLE_BUGS
-    Text(
-      text = "AI Opponents: ${if (isBb) 1 else numAiPlayers}",
-      style = MaterialTheme.typography.titleMedium,
-    )
-    @Suppress("DEPRECATION")
-    Slider(
-      value = (if (isBb) 1 else numAiPlayers).toFloat(),
-      onValueChange = { if (!isBb) numAiPlayers = it.toInt().coerceIn(1, 5) },
-      valueRange = 1f..5f,
-      steps = 3,
-      enabled = !isBb,
-      modifier = Modifier.fillMaxWidth(),
-    )
+    if (!isSolitaire) {
+      // --- AI player count ---
+      val isBb = state.game == Game.BATTLE_BUGS
+      Text(
+        text = "AI Opponents: ${if (isBb) 1 else numAiPlayers}",
+        style = MaterialTheme.typography.titleMedium,
+      )
+      @Suppress("DEPRECATION")
+      Slider(
+        value = (if (isBb) 1 else numAiPlayers).toFloat(),
+        onValueChange = { if (!isBb) numAiPlayers = it.toInt().coerceIn(1, 5) },
+        valueRange = 1f..5f,
+        steps = 3,
+        enabled = !isBb,
+        modifier = Modifier.fillMaxWidth(),
+      )
 
-    // --- Difficulty ---
-    Text(
-      text = "Difficulty",
-      style = MaterialTheme.typography.titleMedium,
-    )
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      AiPlayer.Difficulty.entries.forEach { d ->
-        val selected = d == difficulty
-        OutlinedButton(
-          onClick = { difficulty = d },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(
-            text = d.name,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-          )
+      // --- Difficulty ---
+      Text(
+        text = "Difficulty",
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        AiPlayer.Difficulty.entries.forEach { d ->
+          val selected = d == difficulty
+          OutlinedButton(
+            onClick = { difficulty = d },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(
+              text = d.name,
+              color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+              fontSize = 12.sp,
+              maxLines = 1,
+              overflow = TextOverflow.Clip,
+            )
+          }
         }
       }
-    }
 
-    // --- Player list preview ---
-    val previewNames = remember(numAiPlayers) { AiPlayer.NAMES.shuffled().take(numAiPlayers) }
-    Text(
-      text = "Players",
-      style = MaterialTheme.typography.titleMedium,
-    )
-    Card(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .weight(1f),
-    ) {
-      Column(
+      // --- Player list preview ---
+      val previewNames = remember(numAiPlayers) { AiPlayer.NAMES.shuffled().take(numAiPlayers) }
+      Text(
+        text = "Players",
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Card(
         modifier =
           Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(8.dp),
+            .fillMaxWidth()
+            .weight(1f),
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        Column(
+          modifier =
+            Modifier
+              .fillMaxSize()
+              .verticalScroll(rememberScrollState())
+              .padding(8.dp),
         ) {
-          Text(
-            text = "●",
-            color = MaterialTheme.colorScheme.primary,
-          )
-          Spacer(modifier = Modifier.width(8.dp))
-          Text(
-            text = SettingsManager.nickname.ifBlank { "You" },
-            style = MaterialTheme.typography.bodyLarge,
-          )
-        }
-        previewNames.forEach { name ->
           Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Text(
               text = "●",
-              color = MaterialTheme.colorScheme.secondary,
+              color = MaterialTheme.colorScheme.primary,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = name,
+              text = SettingsManager.nickname.ifBlank { "You" },
               style = MaterialTheme.typography.bodyLarge,
             )
+          }
+          previewNames.forEach { name ->
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = "●",
+                color = MaterialTheme.colorScheme.secondary,
+              )
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge,
+              )
+            }
           }
         }
       }
@@ -221,16 +225,20 @@ fun AiLobbyScreen(
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
       Button(
         onClick = {
-          viewModel.startAiGame(
-            state.game,
-            if (isBb) 1 else numAiPlayers,
-            difficulty,
-            SettingsManager.nickname.ifBlank { "You" },
-          )
-          if (state.game == Game.BATTLE_BUGS) {
-            onBbSetup()
+          if (isSolitaire) {
+            onSolitaireStart()
           } else {
-            onGameStart()
+            viewModel.startAiGame(
+              state.game,
+              if (state.game == Game.BATTLE_BUGS) 1 else numAiPlayers,
+              difficulty,
+              SettingsManager.nickname.ifBlank { "You" },
+            )
+            if (state.game == Game.BATTLE_BUGS) {
+              onBbSetup()
+            } else {
+              onGameStart()
+            }
           }
         },
         modifier = Modifier.weight(2f),

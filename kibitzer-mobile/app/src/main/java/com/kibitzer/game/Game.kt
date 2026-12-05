@@ -39,6 +39,11 @@ enum class Game(
     2,
     2,
   ),
+  SOLITAIRE(
+    "Klondike Solitaire. Build 4 foundations from Ace to King. Single player.",
+    1,
+    1,
+  ),
   ;
 
   companion object {

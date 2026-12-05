@@ -80,7 +80,27 @@ fun Game.rulesSections(): List<Pair<String, String>> =
     Game.OLD_MAID -> oldMaidRules()
     Game.GO_FISH -> goFishRules()
     Game.BATTLE_BUGS -> battleBugsRules()
+    Game.SOLITAIRE -> solitaireRules()
   }
+
+private fun solitaireRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Build 4 foundation piles from Ace to King by suit. " +
+      "Move cards from the stock to the waste, then to tableau columns " +
+      "or foundations. Tableau columns must alternate colors in descending order.",
+    "Objective" to "Move all 52 cards to the 4 foundation piles.",
+    "Setup" to
+      "28 cards are dealt to 7 tableau columns (1-7 cards each). " +
+      "Remaining 24 cards form the stock. Only the top card of each column is face-up.",
+    "Moves" to
+      "Draw from stock to waste. Move cards between tableau columns " +
+      "(alternating colors, descending). Move cards to foundations (same suit, ascending). " +
+      "Kings can be moved to empty tableau columns.",
+    "Scoring" to
+      "+10 for waste/tableau to foundation, +5 for flipping a card, " +
+      "-15 for foundation to tableau, -1 per undo.",
+  )
 
 private fun battleBugsRules(): List<Pair<String, String>> =
   listOf(

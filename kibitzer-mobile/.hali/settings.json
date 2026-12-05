@@ -17,6 +17,8 @@
     "penalty_present": 0.0,
     "penalty_last_n": 256,
     "offload_kqv": true,
+    "load_mode": "auto",
+    "lazy_mode": "auto",
     "rope_scaling": "none",
     "rope_freq_scale": 0.0,
     "thinking": true
