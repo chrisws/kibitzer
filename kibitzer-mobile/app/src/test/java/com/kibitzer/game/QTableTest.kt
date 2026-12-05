@@ -66,21 +66,6 @@ class QTableTest {
   }
 
   @Test
-  fun `bestAction returns index of max`() {
-    val table = QTable()
-    table.set("s", 2, 0.3f)
-    table.set("s", 7, 0.8f)
-    table.set("s", 12, 0.5f)
-    assertEquals(7, table.bestAction("s"))
-  }
-
-  @Test
-  fun `bestAction returns -1 for unseen state`() {
-    val table = QTable()
-    assertEquals(-1, table.bestAction("never_seen"))
-  }
-
-  @Test
   fun `contains reflects state presence`() {
     val table = QTable()
     assertFalse(table.contains("x"))

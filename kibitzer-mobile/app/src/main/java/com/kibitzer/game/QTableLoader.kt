@@ -20,6 +20,7 @@
 package com.kibitzer.game
 
 import android.content.Context
+import android.util.Log
 
 /**
  * Loads a pre-trained Q-table from app assets.
@@ -29,12 +30,14 @@ import android.content.Context
  */
 object QTableLoader {
   private const val ASSET_NAME = "qtable_president.txt"
+  private const val TAG = "QTableLoader"
 
   fun load(context: Context): QTable? {
     return try {
       val text = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
       QTable.fromJson(text)
     } catch (e: Exception) {
+      Log.w(TAG, "Failed to load $ASSET_NAME, using empty table", e)
       null
     }
   }

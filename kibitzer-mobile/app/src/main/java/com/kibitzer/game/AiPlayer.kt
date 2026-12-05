@@ -43,6 +43,7 @@ class AiPlayer(
   val personality: Personality = Personality.entries.random()
 
   private val rng = Random(seed)
+  private val opponentRanksSeen = mutableSetOf<Int>()
 
   companion object {
     val NAMES =
@@ -129,40 +130,53 @@ class AiPlayer(
     val hand = player.hand
     val deck = room.deck
 
-    // Always play 2s immediately — they're a trump card
-    val clearPlay = findClearPlay(hand)
-    if (clearPlay != null) {
-      return "putd:${clearPlay.toJson()}"
+    // Reset opponent tracking at the start of a new game
+    if (deck.discardSize == 0 && hand.size == 13) {
+      opponentRanksSeen.clear()
     }
+    // Track what was just played
+    deck.lastPlay?.let { opponentRanksSeen.add(rank32(it)) }
 
-    // EASY: skip Q-table, use heuristic only
+    // EASY: simple heuristic
     if (difficulty == Difficulty.EASY) {
       return greedyPresidentMove(hand, deck)
     }
 
-    // MEDIUM/HARD: Try Q-learning
-    val ql = qLearner
-    if (ql != null) {
-      val qResult = qLearnPresidentMove(controller, player, room, hand, deck, ql)
-      if (qResult != null) return qResult
-    }
+    // MEDIUM/HARD: hybrid heuristic + Q-table tiebreaking
+    val hybrid = hybridPresidentMove(controller, player, room, hand, deck, qLearner)
+    if (hybrid != null) return hybrid
 
     // Fallback: greedy heuristic
     return greedyPresidentMove(hand, deck)
   }
 
-  private fun qLearnPresidentMove(
+  /**
+   * Hybrid strategy: score-based heuristic with Q-table tiebreaking.
+   *
+   * The heuristic does the primary decision-making using strategic scoring:
+   * - Card isolation (prefer playing ranks with no neighbors)
+   * - Group preservation (don't break pairs/triples)
+   * - High-card priority (play Q/K/A early — hard to play later)
+   * - Strategic 2-play (save 2s for breaking runs, play in endgame)
+   * - Endgame urgency (play aggressively when hand is small)
+   *
+   * The Q-table provides a small weighting factor to break close calls,
+   * leveraging learned hand-size reduction preferences.
+   */
+  private fun hybridPresidentMove(
     controller: Controller,
     player: Player,
     room: Room,
     hand: Hand,
     deck: Deck,
-    ql: QLearner,
+    ql: QLearner?,
   ): String? {
     val lastRank = deck.lastPlay?.let { rank32(it) } ?: -1
     val lastSize = if (deck.discardSize == 0) 1 else deck.lastSize
+    val neededSize = lastSize
+    val byRank = hand.toList().groupBy { rank32(it) }
 
-    // Build opponent card counts
+    // Build opponent card counts for state key
     val oppCounts = IntArray(3)
     var oppIdx = 0
     for (sid in room.slots) {
@@ -175,19 +189,12 @@ class AiPlayer(
     }
 
     val state = QState.fromHand(hand, lastRank, lastSize, oppCounts, false)
-    val stateKey = state.mediumKey()
+    val stateKey = state.leanKey()
 
-    // Build valid actions
-    val validActions = mutableListOf<Int>()
-    if (deck.packSize > 0) {
-      validActions.add(QTable.ACTION_PICKUP_DECK)
-    }
-    if (deck.discardSize > 0) {
-      validActions.add(QTable.ACTION_PICKUP_DISCARD)
-    }
+    data class ScoredAction(val action: Int, val score: Double, val rank: Int)
+    val plays = mutableListOf<ScoredAction>()
 
-    val neededSize = if (deck.discardSize == 0) 1 else deck.lastSize
-    val byRank = hand.toList().groupBy { rank32(it) }
+    // Score each valid play
     for ((rank, cards) in byRank) {
       if (cards.size < neededSize) continue
       val valid =
@@ -195,29 +202,120 @@ class AiPlayer(
         else if (lastRank == -1) true
         else if (lastRank == 12) true
         else rank > lastRank
-      if (valid) {
-        val action = QTable.rank32ToAction(rank)
-        if (action >= 0) validActions.add(action)
+      if (!valid) continue
+
+      val action = QTable.rank32ToAction(rank)
+      if (action < 0) continue
+
+      val score = scorePlay(rank, cards.size, hand, neededSize, stateKey, ql)
+      plays.add(ScoredAction(action, score, rank))
+    }
+
+    // Must play if a valid play exists — pickups only when stuck
+    if (plays.isNotEmpty()) {
+      val bestScore = plays.maxOf { it.score }
+      // Difficulty controls the randomization band:
+      // MEDIUM: wider band (±1.0) → more variety
+      // HARD:   narrow band (±0.3) → mostly optimal, occasional surprise
+      val band = when (difficulty) {
+        Difficulty.MEDIUM -> 1.0
+        Difficulty.HARD -> 0.3
+        else -> 0.0
+      }
+      val close = plays.filter { it.score >= bestScore - band }
+      val pick = close.random(rng)
+      val cards = byRank[pick.rank]?.take(neededSize) ?: return null
+      val play = Hand().apply { cards.forEach { add(it) } }
+      return "putd:${play.toJson()}"
+    }
+
+    // No valid play — pick up (prefer deck over discard)
+    if (deck.packSize > 0) return "picu:1"
+    if (deck.discardSize > 0) return "picu:1"
+
+    return null
+  }
+
+  /**
+   * Score a play action using strategic heuristics + personality + Q-table weighting.
+   * Higher score = better action.
+   *
+   * Personality modulates the weights:
+   * - AGGRESSIVE/COMPETITIVE: value high cards, break groups sooner, urgent endgame
+   * - CAUTIOUS/QUIET: preserve groups, play low, save 2s longer
+   * - CHATTY/RELAXED: flatter scores → more random tiebreaks
+   */
+  private fun scorePlay(
+    rank: Int,
+    count: Int,
+    hand: Hand,
+    neededSize: Int,
+    stateKey: String,
+    ql: QLearner?,
+  ): Double {
+    var score = 0.0
+    val handSize = hand.size
+    val byRank = hand.toList().groupBy { rank32(it) }
+
+    // Personality-derived modifiers
+    val aggression = when (personality) {
+      Personality.AGGRESSIVE, Personality.COMPETITIVE -> 1.3
+      Personality.CAUTIOUS, Personality.QUIET -> 0.7
+      else -> 1.0
+    }
+    val groupLoyalty = when (personality) {
+      Personality.CAUTIOUS, Personality.QUIET -> 1.5
+      Personality.AGGRESSIVE, Personality.COMPETITIVE -> 0.6
+      else -> 1.0
+    }
+    val endgameThreshold = when (personality) {
+      Personality.COMPETITIVE -> 5
+      Personality.RELAXED -> 2
+      else -> 3
+    }
+
+    // 1. Isolation: prefer playing ranks with fewer neighbors in hand.
+    var neighbors = 0
+    if (rank > 0 && byRank.containsKey(rank - 1)) neighbors++
+    if (rank < 11 && byRank.containsKey(rank + 1)) neighbors++
+    score -= neighbors * 2.0 * aggression
+
+    // 2. Group preservation: don't break up pairs/triples.
+    if (count > neededSize) {
+      score -= (count - neededSize) * 3.0 * groupLoyalty
+    }
+
+    // 3. Card value: prefer playing high cards (Q/K/A are hard to play later).
+    score += (rank - 6) * 0.3 * aggression
+
+    // 4. 2s strategy: save for breaking runs, play in endgame.
+    if (rank == 12) {
+      if (handSize > 5) score -= 4.0 * groupLoyalty
+      else score += 3.0 * aggression
+    }
+
+    // 5. Endgame urgency: play aggressively when close to finishing.
+    if (handSize <= endgameThreshold) score += 2.0 * aggression
+
+    // 6. Cunning: adjust based on what opponents have played.
+    //    If opponents dumped low ranks, play slightly higher (stay ahead).
+    //    If opponents dumped high ranks, safe to play lower.
+    if (opponentRanksSeen.isNotEmpty()) {
+      val avgOppRank = opponentRanksSeen.average().toInt()
+      if (avgOppRank <= 3 && rank > 3) score += 0.5
+      if (avgOppRank >= 8 && rank < 8) score += 0.5
+    }
+
+    // 7. Q-table weighting (small factor for tiebreaking close calls).
+    if (ql != null) {
+      val action = QTable.rank32ToAction(rank)
+      if (action >= 0) {
+        val qValue = ql.table.get(stateKey, action)
+        score += qValue * 0.15
       }
     }
 
-    if (validActions.isEmpty()) return null
-
-    val action = ql.chooseAction(stateKey, validActions)
-    if (action == -1) return null
-
-    // Convert action to command
-    return when {
-      action == QTable.ACTION_PICKUP_DECK -> "picu:1"
-      action == QTable.ACTION_PICKUP_DISCARD -> "picu:1" // pickup handles discard
-      else -> {
-        val rank = QTable.actionToRank32(action)
-        if (rank < 0) return null
-        val cards = byRank[rank]?.take(neededSize) ?: return null
-        val play = Hand().apply { cards.forEach { add(it) } }
-        "putd:${play.toJson()}"
-      }
-    }
+    return score
   }
 
   private fun greedyPresidentMove(
@@ -257,15 +355,7 @@ class AiPlayer(
     return rank > lastRank
   }
 
-  private fun findClearPlay(hand: Hand): Hand? {
-    val byRank = hand.toList().groupBy { rank32(it) }
-    for ((rank, cards) in byRank) {
-      if (rank == rank32(Card.TWO_CLUBS) && cards.size >= 1) {
-        return Hand().apply { add(cards[0]) }
-      }
-    }
-    return null
-  }
+
 
   private fun freeMove(
     controller: Controller,

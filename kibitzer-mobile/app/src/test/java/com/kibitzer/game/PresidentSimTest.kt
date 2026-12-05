@@ -150,28 +150,6 @@ class PresidentSimTest {
   }
 
   @Test
-  fun `finalReward gives +10 to winner`() {
-    val sim = PresidentSim(Random(42))
-    sim.newGame()
-    var turns = 0
-    while (!sim.gameOver && turns < 5000) {
-      val actions = sim.validActions()
-      if (actions.isEmpty()) break
-      val twos = actions.filter { it == QTable.ACTION_PLAY_2 }
-      val plays = actions.filter { it >= QTable.ACTION_PLAY_3 && it != QTable.ACTION_PLAY_2 }
-      val action = when {
-        twos.isNotEmpty() -> twos[0]
-        plays.isNotEmpty() -> plays[turns % plays.size]
-        else -> actions[0]
-      }
-      sim.takeAction(action)
-      turns++
-    }
-    val result = sim.result()
-    assertEquals(10f, sim.finalReward(result.winnerId), 0.001f)
-  }
-
-  @Test
   fun `deterministic with same seed`() {
     val s1 = PresidentSim(Random(77))
     s1.newGame()

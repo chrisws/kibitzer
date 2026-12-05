@@ -63,74 +63,10 @@ data class QState(
     }
   }
 
-  /** Produce a compact string key for use in a hash map. */
-  fun key(): String {
-    val sb = StringBuilder(64)
-    for (c in myRankCounts) {
-      sb.append(c)
-    }
-    sb.append('|').append(lastRank)
-    sb.append('|').append(lastSize)
-    for (c in oppCounts) {
-      sb.append(c)
-    }
-    sb.append(if (twosPlayed) 'T' else 'F')
-    return sb.toString()
-  }
-
   /**
-   * Simplified key that omits opponent counts and twosPlayed.
-   * Reduces state space by ~2744x for a more compact Q-table.
-   */
-  fun simpleKey(): String {
-    val sb = StringBuilder(32)
-    for (c in myRankCounts) {
-      sb.append(c)
-    }
-    sb.append('|').append(lastRank)
-    sb.append('|').append(lastSize)
-    return sb.toString()
-  }
-
-  /**
-   * Bounded compact key for practical Q-table size.
+   * Lean key — compact features for Q-learning convergence.
    *
-   * Encodes only the decision-relevant features:
-   * - handSize (1-16)
-   * - twosCount (0-4)
-   * - acesCount (0-4)
-   * - lowestPlayableRank (0-12, -1 if only 2s)
-   * - lastRank (-1 to 12)
-   * - lastSize (1-4)
-   *
-   * Max state space: 16 x 5 x 5 x 14 x 14 x 4 = 313,600
-   * This ensures the Q-table stays bounded and converges with training.
-   */
-  fun compactKey(): String {
-    val handSize = myRankCounts.sum()
-    val twos = myRankCounts[12] // index 12 = 2s
-    val aces = myRankCounts[10] // index 10 = Aces
-    val lowest =
-      (0 until 12)
-        .firstOrNull { myRankCounts[it] > 0 }
-        ?: -1
-    val sb = StringBuilder(24)
-    sb.append(handSize)
-    sb.append('|').append(twos)
-    sb.append('|').append(aces)
-    sb.append('|').append(lowest)
-    sb.append('|').append(lastRank)
-    sb.append('|').append(lastSize)
-    return sb.toString()
-  }
-
-  /**
-   * Medium-granularity key for Q-learning.
-   *
-   * Adds highestRank to compactKey to break symmetry and increase
-   * state discrimination without exploding the state space.
-   *
-   * Features:
+   * Decision-relevant features:
    * - handSize (1-16)
    * - twosCount (0-4)
    * - highestRank (0-12, -1 if empty)
@@ -138,10 +74,10 @@ data class QState(
    * - lastRank (-1 to 12)
    * - lastSize (1-4)
    *
-   * Max state space: 16 x 5 x 14 x 14 x 14 x 4 = 4,390,400
-   * In practice: ~50K-200K reachable states.
+   * Max state space: 16 x 5 x 14 x 14 x 14 x 4 = 878,080
+   * With 300K episodes (~600M turns), each state gets ~700 visits.
    */
-  fun mediumKey(): String {
+  fun leanKey(): String {
     val handSize = myRankCounts.sum()
     val twos = myRankCounts[12] // index 12 = 2s
     val highest =
@@ -152,7 +88,7 @@ data class QState(
       (0 until 12)
         .firstOrNull { myRankCounts[it] > 0 }
         ?: -1
-    val sb = StringBuilder(24)
+    val sb = StringBuilder(28)
     sb.append(handSize)
     sb.append('|').append(twos)
     sb.append('|').append(highest)

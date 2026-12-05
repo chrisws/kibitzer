@@ -1,6 +1,6 @@
-# President Q-Learning AI — Full Documentation
+# President AI — Hybrid Scorer with Q-Table Tiebreaking
 
-## Status: ✅ Complete & Integrated
+## Status: ✅ Active — Strategic Heuristic + Q-Table + Personality + Opponent Tracking
 
 ---
 
@@ -13,11 +13,11 @@
 │  TrainMain.kt → QTrainer.train(100K)                           │
 │       │                                                         │
 │       ├── PresidentSim (headless 4-player game)                 │
-│       ├── QState.mediumKey() (state encoding)                   │
+│       ├── QState.leanKey() (state encoding)                     │
 │       ├── QTable (HashMap<String, FloatArray>)                  │
 │       └── TD(0) update with shaped rewards                     │
 │                                                                 │
-│  Output: app/src/main/assets/qtable_president.txt (2 MB)       │
+│  Output: app/src/main/assets/qtable_president.txt (~2 MB)      │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -28,28 +28,41 @@
 │       │                                                         │
 │       ├── QTableLoader.load(context) → QTable                   │
 │       ├── QLearner(table, epsilon)                              │
-│       └── presidentMove() → qLearnPresidentMove()               │
+│       └── presidentMove()                                       │
 │              │                                                   │
-│              ├── QState.fromHand(...) → mediumKey()             │
-│              ├── ql.chooseAction(stateKey, validActions)        │
-│              └── Returns "putd:..." or "picu:1" command         │
+│              ├── EASY → greedyPresidentMove()                    │
+│              │                                                   │
+│              ├── MEDIUM/HARD → hybridPresidentMove()            │
+│              │     ├── Score each valid play via scorePlay()     │
+│              │     │     ├── Strategic heuristics (primary)      │
+│              │     │     ├── Personality modulation              │
+│              │     │     ├── Opponent rank tracking              │
+│              │     │     └── Q-table weighting (tiebreaker)      │
+│              │     ├── Filter to close calls (difficulty band)   │
+│              │     └── Random pick from close set                │
+│              │                                                   │
+│              └── Fallback → greedyPresidentMove()                │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The AI is **not** a pure Q-learning agent. It uses a **hybrid approach**:
+- **Primary**: Hand-crafted strategic scoring (isolation, group preservation, card value, 2s strategy, endgame urgency)
+- **Secondary**: Q-table values as a small weighting factor (×0.15) to break close calls
+- **Personality**: Randomly assigned per-player personality modulates scoring weights
+- **Randomization**: Difficulty-controlled band around the best score introduces variety
+- **Opponent tracking**: Tracks ranks opponents have played to adjust strategy
 
 ---
 
 ## State Representation
 
-Four key methods exist in `QState.kt`, from finest to coarsest:
+`QState.kt` provides a single key method:
 
 | Method | Features | State Space | Use |
 |--------|----------|-------------|-----|
-| `key()` | 13 rank counts + lastRank + lastSize + 3 oppCounts + twosPlayed | ~10⁹ | Unused (too large) |
-| `simpleKey()` | 13 rank counts + lastRank + lastSize | ~19M | Unused (too fine) |
-| **`mediumKey()`** | **handSize + twos + highest + lowest + lastRank + lastSize** | **~24K actual** | **Training + Gameplay** |
-| `compactKey()` | handSize + twos + aces + lowest + lastRank + lastSize | ~94 actual | Unused (too coarse) |
+| **`leanKey()`** | **handSize + twos + highest + lowest + lastRank + lastSize** | **~878K max, ~23K actual** | **Training + Evaluation** |
 
-### `mediumKey()` Format
+### `leanKey()` Format
 
 ```
 {handSize}|{twosCount}|{highestRank}|{lowestRank}|{lastRank}|{lastSize}
@@ -64,12 +77,11 @@ Four key methods exist in `QState.kt`, from finest to coarsest:
 
 **Example:** `13|1|11|0|-1|1` = 13 cards, 1 two, highest=Aces, lowest=3s, no play yet, size 1
 
-### Why `mediumKey()` works
+### Why `leanKey()`
 
-- **Fine enough** to distinguish strategic situations (24K states)
-- **Coarse enough** that each state is visited ~8,300 times in 100K episodes
 - **Decision-relevant**: captures what you can play (highest/lowest), special cards (2s), urgency (handSize), and what to beat (lastRank/lastSize)
-- **Bounded**: max theoretical space = 16×5×14×14×14×4 = 4.4M, actual = 24K
+- **Bounded**: max theoretical space = 16×5×14×14×14×4 = 878,080, actual ≈ 23K
+- **No opponent info**: avoids 16× blowup from opponent hand sizes
 
 ---
 
@@ -85,26 +97,30 @@ Q(s,a) ← Q(s,a) + α × [r + γ × max_a' Q(s',a') − Q(s,a)]
 
 | Action | Reward | Rationale |
 |--------|--------|-----------|
-| Play 2s (action 14) | +0.20 | Strategic — clears discard |
-| Play any card (actions 2–13) | +0.10 | Reduces hand size |
-| Pickup from deck (action 0) | −0.05 | Grows hand |
-| Pickup discard (action 1) | −0.10 | Grows hand more |
-| Terminal: 1st place | +1.00 | Win bonus |
-| Terminal: 2nd place | +0.50 | Good finish |
-| Terminal: 3rd place | −0.50 | Bad finish |
-| Terminal: 4th place | −1.00 | Lose penalty |
+| Play 2s (action 14) | +0.05 | Strategic — clears discard |
+| Play any card (actions 2–13) | +0.02 | Reduces hand size |
+| Pickup from deck (action 0) | −0.10 | Grows hand |
+| Pickup discard (action 1) | −0.15 | Grows hand more |
+| Hand-size reduction bonus | +0.10 × Δcards | Directly rewards progress |
+| Terminal: 1st place | +5.0 | Win bonus |
+| Terminal: 2nd place | +2.0 | Good finish |
+| Terminal: 3rd place | −2.0 | Bad finish |
+| Terminal: 4th place | −5.0 | Lose penalty |
+| Cap-hit reward | ((13−hand)/13)×10 | Hand-size proxy when game doesn't finish |
 
 ### Hyperparameters
 
 | Parameter | Value | Notes |
 |-----------|-------|-------|
-| Episodes | 100,000 | ~230s training time |
-| Alpha (learning rate) | 0.1 | Conservative — stable convergence |
-| Gamma (discount) | 0.9 | 10-step lookahead horizon |
+| Episodes | 300,000–500,000 | ~150s training time |
+| Alpha (learning rate) | 0.3 | Fast convergence for sparse states |
+| Gamma (discount) | 0.99 | Long-horizon value propagation |
 | Epsilon (exploration) | 1.0 → 0.05 | Decays by 0.99995/episode |
 | Epsilon min | 0.05 | Always 5% random |
 | Seed | 42 | Deterministic training |
-| Max turns/game | 2000 | Safety cap (sim forceEnd) |
+| Max turns/game | 200 | Cap-hit gives hand-size reward |
+| Opponents (players 1–3) | Heuristic | Play lowest, 2s when hand>3 |
+| Q-table updates | Player 0 only | AI learns, opponents don't |
 
 ### Why TD + Shaped Rewards (not Monte Carlo)
 
@@ -126,35 +142,80 @@ Q(s,a) ← Q(s,a) + α × [r + γ × max_a' Q(s',a') − Q(s,a)]
 
 ---
 
-## In-Game Integration
+## In-Game Decision Making
 
 ### Difficulty Levels
 
-| Level | Q-Table | Epsilon | Behavior |
-|-------|---------|---------|----------|
-| **EASY** | Not used | — | Greedy heuristic: plays lowest valid card |
-| **MEDIUM** | Loaded | 0.3 | 70% Q-greedy, 30% random |
-| **HARD** | Loaded | 0.0 | Pure Q-greedy: always picks max-Q action |
+| Level | Strategy | Randomization Band | Behavior |
+|-------|----------|-------------------|----------|
+| **EASY** | Greedy heuristic only | — | Plays lowest valid card |
+| **MEDIUM** | Hybrid scorer + Q-table | ±1.0 (wide) | Strategic with variety — multiple close calls possible |
+| **HARD** | Hybrid scorer + Q-table | ±0.3 (narrow) | Mostly optimal, occasional surprise |
 
 ### Decision Flow (President)
 
 ```
 presidentMove()
   │
-  ├── Has 2s? → Play 2s immediately (trump clear)
+  ├── Track opponent ranks (opponentRanksSeen)
   │
   ├── EASY? → greedyPresidentMove() (lowest valid card)
   │
   ├── MEDIUM/HARD:
-  │     ├── Build QState from hand + game context
-  │     ├── stateKey = state.mediumKey()
-  │     ├── validActions = [pickup_deck, pickup_discard, play_rank_3...play_rank_2]
-  │     ├── action = ql.chooseAction(stateKey, validActions)
-  │     │     ├── ε-greedy: random with prob ε, else argmax Q
-  │     └── Return "putd:[cards]" or "picu:1"
-  │
-  └── Fallback (unseen state) → greedyPresidentMove()
+  │     ├── hybridPresidentMove()
+  │     │     ├── Build QState → leanKey()
+  │     │     ├── For each valid play rank:
+  │     │     │     └── scorePlay(rank, count, hand, neededSize, stateKey, ql)
+  │     │     │           ├── Isolation score (prefer isolated ranks)
+  │     │     │           ├── Group preservation (don't break pairs/triples)
+  │     │     │           ├── Card value (prefer high cards)
+  │     │     │           ├── 2s strategy (save for endgame)
+  │     │     │           ├── Endgame urgency
+  │     │     │           ├── Opponent rank adjustment
+  │     │     │           └── Q-table weighting (×0.15)
+  │     │     ├── Filter: score >= bestScore - band
+  │     │     └── Random pick from close set
+  │     │
+  │     └── Fallback: greedyPresidentMove()
 ```
+
+### Scoring Function (`scorePlay`)
+
+Each valid play is scored using 7 factors:
+
+| # | Factor | Formula | Effect |
+|---|--------|---------|--------|
+| 1 | Isolation | `−neighbors × 2.0 × aggression` | Prefer ranks with no adjacent ranks in hand |
+| 2 | Group preservation | `−(count−needed) × 3.0 × groupLoyalty` | Don't break pairs/triples |
+| 3 | Card value | `+(rank−6) × 0.3 × aggression` | Prefer playing high cards (Q/K/A) |
+| 4 | 2s strategy | `−4.0 × groupLoyalty` (hand>5) or `+3.0 × aggression` (hand≤5) | Save 2s for endgame |
+| 5 | Endgame urgency | `+2.0 × aggression` (hand ≤ threshold) | Play aggressively when close to finishing |
+| 6 | Opponent cunning | `+0.5` if opponents' avg rank suggests adjustment | Adapt to what opponents are dumping |
+| 7 | Q-table weighting | `+qValue × 0.15` | Small tiebreaker from learned values |
+
+### Personality System
+
+Each `AiPlayer` is assigned a random personality at construction. Personality modulates three scoring parameters:
+
+| Personality | Aggression | Group Loyalty | Endgame Threshold |
+|-------------|-----------|---------------|-------------------|
+| AGGRESSIVE | 1.3 | 0.6 | 3 |
+| COMPETITIVE | 1.3 | 0.6 | 5 |
+| CAUTIOUS | 0.7 | 1.5 | 3 |
+| QUIET | 0.7 | 1.5 | 3 |
+| CHATTY | 1.0 | 1.0 | 3 |
+| RELAXED | 1.0 | 1.0 | 2 |
+
+- **Aggression**: scales isolation penalty, card value bonus, endgame urgency, 2s endgame bonus
+- **Group Loyalty**: scales group preservation penalty, 2s save penalty
+- **Endgame Threshold**: hand size at which urgency kicks in
+
+### Opponent Rank Tracking
+
+- `opponentRanksSeen: MutableSet<Int>` tracks ranks opponents have played
+- Reset at game start (empty discard + 13-card hand)
+- Updated after each opponent play
+- Used in scoring: if opponents average low ranks, nudge toward higher plays; if high, nudge lower
 
 ### Q-Table Loading
 
@@ -166,7 +227,8 @@ val learner = QLearner(table, epsilon = epsilon)
 
 - `QTableLoader.load()` reads `qtable_president.txt` from assets
 - Format: one line per state: `{stateKey}:{q0},q1,q2,...,q14`
-- Falls back to empty `QTable()` if asset missing (AI uses heuristic)
+- Falls back to empty `QTable()` if asset missing (AI uses pure heuristic)
+- Q-table values are used as a **small weighting factor** (×0.15), not as the primary decision
 
 ---
 
@@ -174,13 +236,13 @@ val learner = QLearner(table, epsilon = epsilon)
 
 | File | Purpose |
 |------|---------|
-| `app/src/main/assets/qtable_president.txt` | Trained Q-table (2 MB, 24K states) |
-| `app/src/main/java/com/kibitzer/game/QState.kt` | State encoding (key, simpleKey, mediumKey, compactKey) |
+| `app/src/main/assets/qtable_president.txt` | Trained Q-table (~2 MB, ~24K states) |
+| `app/src/main/java/com/kibitzer/game/QState.kt` | State encoding (`leanKey()`) |
 | `app/src/main/java/com/kibitzer/game/QTable.kt` | Q-value storage (HashMap + JSON serialization) |
 | `app/src/main/java/com/kibitzer/game/QTrainer.kt` | Training loop (TD + shaped rewards) |
-| `app/src/main/java/com/kibitzer/game/QLearner.kt` | In-game action selection (ε-greedy) |
+| `app/src/main/java/com/kibitzer/game/QLearner.kt` | In-game Q-value access (ε-greedy) |
 | `app/src/main/java/com/kibitzer/game/QTableLoader.kt` | Asset file loading |
-| `app/src/main/java/com/kibitzer/game/AiPlayer.kt` | Game AI integration + difficulty levels |
+| `app/src/main/java/com/kibitzer/game/AiPlayer.kt` | Game AI: hybrid scorer, personality, opponent tracking |
 | `app/src/main/java/com/kibitzer/game/PresidentSim.kt` | Headless 4-player simulation |
 | `app/src/test/java/com/kibitzer/game/TrainMain.kt` | Offline training entry point |
 | `app/build.gradle.kts` | `train` Gradle task (JavaExec) |
@@ -190,7 +252,7 @@ val learner = QLearner(table, epsilon = epsilon)
 ## Q-Table File Format
 
 ```
-{mediumKey}:{q0},{q1},{q2},...,{q14}
+{leanKey}:{q0},{q1},{q2},...,{q14}
 ```
 
 - 15 Q-values per state (one per action: 0=pickup_deck, 1=pickup_discard, 2=play_3s, ..., 14=play_2s)
@@ -222,18 +284,18 @@ Training output:
 
 ## Known Limitations
 
-1. **Not optimal for winning**: Shaped rewards dominate terminal signal. AI learns to "play cards frequently" rather than "time your finish to win first." Win rate vs random ≈ 0% in full games, but plays reasonable moves.
-2. **No opponent modeling**: State doesn't include opponent hand sizes (only own hand + last play). Can't adapt to specific opponents.
-3. **Single table for all difficulties**: MEDIUM and HARD share the same Q-table; only epsilon differs.
-4. **2s always played first**: Hardcoded in `presidentMove()` before Q-table consultation. The Q-table also learned this (Q≈1.02), so it's redundant but harmless.
-
----
+1. **Q-table is a tiebreaker, not the brain**: The strategic heuristic does the heavy lifting. Q-table values (×0.15) only differentiate close calls. This is intentional — pure Q-learning on 4-player President converges poorly due to long horizons and sparse terminal rewards.
+2. **No opponent hand modeling**: State doesn't include opponent hand sizes. Opponent tracking is limited to ranks seen in play.
+3. **Personality is random, not learned**: Personalities are assigned randomly at construction. They add variety but aren't optimized.
+4. **Heuristic opponents in training**: Training uses simple heuristic opponents (play lowest, 2s when hand>3). AI may not generalize to random or stronger opponents.
+5. **Single Q-table for all difficulties**: MEDIUM and HARD share the same Q-table; only the randomization band differs.
 
 ## Test Coverage
 
-- 572/572 unit tests passing
+- 583/583 unit tests passing
 - QTable: get/set/update/toJson/fromJson
-- QState: key generation, equality
+- QState: leanKey encoding, equality
 - QLearner: chooseAction (greedy, random, unseen state)
-- AiPlayer: presidentMove, difficulty routing
-- PresidentSim: game flow, valid actions, forceEnd
+- AiPlayer: presidentMove, difficulty routing, personality scoring
+- AiPlayerPersonality: personality-specific scoring behavior
+- PresidentSim: game flow, valid actions, determinism

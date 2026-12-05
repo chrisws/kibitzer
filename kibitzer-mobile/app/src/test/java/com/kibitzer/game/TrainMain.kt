@@ -31,11 +31,11 @@ import kotlin.random.Random
  * the result to the assets directory.
  */
 fun main(args: Array<String>) {
-  val episodes = args.firstOrNull()?.toIntOrNull() ?: 100_000
+  val episodes = args.firstOrNull()?.toIntOrNull() ?: 300_000
   val seed = args.getOrNull(1)?.toLongOrNull() ?: 42L
   val outputPath =
     args.getOrNull(2)
-      ?: "app/src/main/assets/qtable_president.txt"
+      ?: "src/main/assets/qtable_president.txt"
 
   println("=== President Q-Learning Trainer ===")
   println("Episodes: $episodes")
@@ -47,8 +47,8 @@ fun main(args: Array<String>) {
   val trainer =
     QTrainer(
       rng = rng,
-      alpha = 0.1f,
-      gamma = 0.9f,
+      alpha = 0.3f,
+      gamma = 0.99f,
       epsilon = 1.0f,
       epsilonDecay = 0.99995f,
       epsilonMin = 0.05f,
@@ -86,7 +86,7 @@ fun main(args: Array<String>) {
     while (!debugSim.gameOver && turns < 200) {
       val pid = debugSim.currentPlayer
       val state = debugSim.currentState()
-      val key = state.mediumKey()
+      val key = state.leanKey()
       val valid = debugSim.validActions()
       if (valid.isEmpty()) break
 
@@ -116,11 +116,14 @@ fun main(args: Array<String>) {
   println()
 
   // Save Q-table
-  val outFile = File(outputPath)
+  val outFile = File(outputPath).absoluteFile
+  println("Working dir: ${System.getProperty("user.dir")}")
+  println("Absolute output: ${outFile.path}")
   outFile.parentFile?.mkdirs()
   val json = trainer.table.toJson()
   outFile.writeText(json)
-  println("Saved Q-table to: $outputPath")
+  println("Saved Q-table to: ${outFile.path}")
+  println("File exists: ${outFile.exists()}")
   println("File size: ${"%.1f".format(outFile.length() / 1024.0)} KB")
   println("States: ${trainer.table.size}")
 }

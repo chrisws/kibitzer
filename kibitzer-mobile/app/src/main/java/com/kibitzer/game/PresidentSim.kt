@@ -192,7 +192,7 @@ class PresidentSim(
           if (finishOrder.size == 4) {
             gameOver = true
           } else {
-            advanceTurnSkippingFinished()
+            advanceTurn()
             return reward
           }
         } else {
@@ -203,17 +203,6 @@ class PresidentSim(
     return reward
   }
 
-  fun finalReward(playerId: Int): Float {
-    val placement = finishOrder.indexOf(playerId)
-    return when (placement) {
-      0 -> 10f
-      1 -> 3f
-      2 -> -3f
-      3 -> -10f
-      else -> 0f
-    }
-  }
-
   fun result(): SimResult {
     val placements = IntArray(4) { 3 }
     finishOrder.forEachIndexed { idx, pid -> placements[pid] = idx }
@@ -221,16 +210,6 @@ class PresidentSim(
   }
 
   private fun advanceTurn() {
-    var next = (currentPlayer + 1) % 4
-    var count = 0
-    while (players[next].hand.size == 0 && count < 4) {
-      next = (next + 1) % 4
-      count++
-    }
-    currentPlayer = next
-  }
-
-  private fun advanceTurnSkippingFinished() {
     var next = (currentPlayer + 1) % 4
     var count = 0
     while (players[next].hand.size == 0 && count < 4) {

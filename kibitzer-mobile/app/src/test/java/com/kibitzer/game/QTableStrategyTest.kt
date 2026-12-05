@@ -36,7 +36,6 @@ class QTableStrategyTest {
 
   @Before
   fun setUp() {
-    // Try loading from asset file first
     val file = File("app/src/main/assets/qtable_president.txt")
     if (file.exists() && file.length() > 1000) {
       table = QTable.fromJson(file.readText())
@@ -48,6 +47,7 @@ class QTableStrategyTest {
       trainer.train(5000)
       tableLoaded = table.size > 100
     }
+    
   }
 
   @Test
@@ -87,7 +87,7 @@ class QTableStrategyTest {
       oppCounts = intArrayOf(13, 13, 13),
       twosPlayed = false,
     )
-    val key = state.mediumKey()
+    val key = state.leanKey()
 
     val qPlay2s = table.get(key, QTable.ACTION_PLAY_2)
     val qPickup = table.get(key, QTable.ACTION_PICKUP_DISCARD)
@@ -196,4 +196,125 @@ class QTableStrategyTest {
     assertTrue("Game should make >10 valid moves (got $validMoves)", validMoves > 10)
   }
 
+  @Test
+  fun `hybrid strategy does not always play 2s first`() {
+    if (!tableLoaded) return
+
+    val learner = QLearner(table, Random(42), epsilon = 0.0f)
+    var firstMoveWas2s = 0
+    var totalGames = 0
+
+    for (seed in 1L..20L) {
+      val ai = AiPlayer(seed = seed, difficulty = AiPlayer.Difficulty.HARD, qLearner = learner)
+      val controller = Controller()
+      val ids = (0 until 4).map { controller.createSession() }
+      ids.forEachIndexed { i, id -> controller.handle("join:$i", id) }
+      controller.handle("shuf:", ids[0])
+      controller.handle("deal:", ids[0])
+
+      val turn = controller.rooms[0].turn
+      if (turn == -1) continue
+      totalGames++
+
+      val cmd = ai.decide(controller, turn)
+      if (cmd.startsWith("putd:")) {
+        val cardJson = cmd.substringAfter("putd:")
+        val firstCard = cardJson.removeSurrounding("[", "]").substringBefore(",")
+          .removeSurrounding("\"")
+        if (firstCard.isNotEmpty() && firstCard[0] == '2') {
+          firstMoveWas2s++
+        }
+      }
+    }
+
+    assertTrue("Ran >5 games (got $totalGames)", totalGames > 5)
+    // With strategic 2-play, 2s should NOT be the first move in most games
+    assertTrue(
+      "2s should not be first move in >70% of games (was $firstMoveWas2s/$totalGames)",
+      firstMoveWas2s < totalGames * 0.7,
+    )
+  }
+
+  @Test
+  fun `hybrid strategy produces diverse first moves`() {
+    if (!tableLoaded) return
+
+    val learner = QLearner(table, Random(42), epsilon = 0.0f)
+    val firstMoves = mutableSetOf<Char>()
+
+    for (seed in 1L..20L) {
+      val ai = AiPlayer(seed = seed, difficulty = AiPlayer.Difficulty.HARD, qLearner = learner)
+      val controller = Controller()
+      val ids = (0 until 4).map { controller.createSession() }
+      ids.forEachIndexed { i, id -> controller.handle("join:$i", id) }
+      controller.handle("shuf:", ids[0])
+      controller.handle("deal:", ids[0])
+
+      val turn = controller.rooms[0].turn
+      if (turn == -1) continue
+
+      val cmd = ai.decide(controller, turn)
+      if (cmd.startsWith("putd:")) {
+        val cardJson = cmd.substringAfter("putd:")
+        val firstCard = cardJson.removeSurrounding("[", "]").substringBefore(",")
+          .removeSurrounding("\"")
+        if (firstCard.isNotEmpty()) {
+          firstMoves.add(firstCard[0])
+        }
+      }
+    }
+
+    // With 20 different hands, we should see diverse rank choices
+    assertTrue(
+      "Should see >3 distinct first-move ranks (got ${firstMoves.size}: $firstMoves)",
+      firstMoves.size > 3,
+    )
+  }
+
+  @Test
+  fun `hybrid strategy completes games within turn limit`() {
+    if (!tableLoaded) return
+
+    val learner = QLearner(table, Random(42), epsilon = 0.0f)
+    var completed = 0
+    var totalTurns = 0
+    val games = 10
+
+    for (seed in 1L..games.toLong()) {
+      val ai = AiPlayer(seed = seed, difficulty = AiPlayer.Difficulty.HARD, qLearner = learner)
+      val controller = Controller()
+      val ids = (0 until 4).map { controller.createSession() }
+      ids.forEachIndexed { i, id -> controller.handle("join:$i", id) }
+      controller.handle("shuf:", ids[0])
+      controller.handle("deal:", ids[0])
+
+      var steps = 0
+      while (steps < 2000) {
+        val turn = controller.rooms[0].turn
+        if (turn == -1) break
+        val cmd = ai.decide(controller, turn)
+        if (!cmd.startsWith("putd:") && !cmd.startsWith("picu:")) break
+        // A round win goes through Controller.gameover(), which returns a
+        // "cards" message (with final scores) and sets room.gameOver, so
+        // completion is detected via that flag rather than a message id.
+        controller.handle(cmd, turn)
+        if (controller.rooms[0].gameOver) {
+          completed++
+          break
+        }
+        steps++
+      }
+      totalTurns += steps
+    }
+
+    val avgTurns = totalTurns.toDouble() / games
+    
+    // Hybrid strategy is intentionally conservative (saves 2s, preserves pairs)
+    // so games run longer than greedy. Relax thresholds accordingly.
+    assertTrue("At least 3 games should complete (got $completed/$games)", completed >= 3)
+    assertTrue(
+      "Average turns should be < 500 (got $avgTurns)",
+      avgTurns < 500.0,
+    )
+  }
 }

@@ -151,19 +151,6 @@ class QTable {
     return if (max == Float.NEGATIVE_INFINITY) 0f else max
   }
 
-  fun bestAction(stateKey: String): Int {
-    val arr = values[stateKey] ?: return -1
-    var bestIdx = 0
-    var bestVal = Float.NEGATIVE_INFINITY
-    for (i in arr.indices) {
-      if (arr[i] > bestVal) {
-        bestVal = arr[i]
-        bestIdx = i
-      }
-    }
-    return bestIdx
-  }
-
   fun contains(stateKey: String): Boolean = values.containsKey(stateKey)
 
   fun toJson(): String {

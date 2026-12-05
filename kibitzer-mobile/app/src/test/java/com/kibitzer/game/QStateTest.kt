@@ -68,27 +68,6 @@ class QStateTest {
   }
 
   @Test
-  fun `key is deterministic`() {
-    val s1 = QState(intArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), false)
-    val s2 = QState(intArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), false)
-    assertEquals(s1.key(), s2.key())
-  }
-
-  @Test
-  fun `key differs for different states`() {
-    val s1 = QState(intArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), false)
-    val s2 = QState(intArrayOf(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), false)
-    assertNotEquals(s1.key(), s2.key())
-  }
-
-  @Test
-  fun `key includes twosPlayed flag`() {
-    val s1 = QState(intArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), false)
-    val s2 = QState(intArrayOf(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 1, intArrayOf(13, 13, 13), true)
-    assertNotEquals(s1.key(), s2.key())
-  }
-
-  @Test
   fun `equality works with contentEquals`() {
     val s1 = QState(intArrayOf(1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 3, 2, intArrayOf(10, 11, 12), false)
     val s2 = QState(intArrayOf(1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 3, 2, intArrayOf(10, 11, 12), false)
@@ -97,8 +76,40 @@ class QStateTest {
   }
 
   @Test
-  fun `key is non-empty`() {
-    val s = QState(intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), -1, 1, intArrayOf(0, 0, 0), false)
-    assertTrue(s.key().isNotEmpty())
+  fun `leanKey encodes handSize twos highest lowest lastRank lastSize`() {
+    val counts = IntArray(13)
+    counts[0] = 2  // two 3s
+    counts[1] = 1  // one 4
+    counts[11] = 1 // one Ace
+    counts[12] = 1 // one 2
+    val state = QState(counts, 5, 2, intArrayOf(10, 11, 12), false)
+    // handSize=5, twos=1, highest=11(A), lowest=0(3), lastRank=5, lastSize=2
+    assertEquals("5|1|11|0|5|2", state.leanKey())
+  }
+
+  @Test
+  fun `leanKey handles no non-2 cards`() {
+    val counts = IntArray(13)
+    counts[12] = 3 // three 2s only
+    val state = QState(counts, -1, 1, intArrayOf(13, 13, 13), false)
+    // handSize=3, twos=3, highest=-1, lowest=-1, lastRank=-1, lastSize=1
+    assertEquals("3|3|-1|-1|-1|1", state.leanKey())
+  }
+
+  @Test
+  fun `leanKey differs for different hand sizes`() {
+    val c1 = IntArray(13); c1[0] = 1
+    val c2 = IntArray(13); c2[0] = 2
+    val s1 = QState(c1, -1, 1, intArrayOf(13, 13, 13), false)
+    val s2 = QState(c2, -1, 1, intArrayOf(13, 13, 13), false)
+    assertNotEquals(s1.leanKey(), s2.leanKey())
+  }
+
+  @Test
+  fun `leanKey ignores opponent counts`() {
+    val counts = IntArray(13); counts[3] = 1
+    val s1 = QState(counts, 0, 1, intArrayOf(13, 13, 13), false)
+    val s2 = QState(counts, 0, 1, intArrayOf(5, 8, 11), false)
+    assertEquals(s1.leanKey(), s2.leanKey())
   }
 }

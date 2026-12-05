@@ -32,8 +32,8 @@ import kotlin.random.Random
 class QTrainer(
   val table: QTable = QTable(),
   private val rng: Random = Random.Default,
-  var alpha: Float = 0.5f,
-  var gamma: Float = 0.999f,
+  var alpha: Float = 0.3f,
+  var gamma: Float = 0.99f,
   var epsilon: Float = 1.0f,
   var epsilonDecay: Float = 0.9999f,
   var epsilonMin: Float = 0.05f,
@@ -61,64 +61,88 @@ class QTrainer(
     for (ep in 0 until episodes) {
       sim.newGame()
       var gameTurns = 0
+      var lastP0Key = ""
+      var lastP0Action = -1
 
-      while (!sim.gameOver && gameTurns < 2000) {
+      while (!sim.gameOver && gameTurns < 200) {
         val playerId = sim.currentPlayer
         val state = sim.currentState()
-        val stateKey = state.mediumKey()
+        val stateKey = state.leanKey()
         val valid = sim.validActions()
 
         if (valid.isEmpty()) break
 
-        // Epsilon-greedy action selection
+        // Player 0: epsilon-greedy Q-table; Players 1-3: heuristic
         val action =
-          if (rng.nextFloat() < epsilon) {
-            valid[rng.nextInt(valid.size)]
-          } else {
-            var bestA = valid[0]
-            var bestQ = table.get(stateKey, bestA)
-            for (a in valid) {
-              val q = table.get(stateKey, a)
-              if (q > bestQ) {
-                bestQ = q
-                bestA = a
+          if (playerId == 0) {
+            if (rng.nextFloat() < epsilon) {
+              valid[rng.nextInt(valid.size)]
+            } else {
+              var bestA = valid[0]
+              var bestQ = table.get(stateKey, bestA)
+              for (a in valid) {
+                val q = table.get(stateKey, a)
+                if (q > bestQ) {
+                  bestQ = q
+                  bestA = a
+                }
               }
+              bestA
             }
-            bestA
+          } else {
+            heuristicAction(sim, playerId)
           }
 
-        // Shaped reward for dense learning signal
-        val shapedReward = when (action) {
-          QTable.ACTION_PICKUP_DECK -> -0.05f
-          QTable.ACTION_PICKUP_DISCARD -> -0.1f
-          QTable.ACTION_PLAY_2 -> 0.2f
-          else -> 0.1f
+        // Capture hand size before action for reduction bonus
+        val handBefore = sim.players[playerId].hand.size
+
+        // Shaped reward — pickup penalties dominate so AI prefers playing cards
+        val baseReward = when (action) {
+          QTable.ACTION_PICKUP_DECK -> -0.10f
+          QTable.ACTION_PICKUP_DISCARD -> -0.15f
+          QTable.ACTION_PLAY_2 -> 0.05f
+          else -> 0.02f
         }
 
         // Take action
         sim.takeAction(action)
         gameTurns++
 
-        // TD update
-        if (!sim.gameOver) {
-          val nextState = sim.currentState()
-          val nextStateKey = nextState.mediumKey()
-          val nextMaxQ = table.maxQ(nextStateKey)
-          table.update(stateKey, action, shapedReward, nextMaxQ, alpha, gamma)
-        } else {
-          // Terminal: add placement reward, no bootstrap
-          val result = sim.result()
-          val placement = result.placements[playerId]
-          val terminalReward =
-            when (placement) {
-              0 -> 1.0f
-              1 -> 0.5f
-              2 -> -0.5f
-              else -> -1.0f
-            }
-          table.update(stateKey, action, shapedReward + terminalReward, 0f, alpha, gamma)
-          if (placement == 0) wins++
+        // Bonus for reducing hand size — directly rewards progress toward finishing
+        val handAfter = sim.players[playerId].hand.size
+        val reductionBonus = 0.10f * (handBefore - handAfter).toFloat()
+        val shapedReward = baseReward + reductionBonus
+
+        // TD update — only for player 0 (the AI)
+        if (playerId == 0) {
+          lastP0Key = stateKey
+          lastP0Action = action
+          if (!sim.gameOver) {
+            val nextState = sim.currentState()
+            val nextStateKey = nextState.leanKey()
+            val nextMaxQ = table.maxQ(nextStateKey)
+            table.update(stateKey, action, shapedReward, nextMaxQ, alpha, gamma)
+          } else {
+            val result = sim.result()
+            val placement = result.placements[playerId]
+            val terminalReward =
+              when (placement) {
+                0 -> 5.0f
+                1 -> 2.0f
+                2 -> -2.0f
+                else -> -5.0f
+              }
+            table.update(stateKey, action, shapedReward + terminalReward, 0f, alpha, gamma)
+            if (placement == 0) wins++
+          }
         }
+      }
+
+      // Cap hit — give hand-size-based terminal reward to player 0
+      if (!sim.gameOver && lastP0Key.isNotEmpty() && lastP0Action >= 0) {
+        val p0HandSize = sim.players[0].hand.size
+        val capReward = ((13 - p0HandSize).toFloat() / 13.0f) * 10.0f
+        table.update(lastP0Key, lastP0Action, capReward, 0f, alpha, gamma)
       }
 
       totalTurns += gameTurns
@@ -147,8 +171,31 @@ class QTrainer(
   }
 
   /**
+   * Simple heuristic for non-AI opponents during training.
+   * Plays lowest valid card, uses 2s when hand > 3, picks up otherwise.
+   */
+  private fun heuristicAction(sim: PresidentSim, playerId: Int): Int {
+    val hand = sim.players[playerId].hand
+    val valid = sim.validActions()
+    if (valid.isEmpty()) return QTable.ACTION_PICKUP_DISCARD
+
+    // Play 2s when hand is large enough
+    if (hand.size > 3 && QTable.ACTION_PLAY_2 in valid) {
+      return QTable.ACTION_PLAY_2
+    }
+
+    // Play lowest valid rank
+    val playActions = valid.filter { it in QTable.ACTION_PLAY_3..QTable.ACTION_PLAY_A }
+    if (playActions.isNotEmpty()) {
+      return playActions.min()
+    }
+
+    return QTable.ACTION_PICKUP_DISCARD
+  }
+
+  /**
    * Evaluate the trained Q-table by running [episodes] games.
-   * Player 0 uses the greedy Q-table; players 1-3 play randomly.
+   * Player 0 uses the greedy Q-table; players 1-3 use heuristic.
    * Returns win rate for player 0.
    */
   fun evaluate(episodes: Int): Float {
@@ -157,16 +204,15 @@ class QTrainer(
     for (ep in 0 until episodes) {
       sim.newGame()
       var gameTurns = 0
-      while (!sim.gameOver && gameTurns < 2000) {
+      while (!sim.gameOver && gameTurns < 200) {
         val playerId = sim.currentPlayer
         val state = sim.currentState()
-        val stateKey = state.mediumKey()
+        val stateKey = state.leanKey()
         val valid = sim.validActions()
         if (valid.isEmpty()) break
 
         val action =
           if (playerId == 0) {
-            // Greedy: pick best Q among valid actions
             var bestA = valid[0]
             var bestQ = table.get(stateKey, bestA)
             for (a in valid) {
@@ -178,8 +224,7 @@ class QTrainer(
             }
             bestA
           } else {
-            // Random for opponents
-            valid[rng.nextInt(valid.size)]
+            heuristicAction(sim, playerId)
           }
 
         sim.takeAction(action)
