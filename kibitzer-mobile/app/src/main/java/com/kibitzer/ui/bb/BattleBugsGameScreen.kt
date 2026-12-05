@@ -20,7 +20,6 @@
 package com.kibitzer.ui.bb
 
 import android.graphics.BitmapFactory
-import com.kibitzer.KibitzerApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,12 +52,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import com.kibitzer.KibitzerApp
 import com.kibitzer.R
 import com.kibitzer.game.bb.StateGrid
 import com.kibitzer.model.GameState
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.theme.ChatBg
+import kotlinx.coroutines.delay
 
 @Composable
 fun BattleBugsGameScreen(
@@ -120,26 +119,28 @@ fun BattleBugsGameScreen(
   val score2 = remember(gridVersion) { bbCtrl.score2 }
 
   // Pre-compute bug cell images for defense view
-  val cellImages = remember {
-    val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
-    for (ship in bbCtrl.player1.localFleet.ships) {
-      val full = BitmapFactory.decodeResource(
-        context.resources,
-        shipSpriteRes(context, ship.index, ship.setup / 4),
-      ) ?: continue
-      val cw = full.width / ship.width
-      val ch = full.height / ship.height
-      for (x in ship.left until ship.left + ship.width) {
-        for (y in ship.top until ship.top + ship.height) {
-          val cx = (x - ship.left) * cw
-          val cy = (y - ship.top) * ch
-          map[Triple(ship.sector, x, y)] =
-            android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+  val cellImages =
+    remember {
+      val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
+      for (ship in bbCtrl.player1.localFleet.ships) {
+        val full =
+          BitmapFactory.decodeResource(
+            context.resources,
+            shipSpriteRes(context, ship.index, ship.setup / 4),
+          ) ?: continue
+        val cw = full.width / ship.width
+        val ch = full.height / ship.height
+        for (x in ship.left until ship.left + ship.width) {
+          for (y in ship.top until ship.top + ship.height) {
+            val cx = (x - ship.left) * cw
+            val cy = (y - ship.top) * ch
+            map[Triple(ship.sector, x, y)] =
+              android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+          }
         }
       }
+      map
     }
-    map
-  }
 
   Column(
     modifier =
@@ -214,15 +215,25 @@ fun BattleBugsGameScreen(
           } else {
             val oppState = bbCtrl.player2.remoteGrid.getState(selectedSector, x, y)
             when (oppState) {
-              StateGrid.State.HIT -> CellHit
-              StateGrid.State.DESTROYED -> CellDestroyed
-              StateGrid.State.MISS -> CellMiss
+              StateGrid.State.HIT -> {
+                CellHit
+              }
+
+              StateGrid.State.DESTROYED -> {
+                CellDestroyed
+              }
+
+              StateGrid.State.MISS -> {
+                CellMiss
+              }
+
               else -> {
-                val hasBug = bbCtrl.player1.localFleet.ships.any {
-                  it.sector == selectedSector &&
-                    x in it.left until it.left + it.width &&
-                    y in it.top until it.top + it.height
-                }
+                val hasBug =
+                  bbCtrl.player1.localFleet.ships.any {
+                    it.sector == selectedSector &&
+                      x in it.left until it.left + it.width &&
+                      y in it.top until it.top + it.height
+                  }
                 if (hasBug) CellBug else CellEmpty
               }
             }

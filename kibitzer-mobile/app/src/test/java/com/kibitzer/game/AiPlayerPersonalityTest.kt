@@ -19,10 +19,10 @@
 
 package com.kibitzer.game
 
-import kotlin.random.Random
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class AiPlayerPersonalityTest {
   private fun makeController(): Pair<Controller, Int> {
@@ -47,10 +47,12 @@ class AiPlayerPersonalityTest {
       val ai = AiPlayer(seed = seed, difficulty = AiPlayer.Difficulty.MEDIUM)
       val cmd = ai.decide(controller, id)
       if (cmd.startsWith("putd:")) {
-        val card = cmd.substringAfter("putd:")
-          .removeSurrounding("[", "]")
-          .substringBefore(",")
-          .removeSurrounding("\"")
+        val card =
+          cmd
+            .substringAfter("putd:")
+            .removeSurrounding("[", "]")
+            .substringBefore(",")
+            .removeSurrounding("\"")
         if (card.isNotEmpty()) firstMoves.add(card[0])
       }
     }
@@ -69,10 +71,12 @@ class AiPlayerPersonalityTest {
         val ai = AiPlayer(seed = seed, difficulty = diff)
         val cmd = ai.decide(controller, id)
         if (cmd.startsWith("putd:")) {
-          val card = cmd.substringAfter("putd:")
-            .removeSurrounding("[", "]")
-            .substringBefore(",")
-            .removeSurrounding("\"")
+          val card =
+            cmd
+              .substringAfter("putd:")
+              .removeSurrounding("[", "]")
+              .substringBefore(",")
+              .removeSurrounding("\"")
           if (card.isNotEmpty()) moves.add(card[0])
         }
       }

@@ -88,8 +88,11 @@ class AiPlayer(
       val table = QTableLoader.load(context) ?: QTable()
       val epsilon =
         when (difficulty) {
-          Difficulty.EASY -> 1.0f // pure random (Q-table unused)
+          Difficulty.EASY -> 1.0f
+
+          // pure random (Q-table unused)
           Difficulty.MEDIUM -> 0.3f
+
           Difficulty.HARD -> 0.0f // pure greedy
         }
       val learner = QLearner(table, epsilon = epsilon)
@@ -191,17 +194,26 @@ class AiPlayer(
     val state = QState.fromHand(hand, lastRank, lastSize, oppCounts, false)
     val stateKey = state.leanKey()
 
-    data class ScoredAction(val action: Int, val score: Double, val rank: Int)
+    data class ScoredAction(
+      val action: Int,
+      val score: Double,
+      val rank: Int,
+    )
     val plays = mutableListOf<ScoredAction>()
 
     // Score each valid play
     for ((rank, cards) in byRank) {
       if (cards.size < neededSize) continue
       val valid =
-        if (rank == 12) true
-        else if (lastRank == -1) true
-        else if (lastRank == 12) true
-        else rank > lastRank
+        if (rank == 12) {
+          true
+        } else if (lastRank == -1) {
+          true
+        } else if (lastRank == 12) {
+          true
+        } else {
+          rank > lastRank
+        }
       if (!valid) continue
 
       val action = QTable.rank32ToAction(rank)
@@ -217,11 +229,12 @@ class AiPlayer(
       // Difficulty controls the randomization band:
       // MEDIUM: wider band (±1.0) → more variety
       // HARD:   narrow band (±0.3) → mostly optimal, occasional surprise
-      val band = when (difficulty) {
-        Difficulty.MEDIUM -> 1.0
-        Difficulty.HARD -> 0.3
-        else -> 0.0
-      }
+      val band =
+        when (difficulty) {
+          Difficulty.MEDIUM -> 1.0
+          Difficulty.HARD -> 0.3
+          else -> 0.0
+        }
       val close = plays.filter { it.score >= bestScore - band }
       val pick = close.random(rng)
       val cards = byRank[pick.rank]?.take(neededSize) ?: return null
@@ -258,21 +271,24 @@ class AiPlayer(
     val byRank = hand.toList().groupBy { rank32(it) }
 
     // Personality-derived modifiers
-    val aggression = when (personality) {
-      Personality.AGGRESSIVE, Personality.COMPETITIVE -> 1.3
-      Personality.CAUTIOUS, Personality.QUIET -> 0.7
-      else -> 1.0
-    }
-    val groupLoyalty = when (personality) {
-      Personality.CAUTIOUS, Personality.QUIET -> 1.5
-      Personality.AGGRESSIVE, Personality.COMPETITIVE -> 0.6
-      else -> 1.0
-    }
-    val endgameThreshold = when (personality) {
-      Personality.COMPETITIVE -> 5
-      Personality.RELAXED -> 2
-      else -> 3
-    }
+    val aggression =
+      when (personality) {
+        Personality.AGGRESSIVE, Personality.COMPETITIVE -> 1.3
+        Personality.CAUTIOUS, Personality.QUIET -> 0.7
+        else -> 1.0
+      }
+    val groupLoyalty =
+      when (personality) {
+        Personality.CAUTIOUS, Personality.QUIET -> 1.5
+        Personality.AGGRESSIVE, Personality.COMPETITIVE -> 0.6
+        else -> 1.0
+      }
+    val endgameThreshold =
+      when (personality) {
+        Personality.COMPETITIVE -> 5
+        Personality.RELAXED -> 2
+        else -> 3
+      }
 
     // 1. Isolation: prefer playing ranks with fewer neighbors in hand.
     var neighbors = 0
@@ -290,8 +306,11 @@ class AiPlayer(
 
     // 4. 2s strategy: save for breaking runs, play in endgame.
     if (rank == 12) {
-      if (handSize > 5) score -= 4.0 * groupLoyalty
-      else score += 3.0 * aggression
+      if (handSize > 5) {
+        score -= 4.0 * groupLoyalty
+      } else {
+        score += 3.0 * aggression
+      }
     }
 
     // 5. Endgame urgency: play aggressively when close to finishing.
@@ -354,8 +373,6 @@ class AiPlayer(
     if (lastRank == rank32(Card.TWO_CLUBS)) return true
     return rank > lastRank
   }
-
-
 
   private fun freeMove(
     controller: Controller,

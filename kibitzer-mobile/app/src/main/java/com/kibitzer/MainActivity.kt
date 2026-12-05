@@ -20,17 +20,14 @@
 package com.kibitzer
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import com.kibitzer.model.BleConnection
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.navigation.NavGraph
@@ -52,19 +49,7 @@ class MainActivity : ComponentActivity() {
           modifier =
             Modifier
               .fillMaxSize()
-              .systemBarsPadding()
-              .pointerInput(Unit) {
-                detectTapGestures(onLongPress = {
-                  Log.d("MainActivity", "Long press - testing sounds")
-                  val sp = KibitzerApp.sounds
-                  sp.playHit()
-                  sp.playLaser()
-                  sp.playRadarPing()
-                  sp.playExplosionSmall()
-                  sp.playExplosionLarge()
-                  sp.playRadarAlert()
-                })
-              },
+              .systemBarsPadding(),
           color = MaterialTheme.colorScheme.background,
         ) {
           NavGraph(viewModel)

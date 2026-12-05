@@ -78,8 +78,8 @@ class QStateTest {
   @Test
   fun `leanKey encodes handSize twos highest lowest lastRank lastSize`() {
     val counts = IntArray(13)
-    counts[0] = 2  // two 3s
-    counts[1] = 1  // one 4
+    counts[0] = 2 // two 3s
+    counts[1] = 1 // one 4
     counts[11] = 1 // one Ace
     counts[12] = 1 // one 2
     val state = QState(counts, 5, 2, intArrayOf(10, 11, 12), false)
@@ -98,8 +98,10 @@ class QStateTest {
 
   @Test
   fun `leanKey differs for different hand sizes`() {
-    val c1 = IntArray(13); c1[0] = 1
-    val c2 = IntArray(13); c2[0] = 2
+    val c1 = IntArray(13)
+    c1[0] = 1
+    val c2 = IntArray(13)
+    c2[0] = 2
     val s1 = QState(c1, -1, 1, intArrayOf(13, 13, 13), false)
     val s2 = QState(c2, -1, 1, intArrayOf(13, 13, 13), false)
     assertNotEquals(s1.leanKey(), s2.leanKey())
@@ -107,7 +109,8 @@ class QStateTest {
 
   @Test
   fun `leanKey ignores opponent counts`() {
-    val counts = IntArray(13); counts[3] = 1
+    val counts = IntArray(13)
+    counts[3] = 1
     val s1 = QState(counts, 0, 1, intArrayOf(13, 13, 13), false)
     val s2 = QState(counts, 0, 1, intArrayOf(5, 8, 11), false)
     assertEquals(s1.leanKey(), s2.leanKey())

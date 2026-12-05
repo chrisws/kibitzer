@@ -452,8 +452,14 @@ class StateGrid {
 
     // PROBE-adjacent cells are interesting
     for ((dx, dy) in listOf(
-      0 to 1, 0 to -1, 1 to 0, -1 to 0,
-      1 to 1, 1 to -1, -1 to 1, -1 to -1,
+      0 to 1,
+      0 to -1,
+      1 to 0,
+      -1 to 0,
+      1 to 1,
+      1 to -1,
+      -1 to 1,
+      -1 to -1,
     )) {
       val nx = x + dx
       val ny = y + dy
@@ -535,5 +541,18 @@ class StateGrid {
     }
     sb.append("}")
     return sb.toString()
+  }
+
+  /**
+   * Reset all cells to EMPTY.
+   */
+  fun reset() {
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          grid[s][x][y] = State.EMPTY
+        }
+      }
+    }
   }
 }

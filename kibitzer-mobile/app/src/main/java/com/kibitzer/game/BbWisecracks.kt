@@ -26,7 +26,6 @@ import kotlin.random.Random
  * Standalone module — no dependency on [ChatBot].
  */
 object BbWisecracks {
-
   private val rng = Random.Default
 
   private val WISE_CRACKS =

@@ -100,10 +100,10 @@ class FleetTest {
   fun `manual placement allows all 4 ships in one sector`() {
     val fleet = Fleet()
     // S1 (3×3) at A1, S2 (2×3) at D1, S3 (1×3) at G1, S4 (2×2) at J1
-    assertTrue(fleet.placeBug(0, 0, 0, 0, 0))  // 3×3 at (0,0)
-    assertTrue(fleet.placeBug(1, 0, 3, 0, 1))  // 2×3 at (3,0)
-    assertTrue(fleet.placeBug(2, 0, 6, 0, 2))  // 1×3 at (6,0)
-    assertTrue(fleet.placeBug(3, 0, 7, 0, 3))  // 2×2 at (7,0)
+    assertTrue(fleet.placeBug(0, 0, 0, 0, 0)) // 3×3 at (0,0)
+    assertTrue(fleet.placeBug(1, 0, 3, 0, 1)) // 2×3 at (3,0)
+    assertTrue(fleet.placeBug(2, 0, 6, 0, 2)) // 1×3 at (6,0)
+    assertTrue(fleet.placeBug(3, 0, 7, 0, 3)) // 2×2 at (7,0)
     assertEquals(4, fleet.ships.count { it.sector == 0 })
     assertTrue(fleet.isComplete)
   }

@@ -25,7 +25,6 @@ import com.kibitzer.model.HighScoreManager
 import com.kibitzer.model.SettingsManager
 
 class KibitzerApp : Application() {
-
   lateinit var soundPlayer: GameSoundPlayer
     private set
 

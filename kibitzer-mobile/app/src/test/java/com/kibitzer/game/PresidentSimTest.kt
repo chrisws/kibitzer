@@ -19,10 +19,10 @@
 
 package com.kibitzer.game
 
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class PresidentSimTest {
   @Test
@@ -91,11 +91,12 @@ class PresidentSimTest {
       // Prefer 2s to clear discard, then plays, then pickups
       val twos = actions.filter { it == QTable.ACTION_PLAY_2 }
       val plays = actions.filter { it >= QTable.ACTION_PLAY_3 && it != QTable.ACTION_PLAY_2 }
-      val action = when {
-        twos.isNotEmpty() -> twos[0]
-        plays.isNotEmpty() -> plays[turns % plays.size]
-        else -> actions[0]
-      }
+      val action =
+        when {
+          twos.isNotEmpty() -> twos[0]
+          plays.isNotEmpty() -> plays[turns % plays.size]
+          else -> actions[0]
+        }
       sim.takeAction(action)
       turns++
     }
@@ -113,11 +114,12 @@ class PresidentSimTest {
       if (actions.isEmpty()) break
       val twos = actions.filter { it == QTable.ACTION_PLAY_2 }
       val plays = actions.filter { it >= QTable.ACTION_PLAY_3 && it != QTable.ACTION_PLAY_2 }
-      val action = when {
-        twos.isNotEmpty() -> twos[0]
-        plays.isNotEmpty() -> plays[turns % plays.size]
-        else -> actions[0]
-      }
+      val action =
+        when {
+          twos.isNotEmpty() -> twos[0]
+          plays.isNotEmpty() -> plays[turns % plays.size]
+          else -> actions[0]
+        }
       sim.takeAction(action)
       turns++
     }
@@ -137,11 +139,12 @@ class PresidentSimTest {
         if (actions.isEmpty()) break
         val twos = actions.filter { it == QTable.ACTION_PLAY_2 }
         val plays = actions.filter { it >= QTable.ACTION_PLAY_3 && it != QTable.ACTION_PLAY_2 }
-        val action = when {
-          twos.isNotEmpty() -> twos[0]
-          plays.isNotEmpty() -> plays[turns % plays.size]
-          else -> actions[0]
-        }
+        val action =
+          when {
+            twos.isNotEmpty() -> twos[0]
+            plays.isNotEmpty() -> plays[turns % plays.size]
+            else -> actions[0]
+          }
         sim.takeAction(action)
         turns++
       }

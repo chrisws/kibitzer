@@ -23,14 +23,16 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import com.kibitzer.R
+import com.kibitzer.model.SettingsManager
 
 /**
  * Manages game sound effects using [SoundPool] for low-latency playback.
  *
  * Sounds are loaded from `assets/sounds/` and can be played concurrently.
  */
-class GameSoundPlayer(context: Context) {
-
+class GameSoundPlayer(
+  context: Context,
+) {
   companion object {
     private const val MAX_SOUNDS = 10
 
@@ -47,28 +49,33 @@ class GameSoundPlayer(context: Context) {
   private var loaded = false
 
   init {
-    val attributes = AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_GAME)
-      .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-      .build()
+    val attributes =
+      AudioAttributes
+        .Builder()
+        .setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
 
-    soundPool = SoundPool.Builder()
-      .setMaxStreams(MAX_SOUNDS)
-      .setAudioAttributes(attributes)
-      .build()
+    soundPool =
+      SoundPool
+        .Builder()
+        .setMaxStreams(MAX_SOUNDS)
+        .setAudioAttributes(attributes)
+        .build()
 
     loadSounds(context)
   }
 
   private fun loadSounds(context: Context) {
-    val resources = mapOf(
-      EXPLOSION_SMALL to R.raw.explosion_small,
-      EXPLOSION_LARGE to R.raw.explosion_large,
-      RADAR_ALERT to R.raw.radar_alert,
-      RADAR_PING to R.raw.radar_ping,
-      LASER to R.raw.laser,
-      HIT to R.raw.hit
-    )
+    val resources =
+      mapOf(
+        EXPLOSION_SMALL to R.raw.explosion_small,
+        EXPLOSION_LARGE to R.raw.explosion_large,
+        RADAR_ALERT to R.raw.radar_alert,
+        RADAR_PING to R.raw.radar_ping,
+        LASER to R.raw.laser,
+        HIT to R.raw.hit,
+      )
 
     for ((name, resId) in resources) {
       val id = soundPool.load(context, resId, 1)
@@ -78,15 +85,24 @@ class GameSoundPlayer(context: Context) {
   }
 
   fun playExplosionSmall(volume: Float = 0.7f) = play(EXPLOSION_SMALL, volume)
+
   fun playExplosionLarge(volume: Float = 0.7f) = play(EXPLOSION_LARGE, volume)
+
   fun playRadarAlert(volume: Float = 0.7f) = play(RADAR_ALERT, volume)
+
   fun playRadarPing(volume: Float = 0.7f) = play(RADAR_PING, volume)
+
   fun playLaser(volume: Float = 0.7f) = play(LASER, volume)
+
   fun playHit(volume: Float = 0.7f) = play(HIT, volume)
 
   fun isReady(): Boolean = loaded
 
-  private fun play(fileName: String, volume: Float) {
+  private fun play(
+    fileName: String,
+    volume: Float,
+  ) {
+    if (!SettingsManager.soundEffects) return
     val id = soundIds[fileName] ?: return
     soundPool.play(id, volume, volume, 1, 0, 1.0f)
   }

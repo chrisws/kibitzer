@@ -193,6 +193,26 @@ class BattleBugsState(
   }
 
   /**
+   * Reset tracking state for a new game (fleet is preserved).
+   */
+  fun reset() {
+    remoteGrid.reset()
+    probeCache.reset()
+    mission = Cell.EMPTY
+    lastActionWasProbe = false
+    active = true
+    mode = Mode.REMOTE
+  }
+
+  /**
+   * Reset all state including fleet (for a completely new setup).
+   */
+  fun resetAll() {
+    reset()
+    localFleet.reset()
+  }
+
+  /**
    * Generate the next attack command (called in ATTACK mode).
    * Returns "P{sector}{x}{y}" or "F{sector}{x}{y}".
    */

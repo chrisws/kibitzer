@@ -40,8 +40,8 @@ class BattleBugsController(
     private set
 
   fun startGame() {
-    player1.active = true
-    player2.active = true
+    player1.reset()
+    player2.reset()
     currentPlayer = 1
     gameOver = false
     winner = 0

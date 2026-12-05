@@ -97,12 +97,13 @@ class QTrainer(
         val handBefore = sim.players[playerId].hand.size
 
         // Shaped reward — pickup penalties dominate so AI prefers playing cards
-        val baseReward = when (action) {
-          QTable.ACTION_PICKUP_DECK -> -0.10f
-          QTable.ACTION_PICKUP_DISCARD -> -0.15f
-          QTable.ACTION_PLAY_2 -> 0.05f
-          else -> 0.02f
-        }
+        val baseReward =
+          when (action) {
+            QTable.ACTION_PICKUP_DECK -> -0.10f
+            QTable.ACTION_PICKUP_DISCARD -> -0.15f
+            QTable.ACTION_PLAY_2 -> 0.05f
+            else -> 0.02f
+          }
 
         // Take action
         sim.takeAction(action)
@@ -174,7 +175,10 @@ class QTrainer(
    * Simple heuristic for non-AI opponents during training.
    * Plays lowest valid card, uses 2s when hand > 3, picks up otherwise.
    */
-  private fun heuristicAction(sim: PresidentSim, playerId: Int): Int {
+  private fun heuristicAction(
+    sim: PresidentSim,
+    playerId: Int,
+  ): Int {
     val hand = sim.players[playerId].hand
     val valid = sim.validActions()
     if (valid.isEmpty()) return QTable.ACTION_PICKUP_DISCARD

@@ -31,6 +31,7 @@ class PresidentSim(
   companion object {
     const val MAX_TURNS = 2000
   }
+
   data class SimPlayer(
     val id: Int,
     val hand: Hand = Hand(),
@@ -116,11 +117,17 @@ class PresidentSim(
     for ((rank, cards) in byRank) {
       if (cards.size < neededSize) continue
       val valid =
-        if (rank == 12) true
-        else if (lastRank == null) true
-        else if (lastRank == 12) true
-        else if (forcedPlay) true
-        else rank > lastRank
+        if (rank == 12) {
+          true
+        } else if (lastRank == null) {
+          true
+        } else if (lastRank == 12) {
+          true
+        } else if (forcedPlay) {
+          true
+        } else {
+          rank > lastRank
+        }
       if (valid) {
         val action = QTable.rank32ToAction(rank)
         if (action >= 0) {
@@ -170,7 +177,11 @@ class PresidentSim(
         val neededSize = if (deck.discardSize == 0) 1 else deck.lastSize
         val rankCount = p.hand.toList().count { rank32(it) == rank }
         val playCount = if (rankCount == 4) 4 else neededSize
-        val toPlay = p.hand.toList().filter { rank32(it) == rank }.take(playCount)
+        val toPlay =
+          p.hand
+            .toList()
+            .filter { rank32(it) == rank }
+            .take(playCount)
         val playHand = Hand()
         toPlay.forEach {
           playHand.add(it)
@@ -220,8 +231,10 @@ class PresidentSim(
   }
 
   private fun forceEnd() {
-    val remaining = players.filter { it.hand.size > 0 }
-      .sortedBy { it.hand.size }
+    val remaining =
+      players
+        .filter { it.hand.size > 0 }
+        .sortedBy { it.hand.size }
     remaining.forEach { p ->
       if (p.id !in finishOrder) {
         finishOrder.add(p.id)

@@ -286,6 +286,129 @@ class BattleBugsTest {
     // No incr() method anymore — can't refill
   }
 
+  @Test
+  fun `startGame resets tracking state`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    val p2 = BattleBugsState(Fleet.random(Random(43)))
+    val controller = BattleBugsController(p1, p2)
+    controller.startGame()
+
+    // Play a few turns to dirty the state
+    val r1 = controller.handleFire("000")
+    controller.handleResult(r1)
+    val r2 = controller.handleFire("111")
+    controller.handleResult(r2)
+
+    // Verify state is dirty
+    assertTrue(p1.remoteGrid.getState(0, 0, 0) != StateGrid.State.EMPTY)
+
+    // Reset
+    controller.startGame()
+
+    // Verify all tracking state is clean
+    assertEquals(1, controller.currentPlayer)
+    assertFalse(controller.gameOver)
+    assertEquals(0, controller.winner)
+    assertEquals(0, controller.score1)
+    assertEquals(0, controller.score2)
+
+    // Player 1 state
+    assertTrue(p1.active)
+    assertEquals(BattleBugsState.Mode.ATTACK, p1.mode)
+    assertEquals(Cell.EMPTY, p1.mission)
+    assertFalse(p1.lastActionWasProbe)
+    assertEquals(3, p1.probeCache.count)
+    // Fleet is preserved (ships still placed)
+    assertEquals(4, p1.localFleet.ships.size)
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          assertEquals(StateGrid.State.EMPTY, p1.remoteGrid.getState(s, x, y))
+        }
+      }
+    }
+
+    // Player 2 state
+    assertTrue(p2.active)
+    assertEquals(BattleBugsState.Mode.REMOTE, p2.mode)
+    assertEquals(Cell.EMPTY, p2.mission)
+    assertFalse(p2.lastActionWasProbe)
+    assertEquals(3, p2.probeCache.count)
+    assertEquals(4, p2.localFleet.ships.size)
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          assertEquals(StateGrid.State.EMPTY, p2.remoteGrid.getState(s, x, y))
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `resetAll clears fleet and tracking state`() {
+    val p1 = BattleBugsState(Fleet.random(Random(42)))
+    p1.remoteGrid.setState(0, 3, 3, StateGrid.State.HIT)
+    p1.probeCache.loadProbe()
+    p1.mission = Cell(0, 3, 3)
+    p1.lastActionWasProbe = true
+
+    p1.resetAll()
+
+    assertEquals(0, p1.localFleet.ships.size)
+    assertEquals(Cell.EMPTY, p1.mission)
+    assertFalse(p1.lastActionWasProbe)
+    assertEquals(3, p1.probeCache.count)
+    assertTrue(p1.active)
+    assertEquals(BattleBugsState.Mode.REMOTE, p1.mode)
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          assertEquals(StateGrid.State.EMPTY, p1.remoteGrid.getState(s, x, y))
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `stateGrid reset clears all cells`() {
+    val grid = StateGrid()
+    grid.setState(0, 0, 0, StateGrid.State.HIT)
+    grid.setState(1, 5, 5, StateGrid.State.MISS)
+    grid.setState(2, 3, 7, StateGrid.State.DESTROYED)
+    grid.setState(0, 8, 2, StateGrid.State.PROBE)
+
+    grid.reset()
+
+    for (s in 0..2) {
+      for (x in 0..9) {
+        for (y in 0..9) {
+          assertEquals(StateGrid.State.EMPTY, grid.getState(s, x, y))
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `probeCache reset restores count`() {
+    val cache = ProbeCache()
+    cache.loadProbe()
+    cache.loadProbe()
+    assertEquals(1, cache.count)
+
+    cache.reset()
+    assertEquals(3, cache.count)
+  }
+
+  @Test
+  fun `fleet reset clears ships`() {
+    val fleet = Fleet.random(Random(42))
+    assertEquals(4, fleet.ships.size)
+
+    fleet.reset()
+    assertEquals(0, fleet.ships.size)
+    assertFalse(fleet.isComplete)
+  }
+
   // Helper: find an empty cell in the fleet
   private fun findEmptyCell(fleet: Fleet): Cell {
     for (s in 0..2) {

@@ -96,7 +96,10 @@ fun main(args: Array<String>) {
           var bestQ = trainer.table.get(key, bestA)
           for (a in valid) {
             val q = trainer.table.get(key, a)
-            if (q > bestQ) { bestQ = q; bestA = a }
+            if (q > bestQ) {
+              bestQ = q
+              bestA = a
+            }
           }
           bestA
         } else {
@@ -104,13 +107,13 @@ fun main(args: Array<String>) {
         }
 
       if (pid == 0 && p0Actions.size < 8) {
-        p0Actions.add("t${turns}:a${action}(Q=${"%.2f".format(trainer.table.get(key, action))})")
+        p0Actions.add("t$turns:a$action(Q=${"%.2f".format(trainer.table.get(key, action))})")
       }
       debugSim.takeAction(action)
       turns++
     }
     val result = debugSim.result()
-    println("Game $g: ${turns} turns, placements=${result.placements.contentToString()}")
+    println("Game $g: $turns turns, placements=${result.placements.contentToString()}")
     println("  P0 actions: ${p0Actions.joinToString(" ")}")
   }
   println()

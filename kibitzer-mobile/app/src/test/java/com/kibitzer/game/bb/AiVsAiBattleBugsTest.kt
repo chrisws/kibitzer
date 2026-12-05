@@ -232,4 +232,5 @@ class AiVsAiBattleBugsTest {
     val cmd = ai1.decide(controller, 1)
     assertTrue("Expected fire command, got $cmd", cmd.startsWith("F"))
     assertEquals("Command should be 4 chars", 4, cmd.length)
-  }}
+  }
+}

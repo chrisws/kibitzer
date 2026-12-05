@@ -24,17 +24,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameSoundPlayerTest {
-
   @Test
   fun `all sound constants are mp3 files`() {
-    val sounds = listOf(
-      GameSoundPlayer.EXPLOSION_SMALL,
-      GameSoundPlayer.EXPLOSION_LARGE,
-      GameSoundPlayer.RADAR_ALERT,
-      GameSoundPlayer.RADAR_PING,
-      GameSoundPlayer.LASER,
-      GameSoundPlayer.HIT
-    )
+    val sounds =
+      listOf(
+        GameSoundPlayer.EXPLOSION_SMALL,
+        GameSoundPlayer.EXPLOSION_LARGE,
+        GameSoundPlayer.RADAR_ALERT,
+        GameSoundPlayer.RADAR_PING,
+        GameSoundPlayer.LASER,
+        GameSoundPlayer.HIT,
+      )
     for (sound in sounds) {
       assertTrue("Expected .mp3 but got: $sound", sound.endsWith(".mp3"))
     }
@@ -42,14 +42,15 @@ class GameSoundPlayerTest {
 
   @Test
   fun `sound constants are non-empty`() {
-    val sounds = listOf(
-      GameSoundPlayer.EXPLOSION_SMALL,
-      GameSoundPlayer.EXPLOSION_LARGE,
-      GameSoundPlayer.RADAR_ALERT,
-      GameSoundPlayer.RADAR_PING,
-      GameSoundPlayer.LASER,
-      GameSoundPlayer.HIT
-    )
+    val sounds =
+      listOf(
+        GameSoundPlayer.EXPLOSION_SMALL,
+        GameSoundPlayer.EXPLOSION_LARGE,
+        GameSoundPlayer.RADAR_ALERT,
+        GameSoundPlayer.RADAR_PING,
+        GameSoundPlayer.LASER,
+        GameSoundPlayer.HIT,
+      )
     for (sound in sounds) {
       assertTrue("Sound name should not be empty", sound.isNotEmpty())
     }
@@ -57,14 +58,15 @@ class GameSoundPlayerTest {
 
   @Test
   fun `sound constants are unique`() {
-    val sounds = listOf(
-      GameSoundPlayer.EXPLOSION_SMALL,
-      GameSoundPlayer.EXPLOSION_LARGE,
-      GameSoundPlayer.RADAR_ALERT,
-      GameSoundPlayer.RADAR_PING,
-      GameSoundPlayer.LASER,
-      GameSoundPlayer.HIT
-    )
+    val sounds =
+      listOf(
+        GameSoundPlayer.EXPLOSION_SMALL,
+        GameSoundPlayer.EXPLOSION_LARGE,
+        GameSoundPlayer.RADAR_ALERT,
+        GameSoundPlayer.RADAR_PING,
+        GameSoundPlayer.LASER,
+        GameSoundPlayer.HIT,
+      )
     assertEquals(sounds.size, sounds.toSet().size)
   }
 

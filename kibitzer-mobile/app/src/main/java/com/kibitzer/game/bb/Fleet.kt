@@ -147,6 +147,13 @@ class Fleet {
   }
 
   /**
+   * Clear all ships (for game reset).
+   */
+  fun reset() {
+    ships.clear()
+  }
+
+  /**
    * Serialize the fleet to a compact JSON string.
    */
   fun toJson(): String {

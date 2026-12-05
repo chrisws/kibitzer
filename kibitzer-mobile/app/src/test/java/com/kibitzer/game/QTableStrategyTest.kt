@@ -19,12 +19,12 @@
 
 package com.kibitzer.game
 
-import java.io.File
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import kotlin.random.Random
 
 /**
  * Tests that the trained Q-table encodes correct strategic preferences.
@@ -47,7 +47,6 @@ class QTableStrategyTest {
       trainer.train(5000)
       tableLoaded = table.size > 100
     }
-    
   }
 
   @Test
@@ -80,13 +79,14 @@ class QTableStrategyTest {
     if (!tableLoaded) return
 
     // State: 13 cards, 1 two, highest=A(11), lowest=3(0), no play yet, size 1
-    val state = QState(
-      myRankCounts = intArrayOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1),
-      lastRank = -1,
-      lastSize = 1,
-      oppCounts = intArrayOf(13, 13, 13),
-      twosPlayed = false,
-    )
+    val state =
+      QState(
+        myRankCounts = intArrayOf(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1),
+        lastRank = -1,
+        lastSize = 1,
+        oppCounts = intArrayOf(13, 13, 13),
+        twosPlayed = false,
+      )
     val key = state.leanKey()
 
     val qPlay2s = table.get(key, QTable.ACTION_PLAY_2)
@@ -219,8 +219,11 @@ class QTableStrategyTest {
       val cmd = ai.decide(controller, turn)
       if (cmd.startsWith("putd:")) {
         val cardJson = cmd.substringAfter("putd:")
-        val firstCard = cardJson.removeSurrounding("[", "]").substringBefore(",")
-          .removeSurrounding("\"")
+        val firstCard =
+          cardJson
+            .removeSurrounding("[", "]")
+            .substringBefore(",")
+            .removeSurrounding("\"")
         if (firstCard.isNotEmpty() && firstCard[0] == '2') {
           firstMoveWas2s++
         }
@@ -256,8 +259,11 @@ class QTableStrategyTest {
       val cmd = ai.decide(controller, turn)
       if (cmd.startsWith("putd:")) {
         val cardJson = cmd.substringAfter("putd:")
-        val firstCard = cardJson.removeSurrounding("[", "]").substringBefore(",")
-          .removeSurrounding("\"")
+        val firstCard =
+          cardJson
+            .removeSurrounding("[", "]")
+            .substringBefore(",")
+            .removeSurrounding("\"")
         if (firstCard.isNotEmpty()) {
           firstMoves.add(firstCard[0])
         }
@@ -308,7 +314,7 @@ class QTableStrategyTest {
     }
 
     val avgTurns = totalTurns.toDouble() / games
-    
+
     // Hybrid strategy is intentionally conservative (saves 2s, preserves pairs)
     // so games run longer than greedy. Relax thresholds accordingly.
     assertTrue("At least 3 games should complete (got $completed/$games)", completed >= 3)

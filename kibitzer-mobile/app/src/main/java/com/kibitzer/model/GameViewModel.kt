@@ -178,6 +178,9 @@ class GameViewModel(
         screen = Screen.GAME,
         players = playerList,
         chatLog = listOf("${aiPlayers[0].name}: $greeting"),
+        isGameOver = false,
+        winner = "",
+        message = "",
       )
 
     // Sync state from controller

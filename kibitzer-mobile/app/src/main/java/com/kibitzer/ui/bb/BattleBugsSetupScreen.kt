@@ -19,6 +19,7 @@
 
 package com.kibitzer.ui.bb
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kibitzer.R
-import android.graphics.BitmapFactory
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.components.BackButton
 
@@ -65,26 +65,28 @@ fun BattleBugsSetupScreen(
   val allPlaced = ships.size == 4
 
   // Pre-compute all cell images so composition is just a map lookup
-  val cellImages = remember(fleetVersion) {
-    val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
-    for (ship in ships) {
-      val full = BitmapFactory.decodeResource(
-        context.resources,
-        shipSpriteRes(context, ship.index, ship.setup / 4),
-      ) ?: continue
-      val cw = full.width / ship.width
-      val ch = full.height / ship.height
-      for (x in ship.left until ship.left + ship.width) {
-        for (y in ship.top until ship.top + ship.height) {
-          val cx = (x - ship.left) * cw
-          val cy = (y - ship.top) * ch
-          map[Triple(ship.sector, x, y)] =
-            android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+  val cellImages =
+    remember(fleetVersion) {
+      val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
+      for (ship in ships) {
+        val full =
+          BitmapFactory.decodeResource(
+            context.resources,
+            shipSpriteRes(context, ship.index, ship.setup / 4),
+          ) ?: continue
+        val cw = full.width / ship.width
+        val ch = full.height / ship.height
+        for (x in ship.left until ship.left + ship.width) {
+          for (y in ship.top until ship.top + ship.height) {
+            val cx = (x - ship.left) * cw
+            val cy = (y - ship.top) * ch
+            map[Triple(ship.sector, x, y)] =
+              android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
+          }
         }
       }
+      map
     }
-    map
-  }
 
   Column(
     modifier =

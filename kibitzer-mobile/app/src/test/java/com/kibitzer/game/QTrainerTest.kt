@@ -19,10 +19,10 @@
 
 package com.kibitzer.game
 
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class QTrainerTest {
   @Test
@@ -43,12 +43,13 @@ class QTrainerTest {
 
   @Test
   fun `epsilon decays during training`() {
-    val trainer = QTrainer(
-      rng = Random(42),
-      epsilon = 1.0f,
-      epsilonDecay = 0.95f,
-      epsilonMin = 0.05f,
-    )
+    val trainer =
+      QTrainer(
+        rng = Random(42),
+        epsilon = 1.0f,
+        epsilonDecay = 0.95f,
+        epsilonMin = 0.05f,
+      )
     trainer.train(100)
     assertTrue("Epsilon should have decayed", trainer.epsilon < 1.0f)
     assertTrue("Epsilon should be above minimum", trainer.epsilon >= 0.05f)

@@ -64,9 +64,11 @@ fun GameScreen(
 ) {
   val state by viewModel.state.collectAsState()
   var selectedCards by remember { mutableStateOf(setOf<Card>()) }
+  var hasNavigatedGameOver by remember { mutableStateOf(false) }
 
   LaunchedEffect(state.isGameOver) {
-    if (state.isGameOver) {
+    if (state.isGameOver && !hasNavigatedGameOver) {
+      hasNavigatedGameOver = true
       onGameOver()
     }
   }

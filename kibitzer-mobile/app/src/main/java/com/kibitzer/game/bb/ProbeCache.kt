@@ -38,4 +38,12 @@ class ProbeCache(
     nextSector = if (nextSector == 3) 0 else nextSector + 1
     return nextSector
   }
+
+  /**
+   * Reset probe count and sector rotation.
+   */
+  fun reset() {
+    count = maxProbes
+    nextSector = 3
+  }
 }

@@ -44,16 +44,22 @@ class BattleBugsAi(
     val state = if (playerNum == 1) controller.player1 else controller.player2
 
     return when (state.mode) {
-      BattleBugsState.Mode.REVIEW -> "S000"
-
-      // done reviewing
-      BattleBugsState.Mode.ATTACK -> when (difficulty) {
-        Difficulty.EASY -> state.easyAttack()
-        Difficulty.MEDIUM -> state.nextAttack()
-        Difficulty.HARD -> state.hardAttack()
+      BattleBugsState.Mode.REVIEW -> {
+        "S000"
       }
 
-      else -> "skip:" // waiting for opponent
+      // done reviewing
+      BattleBugsState.Mode.ATTACK -> {
+        when (difficulty) {
+          Difficulty.EASY -> state.easyAttack()
+          Difficulty.MEDIUM -> state.nextAttack()
+          Difficulty.HARD -> state.hardAttack()
+        }
+      }
+
+      else -> {
+        "skip:"
+      } // waiting for opponent
     }
   }
 }

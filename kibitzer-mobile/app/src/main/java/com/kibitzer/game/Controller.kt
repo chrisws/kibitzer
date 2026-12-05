@@ -25,6 +25,7 @@ class Controller(
   companion object {
     const val MAX_TURNS = 2000
   }
+
   private val players = mutableListOf<Player>()
   val rooms: List<Room> = List(numRooms) { Room() }
   private var nextId = 1
@@ -618,9 +619,10 @@ class Controller(
     val room = rooms[player.room]
     room.gameOver = true
     room.turn = -1
-    val remaining = players
-      .filter { it.room == player.room && it.state == PlayerState.DEALT && it.hand.size > 0 }
-      .sortedBy { it.hand.size }
+    val remaining =
+      players
+        .filter { it.room == player.room && it.state == PlayerState.DEALT && it.hand.size > 0 }
+        .sortedBy { it.hand.size }
     remaining.firstOrNull()?.points++
     return Message("gameover", "Game ended after ${room.turnCount} turns")
   }
