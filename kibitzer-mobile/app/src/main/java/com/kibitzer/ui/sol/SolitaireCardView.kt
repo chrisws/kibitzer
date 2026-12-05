@@ -73,7 +73,7 @@ fun SolitaireCardView(
       Text(
         text = "▦",
         color = Color.White,
-        fontSize = 16.sp,
+        fontSize = 20.sp,
       )
     } else {
       val color = if (card.suit == 'H' || card.suit == 'D') CardRed else CardBlack
@@ -94,7 +94,7 @@ fun SolitaireCardView(
       Text(
         text = "$rankStr$suitStr",
         color = color,
-        fontSize = 11.sp,
+        fontSize = 14.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(2.dp),
       )

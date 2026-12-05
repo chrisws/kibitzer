@@ -19,14 +19,12 @@
 
 package com.kibitzer.ui.sol
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.kibitzer.game.sol.Pile
 import com.kibitzer.game.sol.PileType
 import com.kibitzer.game.sol.SolitaireController
+import com.kibitzer.game.sol.SolitaireRules
 import com.kibitzer.ui.components.BackButton
 import kotlinx.coroutines.delay
 
@@ -56,7 +55,7 @@ fun SolitaireScreen(
   val controller = remember { SolitaireController(drawCount = 1).also { it.newGame() } }
   var tickCount by remember { mutableIntStateOf(0) }
   var selectedPile by remember { mutableStateOf<Pile?>(null) }
-  var selectedIndex by remember { mutableIntStateOf(0) }
+  var selectedIndex by remember { mutableIntStateOf(-1) }
 
   // Timer
   LaunchedEffect(Unit) {
@@ -76,7 +75,7 @@ fun SolitaireScreen(
           "Time: ${controller.state.elapsedSeconds}s  Score: ${controller.score.score}",
           style = MaterialTheme.typography.bodyLarge,
         )
-        Button(onClick = { controller.newGame(); tickCount = 0 }) {
+        Button(onClick = { controller.newGame(); tickCount = 0; selectedPile = null; selectedIndex = -1 }) {
           Text("Play Again")
         }
       }
@@ -95,7 +94,11 @@ fun SolitaireScreen(
       elapsedSeconds = controller.state.elapsedSeconds,
       score = controller.score.score,
       moves = controller.state.moves,
-      onUndo = { controller.undo() },
+      onUndo = {
+        controller.undo()
+        selectedPile = null
+        selectedIndex = -1
+      },
       canUndo = controller.state.moves > 0,
     )
 
@@ -104,6 +107,7 @@ fun SolitaireScreen(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+      // Stock
       SolitairePileView(
         pile = controller.state.stock,
         faceDownSet = controller.state.faceDownSet,
@@ -111,17 +115,29 @@ fun SolitaireScreen(
         onClick = {
           controller.draw()
           selectedPile = null
+          selectedIndex = -1
         },
       )
+      // Waste
       SolitairePileView(
         pile = controller.state.waste,
         faceDownSet = controller.state.faceDownSet,
         modifier = Modifier.weight(1f),
+        selected = selectedPile === controller.state.waste,
+        selectedIndex = if (selectedPile === controller.state.waste) selectedIndex else -1,
         onClick = {
-          controller.moveToFoundation(controller.state.waste, controller.state.waste.cards.size - 1)
-          selectedPile = null
+          if (selectedPile === controller.state.waste) {
+            // Deselect
+            selectedPile = null
+            selectedIndex = -1
+          } else if (controller.state.waste.isNotEmpty) {
+            // Select top waste card
+            selectedPile = controller.state.waste
+            selectedIndex = controller.state.waste.cards.size - 1
+          }
         },
       )
+      // Foundations
       controller.state.foundations.forEach { f ->
         SolitairePileView(
           pile = f,
@@ -129,9 +145,19 @@ fun SolitaireScreen(
           modifier = Modifier.weight(1f),
           hint = selectedPile?.let { sp ->
             sp.cards.getOrNull(selectedIndex)?.let { card ->
-              com.kibitzer.game.sol.SolitaireRules.canPlaceOn(card, f)
+              SolitaireRules.canPlaceOn(card, f)
             } ?: false
           } ?: false,
+          onClick = {
+            if (selectedPile != null && selectedPile !== f) {
+              val sp = selectedPile!!
+              if (selectedIndex == sp.cards.size - 1) {
+                controller.moveToFoundation(sp, selectedIndex)
+              }
+              selectedPile = null
+              selectedIndex = -1
+            }
+          },
         )
       }
     }
@@ -152,19 +178,37 @@ fun SolitaireScreen(
           modifier = Modifier.weight(1f),
           showAll = true,
           selected = selectedPile === col,
-          onClick = {
+          selectedIndex = if (selectedPile === col) selectedIndex else -1,
+          hint = selectedPile?.let { sp ->
+            if (sp !== col) {
+              sp.cards.getOrNull(selectedIndex)?.let { card ->
+                SolitaireRules.canPlaceOn(card, col)
+              } ?: false
+            } else {
+              false
+            }
+          } ?: false,
+          onCardClick = { cardIndex ->
             if (selectedPile === col) {
               // Deselect
               selectedPile = null
+              selectedIndex = -1
             } else if (selectedPile == null) {
-              // Select top card
-              selectedPile = col
-              selectedIndex = col.cards.size - 1
+              // Only allow selecting face-up cards that form a valid run
+              if (!controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])
+                && SolitaireRules.isValidRun(col, cardIndex)
+              ) {
+                selectedPile = col
+                selectedIndex = cardIndex
+              }
             } else {
               // Try to move selected to this column
               val sp = selectedPile!!
-              controller.move(sp, selectedIndex, col)
+              if (sp !== col) {
+                controller.move(sp, selectedIndex, col)
+              }
               selectedPile = null
+              selectedIndex = -1
             }
           },
         )
@@ -177,10 +221,25 @@ fun SolitaireScreen(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
-      Button(onClick = { controller.newGame(); tickCount = 0; selectedPile = null }, modifier = Modifier.weight(1f)) {
+      Button(
+        onClick = {
+          controller.newGame()
+          tickCount = 0
+          selectedPile = null
+          selectedIndex = -1
+        },
+        modifier = Modifier.weight(1f),
+      ) {
         Text("New")
       }
-      Button(onClick = { controller.autoComplete() }, modifier = Modifier.weight(1f)) {
+      Button(
+        onClick = {
+          controller.autoComplete()
+          selectedPile = null
+          selectedIndex = -1
+        },
+        modifier = Modifier.weight(1f),
+      ) {
         Text("Finish")
       }
     }

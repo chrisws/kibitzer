@@ -21,6 +21,7 @@ package com.kibitzer.ui.sol
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,16 +47,21 @@ fun SolitairePileView(
   faceDownSet: FaceDownSet,
   modifier: Modifier = Modifier,
   onClick: (() -> Unit)? = null,
+  onCardClick: ((Int) -> Unit)? = null,
   selected: Boolean = false,
+  selectedIndex: Int = -1,
   hint: Boolean = false,
   showAll: Boolean = false,
 ) {
   val isEmpty = pile.isEmpty
   val cardsToShow = if (showAll) pile.cards else pile.cards.takeLast(1)
+  val cardW = 52.dp
+  val cardH = 72.dp
+  val overlapHeight = 24.dp
 
   Column(
     modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(2.dp),
+    verticalArrangement = Arrangement.Top,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     if (isEmpty) {
@@ -63,7 +69,7 @@ fun SolitairePileView(
       Box(
         modifier =
           Modifier
-            .size(48.dp, 64.dp)
+            .size(cardW, cardH)
             .background(
               color = Color(0x33333333),
               shape = RoundedCornerShape(4.dp),
@@ -72,7 +78,8 @@ fun SolitairePileView(
               width = 1.dp,
               color = if (hint) Color(0xFFFFAA00) else Color(0x666666),
               shape = RoundedCornerShape(4.dp),
-            ),
+            )
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
         contentAlignment = Alignment.Center,
       ) {
         Text(
@@ -88,11 +95,25 @@ fun SolitairePileView(
       }
     } else {
       for (i in cardsToShow.indices) {
+        val isLast = i == cardsToShow.lastIndex
+        val cardHeight = if (showAll && !isLast) overlapHeight else cardH
+        val isSelected = selected && i >= selectedIndex
         SolitaireCardView(
           card = cardsToShow[i],
           faceDown = faceDownSet.isFaceDown(cardsToShow[i]),
-          modifier = Modifier.size(48.dp, 64.dp),
-          selected = selected && i == cardsToShow.lastIndex,
+          modifier =
+            Modifier
+              .size(cardW, cardHeight)
+              .then(
+                if (onCardClick != null) {
+                  Modifier.clickable { onCardClick(i) }
+                } else if (onClick != null) {
+                  Modifier.clickable { onClick() }
+                } else {
+                  Modifier
+                },
+              ),
+          selected = isSelected,
           hint = hint,
         )
       }
