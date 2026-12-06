@@ -65,12 +65,12 @@ fun SolitaireCardView(
           width = if (selected || hint) 2.dp else 0.dp,
           color = borderColor,
         ),
-    contentAlignment = Alignment.Center,
+    contentAlignment = Alignment.TopCenter,
   ) {
     Image(
       bitmap = bitmap,
       contentDescription = if (faceDown) "Card back" else card.code,
-      contentScale = ContentScale.FillBounds,
+      contentScale = if (faceDown) ContentScale.FillBounds else ContentScale.Crop,
       modifier = Modifier.matchParentSize(),
     )
   }

@@ -32,11 +32,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kibitzer.game.Card
 import com.kibitzer.game.sol.FaceDownSet
 import com.kibitzer.game.sol.Pile
 import com.kibitzer.game.sol.PileType
@@ -52,12 +54,16 @@ fun SolitairePileView(
   selectedIndex: Int = -1,
   hint: Boolean = false,
   showAll: Boolean = false,
+  scale: Float = 1.0f,
+  key: Int = 0,
 ) {
-  val isEmpty = pile.isEmpty
-  val cardsToShow = if (showAll) pile.cards else pile.cards.takeLast(1)
-  val cardW = 52.dp
-  val cardH = 72.dp
-  val overlapHeight = 24.dp
+  // Force re-read of pile state when key changes
+  val cardList: List<Card> = remember(key) { pile.cards.toList() }
+  val isEmpty = cardList.isEmpty()
+  val cardsToShow: List<Card> = if (showAll) cardList else cardList.takeLast(1)
+  val cardW = (60 * scale).dp
+  val cardH = (82 * scale).dp
+  val overlapHeight = (26 * scale).dp
 
   Column(
     modifier = modifier,

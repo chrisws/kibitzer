@@ -19,6 +19,7 @@
 
 package com.kibitzer.ui.sol
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import com.kibitzer.game.sol.Pile
 import com.kibitzer.game.sol.PileType
 import com.kibitzer.game.sol.SolitaireController
 import com.kibitzer.game.sol.SolitaireRules
+import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
 import kotlinx.coroutines.delay
 
@@ -54,8 +56,17 @@ fun SolitaireScreen(
 ) {
   val controller = remember { SolitaireController(drawCount = 1).also { it.newGame() } }
   var tickCount by remember { mutableIntStateOf(0) }
+  var gameVersion by remember { mutableIntStateOf(0) }
   var selectedPile by remember { mutableStateOf<Pile?>(null) }
   var selectedIndex by remember { mutableIntStateOf(-1) }
+
+  // Force recomposition on every game action and every tick
+  val version = gameVersion
+  val tick = tickCount
+
+  fun bumpVersion() {
+    gameVersion++
+  }
 
   // Timer
   LaunchedEffect(Unit) {
@@ -83,6 +94,8 @@ fun SolitaireScreen(
     return
   }
 
+  val textScale = SettingsManager.textScale
+
   Column(
     modifier =
       Modifier
@@ -98,31 +111,38 @@ fun SolitaireScreen(
         controller.undo()
         selectedPile = null
         selectedIndex = -1
+        bumpVersion()
       },
       canUndo = controller.state.moves > 0,
     )
 
     // Top row: Stock, Waste, Foundations
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       // Stock
       SolitairePileView(
         pile = controller.state.stock,
         faceDownSet = controller.state.faceDownSet,
-        modifier = Modifier.weight(1f),
+        scale = textScale,
+        key = version,
         onClick = {
           controller.draw()
           selectedPile = null
           selectedIndex = -1
+          bumpVersion()
         },
       )
       // Waste
       SolitairePileView(
         pile = controller.state.waste,
         faceDownSet = controller.state.faceDownSet,
-        modifier = Modifier.weight(1f),
+        scale = textScale,
+        key = version,
         selected = selectedPile === controller.state.waste,
         selectedIndex = if (selectedPile === controller.state.waste) selectedIndex else -1,
         onClick = {
@@ -135,6 +155,7 @@ fun SolitaireScreen(
             selectedPile = controller.state.waste
             selectedIndex = controller.state.waste.cards.size - 1
           }
+          bumpVersion()
         },
       )
       // Foundations
@@ -142,7 +163,8 @@ fun SolitaireScreen(
         SolitairePileView(
           pile = f,
           faceDownSet = controller.state.faceDownSet,
-          modifier = Modifier.weight(1f),
+          scale = textScale,
+          key = version,
           hint = selectedPile?.let { sp ->
             sp.cards.getOrNull(selectedIndex)?.let { card ->
               SolitaireRules.canPlaceOn(card, f)
@@ -157,25 +179,30 @@ fun SolitaireScreen(
               selectedPile = null
               selectedIndex = -1
             }
+            bumpVersion()
           },
         )
       }
     }
 
     // Tableau
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .weight(1f),
+      verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+    // Row 1: columns 0-3
     Row(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .weight(1f)
-          .verticalScroll(rememberScrollState()),
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-      controller.state.tableau.forEach { col ->
+      controller.state.tableau.take(4).forEach { col ->
         SolitairePileView(
           pile = col,
           faceDownSet = controller.state.faceDownSet,
-          modifier = Modifier.weight(1f),
+          scale = textScale,
+          key = version,
           showAll = true,
           selected = selectedPile === col,
           selectedIndex = if (selectedPile === col) selectedIndex else -1,
@@ -189,30 +216,85 @@ fun SolitaireScreen(
             }
           } ?: false,
           onCardClick = { cardIndex ->
+            if (controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])) return@SolitairePileView
             if (selectedPile === col) {
-              // Deselect
               selectedPile = null
               selectedIndex = -1
             } else if (selectedPile == null) {
-              // Only allow selecting face-up cards that form a valid run
-              if (!controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])
-                && SolitaireRules.isValidRun(col, cardIndex)
-              ) {
+              if (SolitaireRules.isValidRun(col, cardIndex)) {
                 selectedPile = col
                 selectedIndex = cardIndex
               }
             } else {
-              // Try to move selected to this column
               val sp = selectedPile!!
               if (sp !== col) {
-                controller.move(sp, selectedIndex, col)
+                val moved = controller.move(sp, selectedIndex, col)
+                if (moved) {
+                  selectedPile = null
+                  selectedIndex = -1
+                }
+              } else {
+                selectedPile = null
+                selectedIndex = -1
               }
-              selectedPile = null
-              selectedIndex = -1
             }
+            bumpVersion()
           },
         )
       }
+    }
+
+    // Row 2: columns 4-6
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+      controller.state.tableau.drop(4).forEach { col ->
+        SolitairePileView(
+          pile = col,
+          faceDownSet = controller.state.faceDownSet,
+          scale = textScale,
+          key = version,
+          showAll = true,
+          selected = selectedPile === col,
+          selectedIndex = if (selectedPile === col) selectedIndex else -1,
+          hint = selectedPile?.let { sp ->
+            if (sp !== col) {
+              sp.cards.getOrNull(selectedIndex)?.let { card ->
+                SolitaireRules.canPlaceOn(card, col)
+              } ?: false
+            } else {
+              false
+            }
+          } ?: false,
+          onCardClick = { cardIndex ->
+            if (controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])) return@SolitairePileView
+            if (selectedPile === col) {
+              selectedPile = null
+              selectedIndex = -1
+            } else if (selectedPile == null) {
+              if (SolitaireRules.isValidRun(col, cardIndex)) {
+                selectedPile = col
+                selectedIndex = cardIndex
+              }
+            } else {
+              val sp = selectedPile!!
+              if (sp !== col) {
+                val moved = controller.move(sp, selectedIndex, col)
+                if (moved) {
+                  selectedPile = null
+                  selectedIndex = -1
+                }
+              } else {
+                selectedPile = null
+                selectedIndex = -1
+              }
+            }
+            bumpVersion()
+          },
+        )
+      }
+    }
     }
 
     // Action bar
@@ -227,6 +309,7 @@ fun SolitaireScreen(
           tickCount = 0
           selectedPile = null
           selectedIndex = -1
+          bumpVersion()
         },
         modifier = Modifier.weight(1f),
       ) {
@@ -237,6 +320,7 @@ fun SolitaireScreen(
           controller.autoComplete()
           selectedPile = null
           selectedIndex = -1
+          bumpVersion()
         },
         modifier = Modifier.weight(1f),
       ) {
