@@ -41,7 +41,7 @@ class CalculusGame(
     private set
   var correctCount: Int = 0
     private set
-  var hintUsed: Boolean = false
+  var hintsUsed: Int = 0
     private set
   var chapter: Chapter = Chapter.LIMITS
     private set
@@ -52,7 +52,7 @@ class CalculusGame(
     streak = 0
     answeredCount = 0
     correctCount = 0
-    hintUsed = false
+    hintsUsed = 0
     currentProblem = bank.nextProblem(chapter)
   }
   /**
@@ -65,7 +65,7 @@ class CalculusGame(
     if (problem.isCorrect(answer)) {
       streak += 1
       correctCount += 1
-      val base = if (hintUsed) 10 else 20
+      val base = if (hintsUsed > 0) 10 else 20
       val bonus = if (streak >= 3) (streak * 5).coerceAtMost(50) else 0
       val delta = base + bonus
       score += delta
@@ -82,21 +82,24 @@ class CalculusGame(
     answeredCount += 1
     return CalcSubmitResult(false, 0, "Not quite. The answer was ${problem.answer}.")
   }
-  /** Reveal the hint for the current problem. Costs points. */
+  /** Reveal the next hint for the current problem. Costs 5 points per hint. */
   fun useHint(): String {
     val problem = currentProblem
       ?: return "No active problem."
-    if (hintUsed) {
-      return "Hint already used for this problem."
+    if (hintsUsed >= problem.hints.size) {
+      return "No more hints for this problem."
     }
-    hintUsed = true
-    score = (score - 10).coerceAtLeast(0)
-    return problem.hint
+    hintsUsed++
+    score = (score - 5).coerceAtLeast(0)
+    return problem.hints[hintsUsed - 1]
   }
+  /** Total hints available for the current problem. */
+  val maxHints: Int
+    get() = currentProblem?.hints?.size ?: 0
   /** Advance to the next problem in the current chapter. */
   fun next() {
     currentProblem = bank.nextProblem(chapter)
-    hintUsed = false
+    hintsUsed = 0
   }
   /** Switch to a different chapter and start fresh. */
   fun switchChapter(chapter: Chapter) {

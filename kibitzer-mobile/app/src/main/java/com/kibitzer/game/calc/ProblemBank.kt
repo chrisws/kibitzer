@@ -56,7 +56,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = numericOptions(value, rng),
       answer = fmt(value),
-      hint = "Polynomials are continuous — just plug the value in.",
+      hints = listOf(
+        "What type of function is this? Polynomials are continuous everywhere.",
+        "For continuous functions, lim x→a of f(x) = f(a). Just substitute.",
+        "Plug in x = ${fmt(a)}: compute ${poly} at that value.",
+      ),
       explanation = "Substitute x = ${fmt(a)}: ${poly} = ${fmt(value)}.",
     )
   }
@@ -71,7 +75,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = numericOptions(value, rng),
       answer = fmt(value),
-      hint = "Factor x^n − a^n as (x − a)(x^(n−1) + … ) and cancel.",
+      hints = listOf(
+        "Direct substitution gives 0/0 — that's a signal to factor.",
+        "Use the identity: x^n − a^n = (x − a)(x^(n−1) + a·x^(n−2) + … + a^(n−1)).",
+        "Cancel (x − a), then substitute x = ${fmt(a)} into the remaining polynomial.",
+      ),
       explanation =
         "(x^$n − ${fmt(an)})/(x − ${fmt(a)}) factors to x^(n−1) + a·x^(n−2) + … ; " +
         "at x = ${fmt(a)} that is $n·${fmt(a)}^(n−1) = ${fmt(value)}.",
@@ -82,7 +90,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
     prompt = "lim x→0 of sin(x) / x",
     options = listOf("1", "0", "∞", "undefined"),
     answer = "1",
-    hint = "A famous special limit — squeeze it between x and x·cos(x)... or just recall it.",
+    hints = listOf(
+      "This is a famous special limit you should memorise.",
+      "Think geometrically: for small x (radians), sin(x) ≈ x, so the ratio → 1.",
+      "It's one of the standard limits: lim x→0 sin(x)/x = 1. Answer is 1.",
+    ),
     explanation = "This is a fundamental special limit: sin(x)/x → 1 as x → 0 (in radians).",
   )
   private fun limitExponentialE(): Problem {
@@ -92,7 +104,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = "lim x→∞ of (1 + 1/x)^x",
       options = numericOptions(e, rng),
       answer = fmt(e),
-      hint = "This limit defines the base of the natural logarithm.",
+      hints = listOf(
+        "This is a well-known definition from calculus.",
+        "It defines the base of the natural logarithm — the number e.",
+        "e ≈ 2.718. This limit is literally how e is defined.",
+      ),
       explanation = "This is the definition of e ≈ ${fmt(e)}.",
     )
   }
@@ -109,7 +125,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = numericOptions(value, rng),
       answer = fmt(value),
-      hint = "Power rule: d/dx c·x^n = c·n·x^(n−1).",
+      hints = listOf(
+        "Two steps: (1) find the derivative function, (2) evaluate at x = ${fmt(a)}.",
+        "Power rule: d/dx [c·x^n] = c·n·x^(n−1). Apply it to get f'(x).",
+        "f'(x) = ${poly.derivative()}. Now plug in x = ${fmt(a)} to get ${fmt(value)}.",
+      ),
       explanation =
         "d/dx ${poly} = ${poly.derivative()}; at x = ${fmt(a)} that is ${fmt(value)}.",
     )
@@ -124,7 +144,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = "d/dx of ${poly}",
       options = optionsWith(correct, rng),
       answer = correct.toString(),
-      hint = "Bring the exponent down and multiply, then reduce the power by one.",
+      hints = listOf(
+        "This is a single term (monomial) — use the power rule.",
+        "Power rule: multiply by the exponent, then subtract 1 from the exponent.",
+        "d/dx [${poly}] = ${correct}.",
+      ),
       explanation = "Power rule: d/dx ${poly} = ${correct}.",
     )
   }
@@ -141,7 +165,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = optionsWith(correct, rng),
       answer = correct.toString(),
-      hint = "Expand first: x(ax + b) = ax² + bx, then differentiate term by term.",
+      hints = listOf(
+        "You can use the product rule, but expanding first is simpler here.",
+        "Expand: x(${fmt(a)}x $sign ${fmt(abs(b))}) = ${poly}. Now differentiate each term.",
+        "d/dx [${poly}] = ${correct}.",
+      ),
       explanation = "x(${fmt(a)}x $sign ${fmt(abs(b))}) = ${poly}; d/dx = ${correct}.",
     )
   }
@@ -156,7 +184,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = "∫ ${poly} dx",
       options = optionsWithC(correct, rng),
       answer = "${correct.toString()} + C",
-      hint = "Raise the power by one, then divide by the new power.",
+      hints = listOf(
+        "This is an indefinite integral — don't forget the + C at the end.",
+        "Power rule for integration: raise the exponent by 1, then divide by the new exponent.",
+        "∫ ${poly} dx = ${correct.toString()} + C.",
+      ),
       explanation = "∫ ${poly} dx = ${correct.toString()} + C.",
     )
   }
@@ -173,7 +205,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = numericOptions(value, rng),
       answer = fmt(value),
-      hint = "Antiderivative F, then F(b) − F(a).",
+      hints = listOf(
+        "This is a definite integral — use the Fundamental Theorem: F(b) − F(a).",
+        "Step 1: Find the antiderivative F(x) of ${poly}.",
+        "F(x) = ${poly.antiderivative()}. Evaluate F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
+      ),
       explanation = "F(x) = ${poly.antiderivative()}; F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
     )
   }
@@ -191,7 +227,11 @@ class ProblemBank(private val rng: Random = Random.Default) {
       prompt = prompt,
       options = numericOptions(value, rng),
       answer = fmt(value),
-      hint = "Antiderivative of mx + k is (m/2)x² + kx.",
+      hints = listOf(
+        "Definite integral: find F(x), then compute F(b) − F(a).",
+        "Antiderivative of ${fmt(m)}x + ${fmt(k)} is (${fmt(m)}/2)x² + ${fmt(k)}x.",
+        "F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
+      ),
       explanation = "Antiderivative = ${poly.antiderivative()}; value = ${fmt(value)}.",
     )
   }

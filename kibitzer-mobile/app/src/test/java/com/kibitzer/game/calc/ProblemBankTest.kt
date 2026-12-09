@@ -30,7 +30,8 @@ class ProblemBankTest {
       assertTrue(p.options.size >= 2)
       assertTrue(p.options.contains(p.answer))
       assertTrue(p.prompt.isNotEmpty())
-      assertTrue(p.hint.isNotEmpty())
+      assertTrue(p.hints.size == 3)
+      p.hints.forEach { assertTrue(it.isNotEmpty()) }
       assertTrue(p.explanation.isNotEmpty())
     }
   }

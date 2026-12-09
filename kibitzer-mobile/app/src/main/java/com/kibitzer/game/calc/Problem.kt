@@ -25,7 +25,7 @@ data class Problem(
   val prompt: String,
   val options: List<String>,
   val answer: String,
-  val hint: String,
+  val hints: List<String>,
   val explanation: String,
 ) {
   init {

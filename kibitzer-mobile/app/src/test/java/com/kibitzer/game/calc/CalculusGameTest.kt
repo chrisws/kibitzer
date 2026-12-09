@@ -87,20 +87,23 @@ class CalculusGameTest {
     assertEquals(70, result.pointsDelta)
   }
   @Test
-  fun `hint costs 10 points`() {
+  fun `hint costs 5 points per use`() {
     game.newGame(Chapter.LIMITS)
     game.submit(game.currentProblem!!.answer) // +20
     game.next()
     val scoreBefore = game.score
     game.useHint()
-    assertEquals(scoreBefore - 10, game.score)
+    assertEquals(scoreBefore - 5, game.score)
   }
   @Test
-  fun `hint can only be used once per problem`() {
+  fun `hints can be used up to 3 times per problem`() {
     game.newGame(Chapter.LIMITS)
     game.useHint()
+    game.useHint()
+    game.useHint()
+    assertEquals(3, game.hintsUsed)
     val msg = game.useHint()
-    assertTrue(msg.contains("already"))
+    assertTrue(msg.contains("No more"))
   }
   @Test
   fun `next advances to a new problem`() {
@@ -109,8 +112,8 @@ class CalculusGameTest {
     game.next()
     val p2 = game.currentProblem
     assertNotNull(p2)
-    // With a seeded RNG they might be the same, but hintUsed resets
-    assertFalse(game.hintUsed)
+    // With a seeded RNG they might be the same, but hintsUsed resets
+    assertEquals(0, game.hintsUsed)
   }
   @Test
   fun `switch chapter resets everything`() {
@@ -138,7 +141,7 @@ class CalculusGameTest {
   @Test
   fun `score never goes below zero`() {
     game.newGame(Chapter.LIMITS)
-    game.useHint() // -10, but score starts at 0
+    game.useHint() // -5, but score starts at 0
     assertTrue(game.score >= 0)
   }
 }

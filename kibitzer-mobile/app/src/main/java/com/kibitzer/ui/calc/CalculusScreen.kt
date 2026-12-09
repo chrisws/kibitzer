@@ -50,8 +50,9 @@ fun CalculusScreen(
   val game = remember { CalculusGame().also { it.newGame(Chapter.LIMITS) } }
   var version by remember { mutableIntStateOf(0) }
   var resultMsg by remember { mutableStateOf("") }
-  var hintShown by remember { mutableStateOf("") }
+  var hintsShown by remember { mutableStateOf(emptyList<String>()) }
   var answered by remember { mutableStateOf(false) }
+  var showReference by remember { mutableStateOf(false) }
   val _version = version
   fun bump() {
     version++
@@ -102,8 +103,9 @@ fun CalculusScreen(
           onClick = {
             game.switchChapter(ch)
             resultMsg = ""
-            hintShown = ""
+            hintsShown = emptyList()
             answered = false
+            showReference = false
             bump()
           },
           modifier = Modifier.weight(1f),
@@ -119,6 +121,39 @@ fun CalculusScreen(
         }
       }
     }
+    // Chapter description
+    Text(
+      text = game.chapter.blurb,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    // Reference toggle
+    OutlinedButton(
+      onClick = { showReference = !showReference },
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Text(if (showReference) "Hide Reference" else "Show Reference")
+    }
+    if (showReference) {
+      Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+          modifier = Modifier.padding(12.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = "${game.chapter.displayName} — Key Rules",
+            style = MaterialTheme.typography.titleSmall,
+          )
+          game.chapter.reference.forEach { rule ->
+            Text(
+              text = "• $rule",
+              style = MaterialTheme.typography.bodySmall,
+            )
+          }
+        }
+      }
+    }
     // Problem prompt
     Card(modifier = Modifier.fillMaxWidth()) {
       Column(
@@ -129,12 +164,14 @@ fun CalculusScreen(
           text = problem.prompt,
           style = MaterialTheme.typography.bodyLarge,
         )
-        if (hintShown.isNotEmpty()) {
-          Text(
-            text = "Hint: $hintShown",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
-          )
+        if (hintsShown.isNotEmpty()) {
+          hintsShown.forEachIndexed { i, h ->
+            Text(
+              text = "Hint ${i + 1}: $h",
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.secondary,
+            )
+          }
         }
       }
     }
@@ -187,19 +224,20 @@ fun CalculusScreen(
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
       OutlinedButton(
         onClick = {
-          hintShown = game.useHint()
+          val h = game.useHint()
+          hintsShown = hintsShown + h
           bump()
         },
-        enabled = !game.hintUsed && !answered,
+        enabled = game.hintsUsed < game.maxHints && !answered,
         modifier = Modifier.weight(1f),
       ) {
-        Text("Hint")
+        Text("Hint ${game.hintsUsed + 1}/${game.maxHints}")
       }
       Button(
         onClick = {
           game.next()
           resultMsg = ""
-          hintShown = ""
+          hintsShown = emptyList()
           answered = false
           bump()
         },
