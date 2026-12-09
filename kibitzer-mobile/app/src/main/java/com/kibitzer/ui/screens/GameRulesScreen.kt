@@ -81,6 +81,8 @@ fun Game.rulesSections(): List<Pair<String, String>> =
     Game.GO_FISH -> goFishRules()
     Game.BATTLE_BUGS -> battleBugsRules()
     Game.SOLITAIRE -> solitaireRules()
+    Game.HANGMAN -> hangmanRules()
+    Game.CALCULUS -> calculusRules()
   }
 
 private fun solitaireRules(): List<Pair<String, String>> =
@@ -217,4 +219,33 @@ private fun goFishRules(): List<Pair<String, String>> =
     "Sets" to
       "A set is four cards of the same rank. Discard completed sets. " +
       "First to complete all sets wins.",
+  )
+
+private fun hangmanRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Guess the hidden word one letter at a time. " +
+      "Correct guesses reveal all occurrences of that letter. " +
+      "Wrong guesses add a strike — too many strikes and you lose.",
+    "Objective" to "Reveal all letters in the word before running out of strikes.",
+    "Hints" to
+      "Use a hint to reveal one letter for free. " +
+      "Hints cost points and are limited per difficulty level.",
+    "Scoring" to
+      "+10 per correct letter, +5 per extra occurrence, " +
+      "+5×streak bonus, −5 per wrong guess, −20 per hint, +100 win bonus.",
+  )
+private fun calculusRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Answer multiple-choice calculus problems across three chapters: " +
+      "Limits, Derivatives, and Integrals. " +
+      "See a step-by-step explanation after every answer.",
+    "Objective" to "Answer as many problems correctly as possible.",
+    "Hints" to
+      "Use a hint to get a nudge before answering. " +
+      "Hints cost 10 points and can only be used once per problem.",
+    "Scoring" to
+      "+20 for a correct first try, +10 if you used a hint, " +
+      "+5×streak bonus (capped at 50) for 3+ correct in a row.",
   )

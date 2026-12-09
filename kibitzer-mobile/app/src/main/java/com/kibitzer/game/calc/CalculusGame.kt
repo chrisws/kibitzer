@@ -1,0 +1,108 @@
+/*
+ * kibitzer-mobile — a mobile client for the Kibitzer game server.
+ * Copyright (C) 2025  Christopher Wright
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.kibitzer.game.calc
+import kotlin.random.Random
+/** Result of submitting an answer. */
+data class CalcSubmitResult(
+  val correct: Boolean,
+  val pointsDelta: Int,
+  val message: String,
+)
+/**
+ * Controller for the calculus game. Manages the current problem, running
+ * score, streak, and chapter progress. Pure logic — no Android dependencies.
+ */
+class CalculusGame(
+  private val rng: Random = Random.Default,
+) {
+  private val bank = ProblemBank(rng)
+  var currentProblem: Problem? = null
+    private set
+  var score: Int = 0
+    private set
+  var streak: Int = 0
+    private set
+  var answeredCount: Int = 0
+    private set
+  var correctCount: Int = 0
+    private set
+  var hintUsed: Boolean = false
+    private set
+  var chapter: Chapter = Chapter.LIMITS
+    private set
+  /** Start a new game in the given chapter. */
+  fun newGame(chapter: Chapter) {
+    this.chapter = chapter
+    score = 0
+    streak = 0
+    answeredCount = 0
+    correctCount = 0
+    hintUsed = false
+    currentProblem = bank.nextProblem(chapter)
+  }
+  /**
+   * Submit an answer for the current problem.
+   * @return the result with points delta and a message.
+   */
+  fun submit(answer: String): CalcSubmitResult {
+    val problem = currentProblem
+      ?: return CalcSubmitResult(false, 0, "No active problem.")
+    if (problem.isCorrect(answer)) {
+      streak += 1
+      correctCount += 1
+      val base = if (hintUsed) 10 else 20
+      val bonus = if (streak >= 3) (streak * 5).coerceAtMost(50) else 0
+      val delta = base + bonus
+      score += delta
+      answeredCount += 1
+      val msg = buildString {
+        append("Correct! +$delta")
+        if (bonus > 0) {
+          append(" (streak ×$streak)")
+        }
+      }
+      return CalcSubmitResult(true, delta, msg)
+    }
+    streak = 0
+    answeredCount += 1
+    return CalcSubmitResult(false, 0, "Not quite. The answer was ${problem.answer}.")
+  }
+  /** Reveal the hint for the current problem. Costs points. */
+  fun useHint(): String {
+    val problem = currentProblem
+      ?: return "No active problem."
+    if (hintUsed) {
+      return "Hint already used for this problem."
+    }
+    hintUsed = true
+    score = (score - 10).coerceAtLeast(0)
+    return problem.hint
+  }
+  /** Advance to the next problem in the current chapter. */
+  fun next() {
+    currentProblem = bank.nextProblem(chapter)
+    hintUsed = false
+  }
+  /** Switch to a different chapter and start fresh. */
+  fun switchChapter(chapter: Chapter) {
+    newGame(chapter)
+  }
+  /** Overall progress: fraction of problems answered correctly. */
+  val progress: Double
+    get() = if (answeredCount == 0) 0.0 else correctCount.toDouble() / answeredCount
+}

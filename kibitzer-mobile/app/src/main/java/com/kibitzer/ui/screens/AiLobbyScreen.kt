@@ -64,11 +64,15 @@ fun AiLobbyScreen(
   onGameStart: () -> Unit,
   onBbSetup: () -> Unit,
   onSolitaireStart: () -> Unit,
+  onHangmanStart: () -> Unit,
+  onCalculusStart: () -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
   var difficulty by remember { mutableStateOf(AiPlayer.Difficulty.MEDIUM) }
   val isSolitaire = state.game == Game.SOLITAIRE
+  val isHangman = state.game == Game.HANGMAN
+  val isCalculus = state.game == Game.CALCULUS
 
   Column(
     modifier =
@@ -121,7 +125,7 @@ fun AiLobbyScreen(
 
     Spacer(modifier = Modifier.height(8.dp))
 
-    if (!isSolitaire) {
+    if (!isSolitaire && !isHangman && !isCalculus) {
       // --- AI player count ---
       val isBb = state.game == Game.BATTLE_BUGS
       Text(
@@ -225,19 +229,22 @@ fun AiLobbyScreen(
       BackButton(onClick = onBack, modifier = Modifier.weight(1f))
       Button(
         onClick = {
-          if (isSolitaire) {
-            onSolitaireStart()
-          } else {
-            viewModel.startAiGame(
-              state.game,
-              if (state.game == Game.BATTLE_BUGS) 1 else numAiPlayers,
-              difficulty,
-              SettingsManager.nickname.ifBlank { "You" },
-            )
-            if (state.game == Game.BATTLE_BUGS) {
-              onBbSetup()
-            } else {
-              onGameStart()
+          when {
+            isSolitaire -> onSolitaireStart()
+            isHangman -> onHangmanStart()
+            isCalculus -> onCalculusStart()
+            else -> {
+              viewModel.startAiGame(
+                state.game,
+                if (state.game == Game.BATTLE_BUGS) 1 else numAiPlayers,
+                difficulty,
+                SettingsManager.nickname.ifBlank { "You" },
+              )
+              if (state.game == Game.BATTLE_BUGS) {
+                onBbSetup()
+              } else {
+                onGameStart()
+              }
             }
           }
         },

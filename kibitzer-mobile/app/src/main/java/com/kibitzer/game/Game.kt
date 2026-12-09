@@ -44,6 +44,18 @@ enum class Game(
     1,
     1,
   ),
+  HANGMAN(
+    "Guess the hidden word one letter at a time. Six wrong guesses and the man hangs. " +
+      "Single player.",
+    1,
+    1,
+  ),
+  CALCULUS(
+    "Learn calculus the fun way. Three chapters of puzzles on limits, derivatives " +
+      "and integrals. Single player.",
+    1,
+    1,
+  ),
   ;
 
   companion object {

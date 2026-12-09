@@ -61,6 +61,10 @@ class Controller(
 
         // Solitaire doesn't use the card rules system
         Game.SOLITAIRE -> PresidentRules()
+
+        // Hangman and Calculus don't use the card rules system
+        Game.HANGMAN -> PresidentRules()
+        Game.CALCULUS -> PresidentRules()
       }
     rooms[0].cheatState = CheatState()
     rooms[0].activeSuit = null

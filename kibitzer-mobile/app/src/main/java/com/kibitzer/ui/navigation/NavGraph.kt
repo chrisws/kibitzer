@@ -40,7 +40,9 @@ import com.kibitzer.ui.screens.HelpScreen
 import com.kibitzer.ui.screens.HighScoresScreen
 import com.kibitzer.ui.screens.HomeScreen
 import com.kibitzer.ui.screens.LobbyScreen
+import com.kibitzer.ui.calc.CalculusScreen
 import com.kibitzer.ui.screens.SettingsScreen
+import com.kibitzer.ui.hangman.HangmanScreen
 import com.kibitzer.ui.sol.SolitaireScreen
 
 object Routes {
@@ -59,6 +61,8 @@ object Routes {
   const val HIGH_SCORES = "high_scores"
   const val BB_SETUP = "bb_setup"
   const val SOLITAIRE = "solitaire"
+  const val HANGMAN = "hangman"
+  const val CALCULUS = "calculus"
 
   fun gameRules(game: String) = "game_rules/$game"
 }
@@ -88,6 +92,8 @@ fun NavGraph(viewModel: GameViewModel) {
         onGameStart = { navController.navigate(Routes.GAME) },
         onBbSetup = { navController.navigate(Routes.BB_SETUP) },
         onSolitaireStart = { navController.navigate(Routes.SOLITAIRE) },
+        onHangmanStart = { navController.navigate(Routes.HANGMAN) },
+        onCalculusStart = { navController.navigate(Routes.CALCULUS) },
       )
     }
     composable(Routes.BB_SETUP) {
@@ -102,6 +108,16 @@ fun NavGraph(viewModel: GameViewModel) {
     }
     composable(Routes.SOLITAIRE) {
       SolitaireScreen(
+        onBack = { navController.popBackStack() },
+      )
+    }
+    composable(Routes.HANGMAN) {
+      HangmanScreen(
+        onBack = { navController.popBackStack() },
+      )
+    }
+    composable(Routes.CALCULUS) {
+      CalculusScreen(
         onBack = { navController.popBackStack() },
       )
     }

@@ -66,7 +66,7 @@ class AiPlayerPersonalityTest {
   fun `medium difficulty produces more variety than hard`() {
     fun collectMoves(diff: AiPlayer.Difficulty): Set<Char> {
       val moves = mutableSetOf<Char>()
-      for (seed in 1L..30L) {
+      for (seed in 1L..200L) {
         val (controller, id) = makeController()
         val ai = AiPlayer(seed = seed, difficulty = diff)
         val cmd = ai.decide(controller, id)

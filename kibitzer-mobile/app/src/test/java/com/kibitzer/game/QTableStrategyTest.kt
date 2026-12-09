@@ -284,7 +284,7 @@ class QTableStrategyTest {
     val learner = QLearner(table, Random(42), epsilon = 0.0f)
     var completed = 0
     var totalTurns = 0
-    val games = 10
+    val games = 30
 
     for (seed in 1L..games.toLong()) {
       val ai = AiPlayer(seed = seed, difficulty = AiPlayer.Difficulty.HARD, qLearner = learner)

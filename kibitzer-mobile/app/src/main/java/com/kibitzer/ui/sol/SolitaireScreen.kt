@@ -215,6 +215,17 @@ fun SolitaireScreen(
               false
             }
           } ?: false,
+          onClick = {
+            if (selectedPile != null && selectedPile !== col && col.isEmpty) {
+              val sp = selectedPile!!
+              val moved = controller.move(sp, selectedIndex, col)
+              if (moved) {
+                selectedPile = null
+                selectedIndex = -1
+              }
+            }
+            bumpVersion()
+          },
           onCardClick = { cardIndex ->
             if (controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])) return@SolitairePileView
             if (selectedPile === col) {
@@ -267,6 +278,17 @@ fun SolitaireScreen(
               false
             }
           } ?: false,
+          onClick = {
+            if (selectedPile != null && selectedPile !== col && col.isEmpty) {
+              val sp = selectedPile!!
+              val moved = controller.move(sp, selectedIndex, col)
+              if (moved) {
+                selectedPile = null
+                selectedIndex = -1
+              }
+            }
+            bumpVersion()
+          },
           onCardClick = { cardIndex ->
             if (controller.state.faceDownSet.isFaceDown(col.cards[cardIndex])) return@SolitairePileView
             if (selectedPile === col) {
