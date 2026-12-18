@@ -29,6 +29,7 @@ import com.kibitzer.game.AiPlayer
 import com.kibitzer.game.BbWisecracks
 import com.kibitzer.game.Card
 import com.kibitzer.game.ChatBot
+import com.kibitzer.game.PresidentVariant
 import com.kibitzer.game.Controller
 import com.kibitzer.game.Game
 import com.kibitzer.game.Hand
@@ -107,11 +108,11 @@ class GameViewModel(
         discoveredGames = emptyList(),
       )
   }
-
   fun startAiGame(
     game: Game,
     numAiPlayers: Int = 1,
     difficulty: AiPlayer.Difficulty = AiPlayer.Difficulty.MEDIUM,
+    presidentVariant: PresidentVariant = PresidentVariant.PICKUP,
     nickname: String = "You",
   ) {
     if (game == Game.BATTLE_BUGS) {
@@ -139,7 +140,7 @@ class GameViewModel(
     }
 
     // Set game
-    ctrl.setGame(game)
+    ctrl.setGame(game, presidentVariant)
 
     // Join all players
     ctrl.handle("join:0", humanSessionId)

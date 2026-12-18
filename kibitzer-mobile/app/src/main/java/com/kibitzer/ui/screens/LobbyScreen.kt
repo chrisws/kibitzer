@@ -155,7 +155,7 @@ fun LobbyScreen(
         expanded = gameDropdownExpanded,
         onDismissRequest = { gameDropdownExpanded = false },
       ) {
-        Game.entries.forEach { game ->
+        Game.selectableGames.forEach { game ->
           DropdownMenuItem(
             text = { Text(game.name.replace("_", " ")) },
             onClick = {

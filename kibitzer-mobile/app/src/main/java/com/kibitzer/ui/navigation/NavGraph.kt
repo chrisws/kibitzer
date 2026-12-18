@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kibitzer.game.Game
+import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.bb.BattleBugsSetupScreen
 import com.kibitzer.ui.screens.AboutScreen
@@ -61,10 +62,13 @@ object Routes {
   const val HIGH_SCORES = "high_scores"
   const val BB_SETUP = "bb_setup"
   const val SOLITAIRE = "solitaire"
-  const val HANGMAN = "hangman"
+  const val HANGMAN = "hangman/{category}/{difficulty}"
   const val CALCULUS = "calculus"
 
   fun gameRules(game: String) = "game_rules/$game"
+
+  fun hangman(settings: HangmanSettings) =
+    "hangman/${settings.category.name}/${settings.difficulty.name}"
 }
 
 @Composable
@@ -92,7 +96,7 @@ fun NavGraph(viewModel: GameViewModel) {
         onGameStart = { navController.navigate(Routes.GAME) },
         onBbSetup = { navController.navigate(Routes.BB_SETUP) },
         onSolitaireStart = { navController.navigate(Routes.SOLITAIRE) },
-        onHangmanStart = { navController.navigate(Routes.HANGMAN) },
+        onHangmanStart = { settings -> navController.navigate(Routes.hangman(settings)) },
         onCalculusStart = { navController.navigate(Routes.CALCULUS) },
       )
     }
@@ -111,9 +115,14 @@ fun NavGraph(viewModel: GameViewModel) {
         onBack = { navController.popBackStack() },
       )
     }
-    composable(Routes.HANGMAN) {
+    composable(Routes.HANGMAN) { entry ->
+      val settings = HangmanSettings.fromNames(
+        categoryName = entry.arguments?.getString("category"),
+        difficultyName = entry.arguments?.getString("difficulty"),
+      )
       HangmanScreen(
         onBack = { navController.popBackStack() },
+        initialSettings = settings,
       )
     }
     composable(Routes.CALCULUS) {

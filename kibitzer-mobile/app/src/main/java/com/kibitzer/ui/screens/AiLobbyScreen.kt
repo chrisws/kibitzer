@@ -16,9 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package com.kibitzer.ui.screens
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,11 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kibitzer.game.AiPlayer
 import com.kibitzer.game.Game
+import com.kibitzer.game.PresidentVariant
+import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
 import com.kibitzer.ui.components.GameDetailsCard
-
+import com.kibitzer.ui.hangman.HangmanSetupControls
 @Composable
 fun AiLobbyScreen(
   viewModel: GameViewModel,
@@ -64,16 +64,17 @@ fun AiLobbyScreen(
   onGameStart: () -> Unit,
   onBbSetup: () -> Unit,
   onSolitaireStart: () -> Unit,
-  onHangmanStart: () -> Unit,
+  onHangmanStart: (HangmanSettings) -> Unit,
   onCalculusStart: () -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
   var difficulty by remember { mutableStateOf(AiPlayer.Difficulty.MEDIUM) }
+  var presidentVariant by remember { mutableStateOf(PresidentVariant.PICKUP) }
+  var hangmanSettings by remember { mutableStateOf(HangmanSettings.DEFAULT) }
   val isSolitaire = state.game == Game.SOLITAIRE
   val isHangman = state.game == Game.HANGMAN
   val isCalculus = state.game == Game.CALCULUS
-
   Column(
     modifier =
       Modifier
@@ -85,15 +86,12 @@ fun AiLobbyScreen(
       text = "Play with AI",
       style = MaterialTheme.typography.headlineLarge,
     )
-
     // --- Game selection ---
     Text(
       text = "Choose a game",
       style = MaterialTheme.typography.titleMedium,
     )
-
     var gameDropdownExpanded by remember { mutableStateOf(false) }
-
     Box {
       OutlinedButton(
         onClick = { gameDropdownExpanded = true },
@@ -103,12 +101,11 @@ fun AiLobbyScreen(
         Spacer(modifier = Modifier.width(8.dp))
         Text("▼")
       }
-
       DropdownMenu(
         expanded = gameDropdownExpanded,
         onDismissRequest = { gameDropdownExpanded = false },
       ) {
-        Game.entries.forEach { game ->
+        Game.selectableGames.forEach { game ->
           DropdownMenuItem(
             text = { Text(game.name.replace("_", " ")) },
             onClick = {
@@ -119,12 +116,44 @@ fun AiLobbyScreen(
         }
       }
     }
-
     // --- Game details ---
     GameDetailsCard(game = state.game)
-
     Spacer(modifier = Modifier.height(8.dp))
-
+    if (isHangman) {
+      HangmanSetupControls(
+        settings = hangmanSettings,
+        onSettingsChange = { hangmanSettings = it },
+      )
+    }
+    if (state.game == Game.PRESIDENT) {
+      Text(
+        text = "President Variant",
+        style = MaterialTheme.typography.titleMedium,
+      )
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        PresidentVariant.entries.forEach { variant ->
+          val selected = variant == presidentVariant
+          OutlinedButton(
+            onClick = { presidentVariant = variant },
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(
+              text = when (variant) {
+                PresidentVariant.PICKUP -> "Pickup"
+                PresidentVariant.SKIP -> "Skip"
+              },
+              color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+              fontSize = 12.sp,
+              maxLines = 1,
+              overflow = TextOverflow.Clip,
+            )
+          }
+        }
+      }
+    }
     if (!isSolitaire && !isHangman && !isCalculus) {
       // --- AI player count ---
       val isBb = state.game == Game.BATTLE_BUGS
@@ -141,7 +170,6 @@ fun AiLobbyScreen(
         enabled = !isBb,
         modifier = Modifier.fillMaxWidth(),
       )
-
       // --- Difficulty ---
       Text(
         text = "Difficulty",
@@ -167,7 +195,6 @@ fun AiLobbyScreen(
           }
         }
       }
-
       // --- Player list preview ---
       val previewNames = remember(numAiPlayers) { AiPlayer.NAMES.shuffled().take(numAiPlayers) }
       Text(
@@ -220,7 +247,6 @@ fun AiLobbyScreen(
         }
       }
     }
-
     // --- Bottom buttons ---
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -231,13 +257,14 @@ fun AiLobbyScreen(
         onClick = {
           when {
             isSolitaire -> onSolitaireStart()
-            isHangman -> onHangmanStart()
+            isHangman -> onHangmanStart(hangmanSettings)
             isCalculus -> onCalculusStart()
             else -> {
               viewModel.startAiGame(
                 state.game,
                 if (state.game == Game.BATTLE_BUGS) 1 else numAiPlayers,
                 difficulty,
+                presidentVariant,
                 SettingsManager.nickname.ifBlank { "You" },
               )
               if (state.game == Game.BATTLE_BUGS) {

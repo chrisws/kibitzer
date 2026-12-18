@@ -86,4 +86,27 @@ class GameTest {
   fun `there are exactly 10 games`() {
     assertEquals(10, Game.entries.size)
   }
+  @Test
+  fun `selectableGames excludes Cheat and Go Fish`() {
+    assertTrue(Game.selectableGames.none { it == Game.CHEAT })
+    assertTrue(Game.selectableGames.none { it == Game.GO_FISH })
+  }
+  @Test
+  fun `selectableGames keeps the playable card games`() {
+    assertTrue(Game.selectableGames.contains(Game.PRESIDENT))
+    assertTrue(Game.selectableGames.contains(Game.FREE))
+    assertTrue(Game.selectableGames.contains(Game.CRAZY_EIGHTS))
+    assertTrue(Game.selectableGames.contains(Game.OLD_MAID))
+  }
+  @Test
+  fun `selectableGames keeps single player games`() {
+    assertTrue(Game.selectableGames.contains(Game.SOLITAIRE))
+    assertTrue(Game.selectableGames.contains(Game.HANGMAN))
+    assertTrue(Game.selectableGames.contains(Game.CALCULUS))
+  }
+  @Test
+  fun `selectableGames is a subset of entries`() {
+    assertTrue(Game.selectableGames.all { it in Game.entries })
+    assertTrue(Game.selectableGames.size < Game.entries.size)
+  }
 }

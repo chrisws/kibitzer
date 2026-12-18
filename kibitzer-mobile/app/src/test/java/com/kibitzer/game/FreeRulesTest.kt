@@ -16,29 +16,23 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package com.kibitzer.game
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
 class FreeRulesTest {
   private val rules = FreeRules()
-
   @Test
   fun `name is correct`() {
     assertEquals("Rules Free", rules.name())
   }
-
   @Test
   fun `handSize is always 7`() {
     assertEquals(7, rules.handSize(2))
     assertEquals(7, rules.handSize(4))
     assertEquals(7, rules.handSize(6))
   }
-
   @Test
   fun `canPlay with empty hand is false`() {
     val deck = Deck()
@@ -46,7 +40,6 @@ class FreeRulesTest {
     val hand = Hand()
     assertFalse(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay with empty discard is true`() {
     val deck = Deck()
@@ -55,7 +48,6 @@ class FreeRulesTest {
     hand.add(Card.ACE_SPADES)
     assertTrue(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay requires higher rank`() {
     val deck = Deck()
@@ -63,13 +55,11 @@ class FreeRulesTest {
     val played = Hand()
     played.add(Card.ACE_SPADES)
     deck.putdown(played)
-
     val hand = Hand()
     hand.add(Card.TWO_CLUBS)
     // In rank2A: A=12, 2=0, so 2 is lower than A
     assertFalse(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `isValidPlay is always true`() {
     val deck = Deck()
@@ -78,24 +68,20 @@ class FreeRulesTest {
     hand.add(Card.ACE_SPADES)
     assertTrue(rules.isValidPlay(deck, hand))
   }
-
   @Test
   fun `clearDiscard is always false`() {
     val hand = Hand()
     hand.add(Card.THREE_CLUBS)
     assertFalse(rules.clearDiscard(hand))
   }
-
   @Test
   fun `canRevoke is true`() {
     assertTrue(rules.canRevoke())
   }
-
   @Test
   fun `noPlayTakesDiscard is false`() {
     assertFalse(rules.noPlayTakesDiscard())
   }
-
   @Test
   fun `findValidCards with no last play returns all`() {
     val deck = Deck()
@@ -107,7 +93,6 @@ class FreeRulesTest {
     val valid = rules.findValidCards(deck, hand)
     assertEquals(2, valid.size)
   }
-
   @Test
   fun `findValidCards filters to higher ranks`() {
     val deck = Deck()
@@ -126,9 +111,22 @@ class FreeRulesTest {
     assertFalse(valid.contains(Card.FOUR_DIAMONDS))
     assertFalse(valid.contains(Card.FIVE_HEARTS))
   }
-
   @Test
   fun `canSkip is false`() {
     assertFalse(rules.canSkip())
+  }
+  @Test
+  fun `faceDown is false`() {
+    assertFalse(rules.faceDown())
+  }
+  @Test
+  fun `isWinningPlay is always false`() {
+    val deck = Deck()
+    val hand = Hand()
+    assertFalse(rules.isWinningPlay(deck, hand))
+  }
+  @Test
+  fun `setNextTurn is true`() {
+    assertTrue(rules.setNextTurn(Hand()))
   }
 }

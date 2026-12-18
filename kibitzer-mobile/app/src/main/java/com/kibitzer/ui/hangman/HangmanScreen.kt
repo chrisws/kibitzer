@@ -50,10 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kibitzer.game.hangman.HangmanDifficulty
 import com.kibitzer.game.hangman.HangmanGame
+import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.game.hangman.HangmanStatus
-import com.kibitzer.game.hangman.WordCategory
 import com.kibitzer.ui.components.BackButton
 @Composable
 fun HangmanFigure(
@@ -146,14 +145,14 @@ fun HangmanFigure(
 @Composable
 fun HangmanScreen(
   onBack: () -> Unit,
+  initialSettings: HangmanSettings = HangmanSettings.DEFAULT,
 ) {
   val game = remember {
-    HangmanGame().also { it.newGame(WordCategory.MATH, HangmanDifficulty.EASY) }
+    HangmanGame().also { it.newGame(initialSettings.category, initialSettings.difficulty) }
   }
   var version by remember { mutableIntStateOf(0) }
   var message by remember { mutableStateOf("") }
-  var category by remember { mutableStateOf(WordCategory.MATH) }
-  var difficulty by remember { mutableStateOf(HangmanDifficulty.EASY) }
+  var settings by remember { mutableStateOf(initialSettings) }
   var showSetup by remember { mutableStateOf(false) }
   val _version = version
   fun bump() {
@@ -172,36 +171,12 @@ fun HangmanScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
         Text("New Game", style = MaterialTheme.typography.headlineMedium)
-        Text("Category", style = MaterialTheme.typography.titleMedium)
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          WordCategory.entries.forEach { c ->
-            OutlinedButton(
-              onClick = { category = c },
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(c.displayName, fontSize = 11.sp, maxLines = 1)
-            }
-          }
-        }
-        Text("Difficulty", style = MaterialTheme.typography.titleMedium)
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          HangmanDifficulty.entries.forEach { d ->
-            OutlinedButton(
-              onClick = { difficulty = d },
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(d.displayName, fontSize = 12.sp)
-            }
-          }
-        }
+        HangmanSetupControls(
+          settings = settings,
+          onSettingsChange = { settings = it },
+        )
         Button(onClick = {
-          game.newGame(category, difficulty)
+          game.newGame(settings.category, settings.difficulty)
           message = ""
           showSetup = false
           bump()
@@ -324,7 +299,7 @@ fun HangmanScreen(
     if (game.isOver) {
       Button(
         onClick = {
-          game.newGame(category, difficulty)
+          game.newGame(settings.category, settings.difficulty)
           message = ""
           bump()
         },

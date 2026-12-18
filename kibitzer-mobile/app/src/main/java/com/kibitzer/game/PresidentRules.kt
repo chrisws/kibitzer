@@ -16,10 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package com.kibitzer.game
-
-class PresidentRules : Rules() {
+enum class PresidentVariant {
+  PICKUP,
+  SKIP,
+}
+class PresidentRules(
+  val variant: PresidentVariant = PresidentVariant.PICKUP,
+) : Rules() {
+  override fun canSkip(): Boolean = variant == PresidentVariant.SKIP
   override fun canPlay(
     deck: Deck,
     hand: Hand,
@@ -34,20 +39,14 @@ class PresidentRules : Rules() {
     }
     return hand.hasHigher(last, deck.lastSize, ::rank32)
   }
-
   override fun canRevoke(): Boolean = false
-
   override fun clearDiscard(hand: Hand): Boolean =
     hand.has(Card.THREE_CLUBS) ||
       hand.has(Card.TEN_CLUBS) ||
       hand.size == 4
-
   override fun faceDown(): Boolean = false
-
   override fun getRank(): CardRank = ::rank32
-
   override fun handSize(players: Int): Int = 52 / players
-
   override fun isValidPlay(
     deck: Deck,
     hand: Hand,
@@ -81,7 +80,6 @@ class PresidentRules : Rules() {
     )
     return rankOk && sizeOk
   }
-
   override fun findValidCards(
     deck: Deck,
     hand: Hand,
@@ -95,12 +93,10 @@ class PresidentRules : Rules() {
       r == rank32(Card.TWO_CLUBS) || r > lastRank
     }
   }
-
   override fun isWinningPlay(
     deck: Deck,
     hand: Hand,
   ): Boolean = hand.size == 0
-
   override fun invalidReason(
     deck: Deck,
     hand: Hand,
@@ -125,7 +121,6 @@ class PresidentRules : Rules() {
     }
     return "Not a valid play"
   }
-
   private fun rankName(card: Card): String =
     when (card.rank) {
       2 -> "2s"
@@ -143,15 +138,10 @@ class PresidentRules : Rules() {
       14 -> "Aces"
       else -> "?"
     }
-
   override fun name(): String = "President"
-
   override fun url(): String = "https://en.wikipedia.org/wiki/President_(card_game)"
-
   override fun noPlayTakesDiscard(): Boolean = true
-
   override fun setNextTurn(hand: Hand): Boolean = true
-
   override fun pickupExplanation(
     deck: Deck,
     hand: Hand,
@@ -160,7 +150,6 @@ class PresidentRules : Rules() {
     if (last == null) return "no valid plays available"
     return "no rank higher than ${rankName(last)} with ${deck.lastSize} card${if (deck.lastSize != 1) "s" else ""}"
   }
-
   override fun clearExplanation(hand: Hand): String {
     if (hand.has(Card.THREE_CLUBS)) return "3 of clubs — deck cleared"
     if (hand.has(Card.TEN_CLUBS)) return "10 of clubs — deck cleared"

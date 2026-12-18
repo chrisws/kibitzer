@@ -16,29 +16,23 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package com.kibitzer.game
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
 class PresidentRulesTest {
   private val rules = PresidentRules()
-
   @Test
   fun `name is correct`() {
     assertEquals("President", rules.name())
   }
-
   @Test
   fun `handSize divides 52 by players`() {
     assertEquals(26, rules.handSize(2))
     assertEquals(13, rules.handSize(4))
     assertEquals(10, rules.handSize(5))
   }
-
   @Test
   fun `canPlay with empty hand is false`() {
     val deck = Deck()
@@ -46,7 +40,6 @@ class PresidentRulesTest {
     val hand = Hand()
     assertFalse(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay with 2C is always true`() {
     val deck = Deck()
@@ -55,7 +48,6 @@ class PresidentRulesTest {
     hand.add(Card.TWO_CLUBS)
     assertTrue(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay with empty discard is true`() {
     val deck = Deck()
@@ -64,7 +56,6 @@ class PresidentRulesTest {
     hand.add(Card.ACE_SPADES)
     assertTrue(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay requires higher rank than last play`() {
     val deck = Deck()
@@ -72,25 +63,21 @@ class PresidentRulesTest {
     val played = Hand()
     played.add(Card.ACE_SPADES)
     deck.putdown(played)
-
     val hand = Hand()
     hand.add(Card.TWO_CLUBS)
     // 2C is always playable
     assertTrue(rules.canPlay(deck, hand))
-
     val hand2 = Hand()
     hand2.add(Card.THREE_CLUBS)
     // 3 is lower than A in rank32 (A=11, 3=0)
     assertFalse(rules.canPlay(deck, hand2))
   }
-
   @Test
   fun `clearDiscard on 3C`() {
     val hand = Hand()
     hand.add(Card.THREE_CLUBS)
     assertTrue(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 4 cards`() {
     val hand = Hand()
@@ -100,24 +87,20 @@ class PresidentRulesTest {
     hand.add(Card.SEVEN_CLUBS)
     assertTrue(rules.clearDiscard(hand))
   }
-
   @Test
   fun `noPlayTakesDiscard is true`() {
     assertTrue(rules.noPlayTakesDiscard())
   }
-
   @Test
   fun `faceDown is false`() {
     assertFalse(rules.faceDown())
   }
-
   @Test
   fun `isWinningPlay when hand is empty`() {
     val deck = Deck()
     val hand = Hand()
     assertTrue(rules.isWinningPlay(deck, hand))
   }
-
   @Test
   fun `findValidCards with empty discard returns all cards`() {
     val deck = Deck()
@@ -129,7 +112,6 @@ class PresidentRulesTest {
     val valid = rules.findValidCards(deck, hand)
     assertEquals(2, valid.size)
   }
-
   @Test
   fun `findValidCards filters to higher ranks only`() {
     val deck = Deck()
@@ -150,7 +132,6 @@ class PresidentRulesTest {
     assertTrue(valid.contains(Card.TWO_CLUBS))
     assertTrue(valid.contains(Card.TEN_HEARTS))
   }
-
   @Test
   fun `findValidCards returns all when last was 2s`() {
     val deck = Deck()
@@ -163,9 +144,7 @@ class PresidentRulesTest {
     val valid = rules.findValidCards(deck, hand)
     assertEquals(2, valid.size)
   }
-
   // --- invalidReason tests ---
-
   @Test
   fun `invalidReason for empty hand`() {
     val deck = Deck()
@@ -173,7 +152,6 @@ class PresidentRulesTest {
     val hand = Hand()
     assertEquals("You have no cards to play", rules.invalidReason(deck, hand))
   }
-
   @Test
   fun `invalidReason for mixed ranks`() {
     val deck = Deck()
@@ -186,7 +164,6 @@ class PresidentRulesTest {
       }
     assertEquals("All cards must be the same rank", rules.invalidReason(deck, hand))
   }
-
   @Test
   fun `invalidReason for wrong card count`() {
     val deck = Deck()
@@ -201,7 +178,6 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.TEN_CLUBS) }
     assertEquals("You must play 3 cards (last play was 3)", rules.invalidReason(deck, hand))
   }
-
   @Test
   fun `invalidReason for rank too low`() {
     val deck = Deck()
@@ -210,7 +186,6 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.THREE_CLUBS) }
     assertEquals("Your rank is not high enough to beat Aces", rules.invalidReason(deck, hand))
   }
-
   @Test
   fun `invalidReason returns generic for empty discard edge case`() {
     val deck = Deck()
@@ -219,47 +194,38 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.FIVE_CLUBS) }
     assertEquals("Should be valid on an empty discard", rules.invalidReason(deck, hand))
   }
-
   // --- Bug fix: clearDiscard only on exact 3C or 10C ---
-
   @Test
   fun `clearDiscard on 3 of diamonds should NOT clear`() {
     val hand = Hand().apply { add(Card.THREE_DIAMONDS) }
     assertFalse(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 3 of hearts should NOT clear`() {
     val hand = Hand().apply { add(Card.THREE_HEARTS) }
     assertFalse(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 10 of hearts should NOT clear`() {
     val hand = Hand().apply { add(Card.TEN_HEARTS) }
     assertFalse(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 10 of spades should NOT clear`() {
     val hand = Hand().apply { add(Card.TEN_SPADES) }
     assertFalse(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 3 of clubs should clear`() {
     val hand = Hand().apply { add(Card.THREE_CLUBS) }
     assertTrue(rules.clearDiscard(hand))
   }
-
   @Test
   fun `clearDiscard on 10 of clubs should clear`() {
     val hand = Hand().apply { add(Card.TEN_CLUBS) }
     assertTrue(rules.clearDiscard(hand))
   }
-
   // --- Bug fix: isValidPlay count check when last was 2s ---
-
   @Test
   fun `isValidPlay rejects wrong count when last was 2s`() {
     val deck = Deck()
@@ -274,7 +240,6 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.FIVE_CLUBS) }
     assertFalse(rules.isValidPlay(deck, hand))
   }
-
   @Test
   fun `isValidPlay accepts correct count when last was 2s`() {
     val deck = Deck()
@@ -293,9 +258,7 @@ class PresidentRulesTest {
       }
     assertTrue(rules.isValidPlay(deck, hand))
   }
-
   // --- Bug fix: canPlay count check when last was 2s ---
-
   @Test
   fun `canPlay false when last was 2s and no matching count`() {
     val deck = Deck()
@@ -315,7 +278,6 @@ class PresidentRulesTest {
       }
     assertFalse(rules.canPlay(deck, hand))
   }
-
   @Test
   fun `canPlay true when last was 2s and matching count exists`() {
     val deck = Deck()
@@ -334,9 +296,7 @@ class PresidentRulesTest {
       }
     assertTrue(rules.canPlay(deck, hand))
   }
-
   // --- Bug fix: invalidReason for 2s-last-play scenario ---
-
   @Test
   fun `invalidReason for non-2s when last was 2s mentions count`() {
     val deck = Deck()
@@ -350,7 +310,6 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.FIVE_CLUBS) }
     assertEquals("You must play 2 cards (last play was 2s)", rules.invalidReason(deck, hand))
   }
-
   @Test
   fun `invalidReason for 2s hand says 2s are always valid`() {
     val deck = Deck()
@@ -359,26 +318,21 @@ class PresidentRulesTest {
     val hand = Hand().apply { add(Card.TWO_CLUBS) }
     assertEquals("2s are always valid", rules.invalidReason(deck, hand))
   }
-
   @Test
-  fun `canSkip is false`() {
+  fun `canSkip is false for default PICKUP variant`() {
     assertFalse(rules.canSkip())
   }
-
   // --- clearExplanation tests ---
-
   @Test
   fun `clearExplanation for 3 of clubs`() {
     val hand = Hand().apply { add(Card.THREE_CLUBS) }
     assertEquals("3 of clubs — deck cleared", rules.clearExplanation(hand))
   }
-
   @Test
   fun `clearExplanation for 10 of clubs`() {
     val hand = Hand().apply { add(Card.TEN_CLUBS) }
     assertEquals("10 of clubs — deck cleared", rules.clearExplanation(hand))
   }
-
   @Test
   fun `clearExplanation for four of a kind`() {
     val hand =
@@ -389,5 +343,21 @@ class PresidentRulesTest {
         add(Card.FOUR_DIAMONDS)
       }
     assertEquals("four of a kind — deck cleared", rules.clearExplanation(hand))
+  }
+  // --- President variant tests ---
+  @Test
+  fun `PICKUP variant does not allow skip`() {
+    val pickupRules = PresidentRules(PresidentVariant.PICKUP)
+    assertFalse(pickupRules.canSkip())
+  }
+  @Test
+  fun `SKIP variant allows skip`() {
+    val skipRules = PresidentRules(PresidentVariant.SKIP)
+    assertTrue(skipRules.canSkip())
+  }
+  @Test
+  fun `default variant is PICKUP`() {
+    val defaultRules = PresidentRules()
+    assertEquals(PresidentVariant.PICKUP, defaultRules.variant)
   }
 }

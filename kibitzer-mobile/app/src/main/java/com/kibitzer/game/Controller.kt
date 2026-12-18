@@ -40,11 +40,11 @@ class Controller(
 
   fun isGameOver(): Boolean = rooms[0].gameOver
 
-  fun setGame(game: Game) {
+  fun setGame(game: Game, presidentVariant: PresidentVariant = PresidentVariant.PICKUP) {
     currentGame = game
     rooms[0].rules =
       when (game) {
-        Game.PRESIDENT -> PresidentRules()
+        Game.PRESIDENT -> PresidentRules(presidentVariant)
 
         Game.FREE -> FreeRules()
 
