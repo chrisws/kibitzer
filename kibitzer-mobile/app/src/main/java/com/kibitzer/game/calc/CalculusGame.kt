@@ -29,8 +29,12 @@ data class CalcSubmitResult(
  */
 class CalculusGame(
   private val rng: Random = Random.Default,
+  difficulty: CalcDifficulty = CalcDifficulty.DEFAULT,
 ) {
-  private val bank = ProblemBank(rng)
+  private var bank = ProblemBank(rng, difficulty)
+  /** The difficulty level problems are generated for. */
+  val level: CalcDifficulty
+    get() = bank.level
   var currentProblem: Problem? = null
     private set
   var score: Int = 0
@@ -45,9 +49,10 @@ class CalculusGame(
     private set
   var chapter: Chapter = Chapter.LIMITS
     private set
-  /** Start a new game in the given chapter. */
-  fun newGame(chapter: Chapter) {
+  /** Start a new game in the given chapter at the current difficulty. */
+  fun newGame(chapter: Chapter, difficulty: CalcDifficulty = level) {
     this.chapter = chapter
+    bank = ProblemBank(rng, difficulty)
     score = 0
     streak = 0
     answeredCount = 0
@@ -67,7 +72,7 @@ class CalculusGame(
       correctCount += 1
       val base = if (hintsUsed > 0) 10 else 20
       val bonus = if (streak >= 3) (streak * 5).coerceAtMost(50) else 0
-      val delta = base + bonus
+      val delta = (base + bonus) * level.pointMultiplier
       score += delta
       answeredCount += 1
       val msg = buildString {
@@ -104,6 +109,10 @@ class CalculusGame(
   /** Switch to a different chapter and start fresh. */
   fun switchChapter(chapter: Chapter) {
     newGame(chapter)
+  }
+  /** Change difficulty and start fresh in the current chapter. */
+  fun setDifficulty(difficulty: CalcDifficulty) {
+    newGame(chapter, difficulty)
   }
   /** Overall progress: fraction of problems answered correctly. */
   val progress: Double

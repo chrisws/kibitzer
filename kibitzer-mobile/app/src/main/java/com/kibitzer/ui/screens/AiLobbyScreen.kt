@@ -51,11 +51,13 @@ import androidx.compose.ui.unit.sp
 import com.kibitzer.game.AiPlayer
 import com.kibitzer.game.Game
 import com.kibitzer.game.PresidentVariant
+import com.kibitzer.game.calc.CalcDifficulty
 import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
 import com.kibitzer.ui.components.GameDetailsCard
+import com.kibitzer.ui.components.LabelDropdown
 import com.kibitzer.ui.hangman.HangmanSetupControls
 @Composable
 fun AiLobbyScreen(
@@ -65,13 +67,14 @@ fun AiLobbyScreen(
   onBbSetup: () -> Unit,
   onSolitaireStart: () -> Unit,
   onHangmanStart: (HangmanSettings) -> Unit,
-  onCalculusStart: () -> Unit,
+  onCalculusStart: (CalcDifficulty) -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
   var difficulty by remember { mutableStateOf(AiPlayer.Difficulty.MEDIUM) }
   var presidentVariant by remember { mutableStateOf(PresidentVariant.PICKUP) }
   var hangmanSettings by remember { mutableStateOf(HangmanSettings.DEFAULT) }
+  var calcDifficulty by remember { mutableStateOf(CalcDifficulty.DEFAULT) }
   val isSolitaire = state.game == Game.SOLITAIRE
   val isHangman = state.game == Game.HANGMAN
   val isCalculus = state.game == Game.CALCULUS
@@ -123,6 +126,20 @@ fun AiLobbyScreen(
       HangmanSetupControls(
         settings = hangmanSettings,
         onSettingsChange = { hangmanSettings = it },
+      )
+    }
+    if (isCalculus) {
+      LabelDropdown(
+        label = "Difficulty",
+        items = CalcDifficulty.entries.toList(),
+        selected = calcDifficulty,
+        labelOf = { it.displayName },
+        onSelect = { calcDifficulty = it },
+      )
+      Text(
+        text = calcDifficulty.blurb,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
     if (state.game == Game.PRESIDENT) {
@@ -258,7 +275,7 @@ fun AiLobbyScreen(
           when {
             isSolitaire -> onSolitaireStart()
             isHangman -> onHangmanStart(hangmanSettings)
-            isCalculus -> onCalculusStart()
+            isCalculus -> onCalculusStart(calcDifficulty)
             else -> {
               viewModel.startAiGame(
                 state.game,

@@ -18,6 +18,7 @@
  */
 package com.kibitzer.game
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,6 +49,11 @@ class GameTest {
     assertEquals(Game.GO_FISH, Game.fromName("GO_FISH"))
   }
   @Test
+  fun `fromName TILT`() {
+    assertEquals(Game.TILT, Game.fromName("TILT"))
+    assertEquals(Game.TILT, Game.fromName("tilt"))
+  }
+  @Test
   fun `fromName is case insensitive`() {
     assertEquals(Game.PRESIDENT, Game.fromName("president"))
     assertEquals(Game.PRESIDENT, Game.fromName("President"))
@@ -63,16 +69,14 @@ class GameTest {
   @Test
   fun `all games have minPlayers of 2`() {
     for (game in Game.entries) {
-      if (game == Game.SOLITAIRE || game == Game.HANGMAN || game == Game.CALCULUS) continue
+      if (game.kind.isSinglePlayer) continue
       assertEquals(2, game.minPlayers)
     }
   }
   @Test
   fun `all card games have maxPlayers of 6`() {
     for (game in Game.entries) {
-      if (game == Game.BATTLE_BUGS || game == Game.SOLITAIRE ||
-        game == Game.HANGMAN || game == Game.CALCULUS
-      ) continue
+      if (game == Game.BATTLE_BUGS || game.kind.isSinglePlayer) continue
       assertEquals(6, game.maxPlayers)
     }
   }
@@ -83,8 +87,8 @@ class GameTest {
     }
   }
   @Test
-  fun `there are exactly 10 games`() {
-    assertEquals(10, Game.entries.size)
+  fun `there are exactly 11 games`() {
+    assertEquals(11, Game.entries.size)
   }
   @Test
   fun `selectableGames excludes Cheat and Go Fish`() {
@@ -103,10 +107,49 @@ class GameTest {
     assertTrue(Game.selectableGames.contains(Game.SOLITAIRE))
     assertTrue(Game.selectableGames.contains(Game.HANGMAN))
     assertTrue(Game.selectableGames.contains(Game.CALCULUS))
+    assertTrue(Game.selectableGames.contains(Game.TILT))
   }
   @Test
   fun `selectableGames is a subset of entries`() {
     assertTrue(Game.selectableGames.all { it in Game.entries })
     assertTrue(Game.selectableGames.size < Game.entries.size)
+  }
+  @Test
+  fun `every game has a kind`() {
+    for (game in Game.entries) {
+      assertNotNull(game.kind)
+    }
+  }
+  @Test
+  fun `singlePlayerGames matches the kind discriminator`() {
+    assertEquals(Game.entries.filter { it.kind.isSinglePlayer }.toSet(), Game.singlePlayerGames.toSet())
+    assertTrue(Game.singlePlayerGames.all { it.kind.isSinglePlayer })
+  }
+  @Test
+  fun `tilt is single player`() {
+    assertEquals(GameKind.TILT, Game.TILT.kind)
+    assertTrue(Game.TILT.kind.isSinglePlayer)
+    assertEquals(1, Game.TILT.minPlayers)
+    assertEquals(1, Game.TILT.maxPlayers)
+  }
+  @Test
+  fun `card games are not single player`() {
+    assertFalse(Game.PRESIDENT.kind.isSinglePlayer)
+    assertFalse(Game.FREE.kind.isSinglePlayer)
+    assertFalse(Game.CRAZY_EIGHTS.kind.isSinglePlayer)
+    assertFalse(Game.OLD_MAID.kind.isSinglePlayer)
+    assertFalse(Game.CHEAT.kind.isSinglePlayer)
+    assertFalse(Game.GO_FISH.kind.isSinglePlayer)
+  }
+  @Test
+  fun `battle bugs is not single player`() {
+    assertEquals(GameKind.BATTLE_BUGS, Game.BATTLE_BUGS.kind)
+    assertFalse(Game.BATTLE_BUGS.kind.isSinglePlayer)
+  }
+  @Test
+  fun `solitaire hangman and calculus are single player`() {
+    assertTrue(Game.SOLITAIRE.kind.isSinglePlayer)
+    assertTrue(Game.HANGMAN.kind.isSinglePlayer)
+    assertTrue(Game.CALCULUS.kind.isSinglePlayer)
   }
 }

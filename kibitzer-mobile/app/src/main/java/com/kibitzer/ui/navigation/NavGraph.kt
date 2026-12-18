@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.kibitzer.game.Game
+import com.kibitzer.game.calc.CalcDifficulty
 import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.bb.BattleBugsSetupScreen
@@ -63,12 +64,13 @@ object Routes {
   const val BB_SETUP = "bb_setup"
   const val SOLITAIRE = "solitaire"
   const val HANGMAN = "hangman/{category}/{difficulty}"
-  const val CALCULUS = "calculus"
+  const val CALCULUS = "calculus/{difficulty}"
 
   fun gameRules(game: String) = "game_rules/$game"
 
   fun hangman(settings: HangmanSettings) =
     "hangman/${settings.category.name}/${settings.difficulty.name}"
+  fun calculus(difficulty: CalcDifficulty) = "calculus/${difficulty.name}"
 }
 
 @Composable
@@ -97,7 +99,7 @@ fun NavGraph(viewModel: GameViewModel) {
         onBbSetup = { navController.navigate(Routes.BB_SETUP) },
         onSolitaireStart = { navController.navigate(Routes.SOLITAIRE) },
         onHangmanStart = { settings -> navController.navigate(Routes.hangman(settings)) },
-        onCalculusStart = { navController.navigate(Routes.CALCULUS) },
+        onCalculusStart = { difficulty -> navController.navigate(Routes.calculus(difficulty)) },
       )
     }
     composable(Routes.BB_SETUP) {
@@ -125,9 +127,11 @@ fun NavGraph(viewModel: GameViewModel) {
         initialSettings = settings,
       )
     }
-    composable(Routes.CALCULUS) {
+    composable(Routes.CALCULUS) { entry ->
+      val difficulty = CalcDifficulty.fromName(entry.arguments?.getString("difficulty"))
       CalculusScreen(
         onBack = { navController.popBackStack() },
+        initialDifficulty = difficulty,
       )
     }
     composable(Routes.LOBBY) {

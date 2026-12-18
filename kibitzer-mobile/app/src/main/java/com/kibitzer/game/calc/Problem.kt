@@ -27,6 +27,7 @@ data class Problem(
   val answer: String,
   val hints: List<String>,
   val explanation: String,
+  val plot: PlotSpec? = null,
 ) {
   init {
     require(options.contains(answer)) { "options must contain the answer" }

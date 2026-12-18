@@ -40,14 +40,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kibitzer.game.calc.CalcDifficulty
 import com.kibitzer.game.calc.CalculusGame
 import com.kibitzer.game.calc.Chapter
 import com.kibitzer.ui.components.BackButton
+import com.kibitzer.ui.components.LabelDropdown
 @Composable
 fun CalculusScreen(
   onBack: () -> Unit,
+  initialDifficulty: CalcDifficulty = CalcDifficulty.DEFAULT,
 ) {
-  val game = remember { CalculusGame().also { it.newGame(Chapter.LIMITS) } }
+  val game = remember { CalculusGame().also { it.newGame(Chapter.LIMITS, initialDifficulty) } }
   var version by remember { mutableIntStateOf(0) }
   var resultMsg by remember { mutableStateOf("") }
   var hintsShown by remember { mutableStateOf(emptyList<String>()) }
@@ -128,6 +131,27 @@ fun CalculusScreen(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.fillMaxWidth(),
     )
+    // Difficulty selector
+    LabelDropdown(
+      label = "Difficulty",
+      items = CalcDifficulty.entries.toList(),
+      selected = game.level,
+      labelOf = { it.displayName },
+      onSelect = {
+        game.setDifficulty(it)
+        resultMsg = ""
+        hintsShown = emptyList()
+        answered = false
+        showReference = false
+        bump()
+      },
+    )
+    Text(
+      text = game.level.blurb,
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.fillMaxWidth(),
+    )
     // Reference toggle
     OutlinedButton(
       onClick = { showReference = !showReference },
@@ -164,6 +188,9 @@ fun CalculusScreen(
           text = problem.prompt,
           style = MaterialTheme.typography.bodyLarge,
         )
+        problem.plot?.let { plot ->
+          PlotCanvas(spec = plot)
+        }
         if (hintsShown.isNotEmpty()) {
           hintsShown.forEachIndexed { i, h ->
             Text(

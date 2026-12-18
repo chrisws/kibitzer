@@ -22,32 +22,55 @@ import kotlin.random.Random
  * Generates multiple-choice calculus problems for each [Chapter]. A seeded
  * [Random] makes generation deterministic for unit tests.
  */
-class ProblemBank(private val rng: Random = Random.Default) {
+class ProblemBank(
+  private val rng: Random = Random.Default,
+  private val difficulty: CalcDifficulty = CalcDifficulty.DEFAULT,
+) {
+  /** The difficulty level this bank generates problems for. */
+  val level: CalcDifficulty
+    get() = difficulty
   /** Return a fresh random problem from the given chapter. */
-  fun nextProblem(chapter: Chapter): Problem = when (chapter) {
-    Chapter.LIMITS -> pick(listOf(
-      { limitDirectSubstitution() },
-      { limitFactorCancel() },
-      { limitSinOverX() },
-      { limitExponentialE() },
-    ))
-    Chapter.DERIVATIVES -> pick(listOf(
-      { derivativeAtPoint() },
-      { derivativeMonomial() },
-      { derivativeProductRule() },
-    ))
-    Chapter.INTEGRALS -> pick(listOf(
-      { antiderivativeMonomial() },
-      { definiteIntegralPolynomial() },
-      { definiteIntegralLinear() },
-    ))
+  fun nextProblem(chapter: Chapter): Problem = pick(generators(chapter))
+  /**
+   * Generators available for [chapter] at the current difficulty. [EASY] uses
+   * only the original generators; [MEDIUM] and [HARD] unlock the tier-2 ones.
+   */
+  fun generators(chapter: Chapter): List<() -> Problem> {
+    val extra = if (difficulty.extraGenerators) 1 else 0
+    return when (chapter) {
+      Chapter.LIMITS -> listOf(
+        { limitDirectSubstitution() },
+        { limitFactorCancel() },
+        { limitSinOverX() },
+        { limitExponentialE() },
+      ) + tier(extra) { limitRationalAtInfinity() }
+      Chapter.DERIVATIVES -> listOf(
+        { derivativeAtPoint() },
+        { derivativeMonomial() },
+        { derivativeProductRule() },
+      ) + tier(extra) { derivativeQuadratic() }
+      Chapter.INTEGRALS -> listOf(
+        { antiderivativeMonomial() },
+        { definiteIntegralPolynomial() },
+        { definiteIntegralLinear() },
+      ) + tier(extra) { definiteIntegralQuadratic() }
+    }
   }
+  private fun tier(count: Int, gen: () -> Problem): List<() -> Problem> =
+    if (count > 0) listOf(gen) else emptyList()
   private fun pick(gens: List<() -> Problem>): Problem = gens[rng.nextInt(gens.size)]()
+  /**
+   * Random integer coefficient scaled by the current difficulty. At
+   * [CalcDifficulty.EASY] the scale is 1, so generation is byte-for-byte
+   * identical to the original behaviour.
+   */
+  private fun coef(min: Int, max: Int): Int =
+    rng.nextInt(min, max + 1) * difficulty.coefficientScale
   // ---------------------------------------------------------------- LIMITS
   private fun limitDirectSubstitution(): Problem {
-    val a = rng.nextInt(1, 5).toDouble()
-    val c0 = rng.nextInt(-5, 6).toDouble()
-    val c1 = rng.nextInt(-5, 6).toDouble()
+    val a = coef(1, 4).toDouble()
+    val c0 = coef(-5, 5).toDouble()
+    val c1 = coef(-5, 5).toDouble()
     val poly = Polynomial(listOf(c0, c1))
     val value = poly.evaluate(a)
     val prompt = "lim x→${fmt(a)} of (${poly})"
@@ -62,13 +85,15 @@ class ProblemBank(private val rng: Random = Random.Default) {
         "Plug in x = ${fmt(a)}: compute ${poly} at that value.",
       ),
       explanation = "Substitute x = ${fmt(a)}: ${poly} = ${fmt(value)}.",
+      plot = PlotBuilder.limitPlot(poly, a),
     )
   }
   private fun limitFactorCancel(): Problem {
-    val n = rng.nextInt(2, 6)
-    val a = rng.nextInt(2, 5).toDouble()
+    val n = coef(2, 5)
+    val a = coef(2, 4).toDouble()
     val an = Math.pow(a, n.toDouble())
     val value = n * Math.pow(a, (n - 1).toDouble())
+    val quotient = Polynomial((0 until n).map { p -> Math.pow(a, (n - 1 - p).toDouble()) })
     val prompt = "lim x→${fmt(a)} of (x^$n − ${fmt(an)}) / (x − ${fmt(a)})"
     return Problem(
       chapter = Chapter.LIMITS,
@@ -83,6 +108,7 @@ class ProblemBank(private val rng: Random = Random.Default) {
       explanation =
         "(x^$n − ${fmt(an)})/(x − ${fmt(a)}) factors to x^(n−1) + a·x^(n−2) + … ; " +
         "at x = ${fmt(a)} that is $n·${fmt(a)}^(n−1) = ${fmt(value)}.",
+      plot = PlotBuilder.limitPlot(quotient, a),
     )
   }
   private fun limitSinOverX(): Problem = Problem(
@@ -112,11 +138,37 @@ class ProblemBank(private val rng: Random = Random.Default) {
       explanation = "This is the definition of e ≈ ${fmt(e)}.",
     )
   }
+  /**
+   * lim x→∞ of (a·x² + b·x + c) / (d·x²) — the ratio of leading coefficients.
+   * Tier-2 generator, unlocked at [CalcDifficulty.MEDIUM] and above.
+   */
+  private fun limitRationalAtInfinity(): Problem {
+    val a = coef(1, 4).toDouble()
+    val b = coef(-4, 4).toDouble()
+    val c = coef(-4, 4).toDouble()
+    val d = coef(1, 3).toDouble()
+    val poly = Polynomial(listOf(c, b, a))
+    val value = a / d
+    val prompt = "lim x→∞ of (${poly}) / (${fmt(d)}x²)"
+    return Problem(
+      chapter = Chapter.LIMITS,
+      prompt = prompt,
+      options = numericOptions(value, rng),
+      answer = fmt(value),
+      hints = listOf(
+        "Divide the numerator and denominator by the highest power of x.",
+        "Only the x² terms survive; everything else tends to zero.",
+        "The limit is the ratio of leading coefficients: ${fmt(a)}/${fmt(d)} = ${fmt(value)}.",
+      ),
+      explanation = "Leading terms: ${fmt(a)}x² / ${fmt(d)}x² = ${fmt(value)}.",
+      plot = PlotBuilder.functionPlot("f(x) = (${poly}) / (${fmt(d)}x²)", poly, -4.0, 4.0),
+    )
+  }
   // ----------------------------------------------------------- DERIVATIVES
   private fun derivativeAtPoint(): Problem {
-    val n = rng.nextInt(2, 6)
-    val c = rng.nextInt(-5, 6).toDouble()
-    val a = rng.nextInt(1, 4).toDouble()
+    val n = coef(2, 5)
+    val c = coef(-5, 5).toDouble()
+    val a = coef(1, 3).toDouble()
     val poly = Polynomial.monomial(n, c)
     val value = poly.derivative().evaluate(a)
     val prompt = "d/dx of ${poly}, evaluated at x = ${fmt(a)}"
@@ -132,11 +184,12 @@ class ProblemBank(private val rng: Random = Random.Default) {
       ),
       explanation =
         "d/dx ${poly} = ${poly.derivative()}; at x = ${fmt(a)} that is ${fmt(value)}.",
+      plot = PlotBuilder.derivativePlot(poly, a),
     )
   }
   private fun derivativeMonomial(): Problem {
-    val n = rng.nextInt(2, 6)
-    val c = rng.nextInt(2, 9).toDouble()
+    val n = coef(2, 5)
+    val c = coef(2, 8).toDouble()
     val poly = Polynomial.monomial(n, c)
     val correct = poly.derivative()
     return Problem(
@@ -150,11 +203,12 @@ class ProblemBank(private val rng: Random = Random.Default) {
         "d/dx [${poly}] = ${correct}.",
       ),
       explanation = "Power rule: d/dx ${poly} = ${correct}.",
+      plot = PlotBuilder.derivativePlot(poly, 1.0),
     )
   }
   private fun derivativeProductRule(): Problem {
-    val a = rng.nextInt(1, 5).toDouble()
-    val b = rng.nextInt(-5, 6).toDouble()
+    val a = coef(1, 4).toDouble()
+    val b = coef(-5, 5).toDouble()
     // x(ax + b) = a·x² + b·x
     val poly = Polynomial(listOf(0.0, b, a))
     val correct = poly.derivative()
@@ -171,12 +225,40 @@ class ProblemBank(private val rng: Random = Random.Default) {
         "d/dx [${poly}] = ${correct}.",
       ),
       explanation = "x(${fmt(a)}x $sign ${fmt(abs(b))}) = ${poly}; d/dx = ${correct}.",
+      plot = PlotBuilder.derivativePlot(poly, 1.0),
+    )
+  }
+  /**
+   * d/dx of a full quadratic a·x² + b·x + c, evaluated at a point. Tier-2
+   * generator, unlocked at [CalcDifficulty.MEDIUM] and above.
+   */
+  private fun derivativeQuadratic(): Problem {
+    val a = coef(1, 4).toDouble()
+    val b = coef(-4, 4).toDouble()
+    val c = coef(-4, 4).toDouble()
+    val at = coef(1, 3).toDouble()
+    val poly = Polynomial(listOf(c, b, a))
+    val derived = poly.derivative()
+    val value = derived.evaluate(at)
+    val prompt = "d/dx of ${poly}, evaluated at x = ${fmt(at)}"
+    return Problem(
+      chapter = Chapter.DERIVATIVES,
+      prompt = prompt,
+      options = numericOptions(value, rng),
+      answer = fmt(value),
+      hints = listOf(
+        "Differentiate term by term with the power rule.",
+        "d/dx [a·x² + b·x + c] = 2a·x + b.",
+        "At x = ${fmt(at)}: 2(${fmt(a)})(${fmt(at)}) + ${fmt(b)} = ${fmt(value)}.",
+      ),
+      explanation = "f'(x) = ${derived}; f'(${fmt(at)}) = ${fmt(value)}.",
+      plot = PlotBuilder.derivativePlot(poly, at),
     )
   }
   // ------------------------------------------------------------- INTEGRALS
   private fun antiderivativeMonomial(): Problem {
-    val n = rng.nextInt(1, 5)
-    val c = rng.nextInt(2, 9).toDouble()
+    val n = coef(1, 4)
+    val c = coef(2, 8).toDouble()
     val poly = Polynomial.monomial(n, c)
     val correct = poly.antiderivative()
     return Problem(
@@ -193,10 +275,10 @@ class ProblemBank(private val rng: Random = Random.Default) {
     )
   }
   private fun definiteIntegralPolynomial(): Problem {
-    val c1 = rng.nextInt(-4, 5).toDouble()
-    val c2 = rng.nextInt(-4, 5).toDouble()
-    val a = rng.nextInt(0, 3).toDouble()
-    val b = a + rng.nextInt(1, 4)
+    val c1 = coef(-4, 4).toDouble()
+    val c2 = coef(-4, 4).toDouble()
+    val a = coef(0, 2).toDouble()
+    val b = a + coef(1, 3)
     val poly = Polynomial(listOf(c1, c2))
     val value = poly.definiteIntegral(a, b)
     val prompt = "∫ from ${fmt(a)} to ${fmt(b)} of (${poly}) dx"
@@ -211,13 +293,14 @@ class ProblemBank(private val rng: Random = Random.Default) {
         "F(x) = ${poly.antiderivative()}. Evaluate F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
       ),
       explanation = "F(x) = ${poly.antiderivative()}; F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
+      plot = PlotBuilder.integralPlot(poly, a, b),
     )
   }
   private fun definiteIntegralLinear(): Problem {
-    val m = rng.nextInt(-4, 5).toDouble()
-    val k = rng.nextInt(-4, 5).toDouble()
-    val a = rng.nextInt(0, 3).toDouble()
-    val b = a + rng.nextInt(1, 4)
+    val m = coef(-4, 4).toDouble()
+    val k = coef(-4, 4).toDouble()
+    val a = coef(0, 2).toDouble()
+    val b = a + coef(1, 3)
     val poly = Polynomial(listOf(k, m))
     val value = poly.definiteIntegral(a, b)
     val prompt = "∫ from ${fmt(a)} to ${fmt(b)} of (${fmt(m)}x ${if (k < 0) "−" else "+"} " +
@@ -233,6 +316,34 @@ class ProblemBank(private val rng: Random = Random.Default) {
         "F(${fmt(b)}) − F(${fmt(a)}) = ${fmt(value)}.",
       ),
       explanation = "Antiderivative = ${poly.antiderivative()}; value = ${fmt(value)}.",
+      plot = PlotBuilder.integralPlot(poly, a, b),
+    )
+  }
+  /**
+   * Integral of a·x² + b·x + c from lo to hi, exact via the antiderivative.
+   * Tier-2 generator, unlocked at [CalcDifficulty.MEDIUM] and above.
+   */
+  private fun definiteIntegralQuadratic(): Problem {
+    val a = coef(1, 3).toDouble()
+    val b = coef(-4, 4).toDouble()
+    val c = coef(-4, 4).toDouble()
+    val lo = coef(0, 2).toDouble()
+    val hi = lo + coef(1, 2)
+    val poly = Polynomial(listOf(c, b, a))
+    val value = poly.definiteIntegral(lo, hi)
+    val prompt = "∫ from ${fmt(lo)} to ${fmt(hi)} of (${poly}) dx"
+    return Problem(
+      chapter = Chapter.INTEGRALS,
+      prompt = prompt,
+      options = numericOptions(value, rng),
+      answer = fmt(value),
+      hints = listOf(
+        "Use the Fundamental Theorem: F(b) − F(a).",
+        "F(x) = ${poly.antiderivative()}.",
+        "F(${fmt(hi)}) − F(${fmt(lo)}) = ${fmt(value)}.",
+      ),
+      explanation = "F(x) = ${poly.antiderivative()}; value = ${fmt(value)}.",
+      plot = PlotBuilder.integralPlot(poly, lo, hi),
     )
   }
   // --------------------------------------------------------------- helpers

@@ -83,8 +83,20 @@ fun Game.rulesSections(): List<Pair<String, String>> =
     Game.SOLITAIRE -> solitaireRules()
     Game.HANGMAN -> hangmanRules()
     Game.CALCULUS -> calculusRules()
+    Game.TILT -> tiltRules()
   }
 
+private fun tiltRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Tip your phone to roll the ball through a maze. " +
+      "Grab the coins on the way and reach the goal tile to drop to the next level.",
+    "Objective" to "Clear every level of the chosen difficulty.",
+    "Controls" to
+      "Tilt the phone to steer. Tap Recalibrate to treat the current angle as level. " +
+      "Holding the phone flat leaves the ball still.",
+    "Scoring" to "+10 for each coin collected. Coins are not required to clear a level.",
+  )
 private fun solitaireRules(): List<Pair<String, String>> =
   listOf(
     "How to Play" to

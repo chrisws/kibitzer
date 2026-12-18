@@ -51,6 +51,25 @@ object Riemann {
     }
     return total
   }
+  /**
+   * Per-subinterval sample heights for a Riemann sum, in order. The plot
+   * canvas uses these to draw one rectangle per subinterval; [sum] is the
+   * total of `height * width`.
+   */
+  fun heights(f: (Double) -> Double, a: Double, b: Double, n: Int, sample: Sample): List<Double> {
+    require(n > 0) { "need at least one subinterval" }
+    val width = (b - a) / n
+    return (0 until n).map { i ->
+      val x0 = a + i * width
+      val x1 = x0 + width
+      when (sample) {
+        Sample.LEFT -> f(x0)
+        Sample.RIGHT -> f(x1)
+        Sample.MIDPOINT -> f((x0 + x1) / 2)
+        Sample.TRAPEZOID -> (f(x0) + f(x1)) / 2
+      }
+    }
+  }
   /** Absolute error between an estimate and the exact value. */
   fun error(estimate: Double, exact: Double): Double = abs(estimate - exact)
   /** Relative error as a percentage, guarded against a zero exact value. */
