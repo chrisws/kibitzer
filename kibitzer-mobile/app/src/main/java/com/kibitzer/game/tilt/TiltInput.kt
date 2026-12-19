@@ -27,7 +27,7 @@ import kotlin.math.abs
  * level-held phone leaves the ball still.
  *
  * Sign convention, derived from the documented Android baseline of
- * (0, 9.81, 0) when the phone lies flat:
+ * (0, 0, 9.81) when the phone lies flat:
  * - tipping the right edge down makes `rawX` fall, and the ball must roll right,
  *   so the X axis is negated;
  * - tipping the top edge down makes `rawY` fall, and the ball must roll toward
@@ -42,8 +42,20 @@ object TiltInput {
   const val DEAD_ZONE = 0.06
   /** The phone angle captured as "level" for the current game. */
   data class Neutral(val x: Float, val y: Float)
-  /** The documented Android baseline for a phone lying flat on a table. */
-  val FLAT = Neutral(0f, 9.81f)
+  /**
+   * The Android baseline for a phone lying flat on a table, which reads
+   * (0, 0, 9.81): both in-plane axes are zero and gravity sits on Z.
+   *
+   * Only a fallback. A player's grip is almost never flat, so the screen
+   * calibrates from the first real sensor reading instead of this constant.
+   */
+  val FLAT = Neutral(0f, 0f)
+  /**
+   * Pick the baseline for one frame: an explicitly captured [neutral] wins,
+   * otherwise the first real sensor [reading] is adopted. Null means no sensor
+   * data has arrived yet, so the caller should skip the frame.
+   */
+  fun resolve(neutral: Neutral?, reading: Neutral?): Neutral? = neutral ?: reading
   /** Map one raw reading against the baseline. */
   fun map(
     rawX: Float,

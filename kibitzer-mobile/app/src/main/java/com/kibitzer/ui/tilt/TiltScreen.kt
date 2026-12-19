@@ -57,8 +57,9 @@ import com.kibitzer.ui.components.BackButton
  * same speed whatever the display refresh rate. The sensor is polled rather than
  * observed, which keeps hardware events out of the composition.
  *
- * [TiltInput.Neutral] is captured on demand by the Level Phone button so the
- * player can hold the device at any comfortable angle.
+ * The baseline is calibrated from the first real sensor reading, so whatever
+ * angle the player starts at counts as level; the Level Phone button re-captures
+ * it on demand.
  */
 @Composable
 fun TiltScreen(
@@ -72,7 +73,7 @@ fun TiltScreen(
   val game = remember(initialDifficulty) {
     TiltGame(difficulty = initialDifficulty, seed = System.currentTimeMillis())
   }
-  var neutral by remember { mutableStateOf(TiltInput.FLAT) }
+  var neutral by remember { mutableStateOf<TiltInput.Neutral?>(null) }
   var frame by remember { mutableIntStateOf(0) }
   val snapshot = remember(frame) { game.snapshot() }
   LaunchedEffect(sensor, game) {
@@ -83,7 +84,14 @@ fun TiltScreen(
         val now = withFrameNanos { it }
         val seconds = ((now - last) / 1_000_000_000.0).coerceIn(0.0, TiltPhysics.MAX_STEP)
         last = now
-        game.update(sensor.reading(neutral), seconds)
+        val baseline = TiltInput.resolve(neutral, sensor.calibrated())
+        if (baseline == null) {
+          continue
+        }
+        if (neutral == null) {
+          neutral = baseline
+        }
+        game.update(sensor.reading(baseline), seconds)
         frame++
       }
     } finally {

@@ -18,6 +18,7 @@
  */
 package com.kibitzer.game.tilt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 class TiltInputTest {
   private val flat = TiltInput.Neutral(0f, 0f)
@@ -57,7 +58,25 @@ class TiltInputTest {
     assertEquals(TiltVector(1.0, 1.0), TiltInput.map(0f, 0f, tilted))
   }
   @Test
-  fun `the documented flat baseline maps to zero`() {
-    assertEquals(TiltVector.ZERO, TiltInput.map(0f, 9.81f, TiltInput.FLAT))
+  fun `the flat baseline is the flat on table reading`() {
+    assertEquals(TiltInput.Neutral(0f, 0f), TiltInput.FLAT)
+  }
+  @Test
+  fun `a hardcoded baseline cannot cover every grip`() {
+    assertEquals(TiltVector(0.0, 1.0), TiltInput.map(0f, 9.81f, TiltInput.FLAT))
+  }
+  @Test
+  fun `an explicit baseline wins over the sensor reading`() {
+    val explicit = TiltInput.Neutral(1f, 2f)
+    assertEquals(explicit, TiltInput.resolve(explicit, TiltInput.Neutral(3f, 4f)))
+  }
+  @Test
+  fun `the first sensor reading is adopted when no baseline is set`() {
+    val reading = TiltInput.Neutral(3f, 4f)
+    assertEquals(reading, TiltInput.resolve(null, reading))
+  }
+  @Test
+  fun `no baseline and no reading leaves the frame unstepped`() {
+    assertNull(TiltInput.resolve(null, null))
   }
 }

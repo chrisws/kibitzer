@@ -36,12 +36,15 @@ class TiltSensor(private val manager: SensorManager) {
   private var rawX = 0f
   @Volatile
   private var rawY = 0f
+  @Volatile
+  private var received = false
   private val listener = object : SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
       if (event.values.size >= 2) {
         rawX = event.values[0]
         rawY = event.values[1]
-    }
+        received = true
+      }
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) { }
   }
@@ -61,4 +64,12 @@ class TiltSensor(private val manager: SensorManager) {
   fun reading(neutral: TiltInput.Neutral): TiltVector = TiltInput.map(rawX, rawY, neutral)
   /** The raw values right now, for use as a fresh baseline. */
   fun current(): TiltInput.Neutral = TiltInput.Neutral(rawX, rawY)
+  /**
+   * The raw values as a baseline, or null when no event has arrived yet.
+   *
+   * Callers use this to calibrate on the first real reading rather than on the
+   * zero values the fields start with, which would pin an axis at full tilt.
+   */
+  fun calibrated(): TiltInput.Neutral? =
+    if (received) TiltInput.Neutral(rawX, rawY) else null
 }
