@@ -69,4 +69,40 @@ class TiltLevelTest {
     assertEquals(first.maze.render(), second.maze.render())
     assertEquals(first.coins, second.coins)
   }
+  @Test
+  fun `the goal is open and reachable for every difficulty and level`() {
+    for (difficulty in TiltDifficulty.entries) {
+      for (level in 1..difficulty.totalLevels) {
+        for (seed in 1..25) {
+          val created = TiltLevel.create(difficulty, level, Random(seed.toLong()))
+          val maze = created.maze
+          assertFalse("goal walled off", maze.isWall(created.goal.column, created.goal.row))
+          assertEquals("goal unreachable", maze.openTiles().size, reachable(maze, created.start))
+        }
+      }
+    }
+  }
+  /** Flood fill from [start] across open tiles; returns how many were reached. */
+  private fun reachable(maze: TiltMaze, start: TiltCell): Int {
+    val seen = mutableSetOf(start)
+    val stack = ArrayDeque<TiltCell>()
+    stack.addLast(start)
+    while (stack.isNotEmpty()) {
+      val cell = stack.removeLast()
+      for (next in neighbours(cell)) {
+        val open = maze.inBounds(next.column, next.row) && !maze.isWall(next.column, next.row)
+        if (open && next !in seen) {
+          seen.add(next)
+          stack.addLast(next)
+        }
+      }
+    }
+    return seen.size
+  }
+  private fun neighbours(cell: TiltCell): List<TiltCell> = listOf(
+    TiltCell(cell.column, cell.row - 1),
+    TiltCell(cell.column, cell.row + 1),
+    TiltCell(cell.column - 1, cell.row),
+    TiltCell(cell.column + 1, cell.row),
+  )
 }

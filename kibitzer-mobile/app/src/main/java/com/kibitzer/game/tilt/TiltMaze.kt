@@ -88,14 +88,18 @@ class TiltMaze(
       val bounded = value.coerceAtLeast(3)
       return if (bounded % 2 == 0) bounded + 1 else bounded
     }
-    /** Recursive backtracker: every cell is visited exactly once. */
+    /**
+     * Recursive backtracker: every cell is visited exactly once. The current
+     * cell is peeked, not popped, so a dead end backtracks to the previous cell
+     * on the stack instead of abandoning the walk.
+     */
     private fun carve(tiles: BooleanArray, width: Int, height: Int, random: Random) {
       val stack = ArrayDeque<Int>()
       val start = width + 1
       tiles[start] = false
       stack.addLast(start)
       while (stack.isNotEmpty()) {
-        val current = stack.removeLast()
+        val current = stack.last()
         val column = current % width
         val row = current / width
         val next = unvisitedNeighbor(tiles, width, height, column, row, random)
@@ -103,6 +107,8 @@ class TiltMaze(
           tiles[next.row * width + next.column] = false
           tiles[((row + next.row) / 2) * width + ((column + next.column) / 2)] = false
           stack.addLast(next.row * width + next.column)
+        } else {
+          stack.removeLast()
         }
       }
     }

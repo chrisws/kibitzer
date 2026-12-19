@@ -48,6 +48,20 @@ class TiltMazeTest {
     assertEquals(maze.openTiles().size, reachable(maze))
   }
   @Test
+  fun `every odd cell is carved`() {
+    val maze = TiltMaze.generate(11, 11, Random(3))
+    for (row in 1 until maze.rows - 1 step 2) {
+      for (column in 1 until maze.columns - 1 step 2) {
+        assertFalse(maze.isWall(column, row))
+      }
+    }
+  }
+  @Test
+  fun `the far inner corner is always open`() {
+    val maze = TiltMaze.generate(9, 9, Random(8))
+    assertFalse(maze.isWall(maze.columns - 2, maze.rows - 2))
+  }
+  @Test
   fun `open tiles never touch the border`() {
     val maze = TiltMaze.generate(9, 9, Random(4))
     assertTrue(
