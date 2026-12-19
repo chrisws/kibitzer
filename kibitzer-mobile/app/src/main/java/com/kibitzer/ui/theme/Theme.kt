@@ -38,6 +38,8 @@ private val DarkColorScheme =
     onTertiary = CardBlack,
     onBackground = CardFace,
     onSurface = CardFace,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkOnSurfaceVariant,
   )
 
 private val LightColorScheme =
@@ -52,6 +54,8 @@ private val LightColorScheme =
     onTertiary = CardBlack,
     onBackground = CardBlack,
     onSurface = CardBlack,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightOnSurfaceVariant,
   )
 
 @Composable

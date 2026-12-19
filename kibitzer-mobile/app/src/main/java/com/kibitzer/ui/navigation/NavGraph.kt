@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import com.kibitzer.game.Game
 import com.kibitzer.game.calc.CalcDifficulty
 import com.kibitzer.game.hangman.HangmanSettings
+import com.kibitzer.game.tilt.TiltDifficulty
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.bb.BattleBugsSetupScreen
 import com.kibitzer.ui.screens.AboutScreen
@@ -46,6 +47,7 @@ import com.kibitzer.ui.calc.CalculusScreen
 import com.kibitzer.ui.screens.SettingsScreen
 import com.kibitzer.ui.hangman.HangmanScreen
 import com.kibitzer.ui.sol.SolitaireScreen
+import com.kibitzer.ui.tilt.TiltScreen
 
 object Routes {
   const val HOME = "home"
@@ -65,12 +67,14 @@ object Routes {
   const val SOLITAIRE = "solitaire"
   const val HANGMAN = "hangman/{category}/{difficulty}"
   const val CALCULUS = "calculus/{difficulty}"
+  const val TILT = "tilt/{difficulty}"
 
   fun gameRules(game: String) = "game_rules/$game"
 
   fun hangman(settings: HangmanSettings) =
     "hangman/${settings.category.name}/${settings.difficulty.name}"
   fun calculus(difficulty: CalcDifficulty) = "calculus/${difficulty.name}"
+  fun tilt(difficulty: TiltDifficulty) = "tilt/${difficulty.name}"
 }
 
 @Composable
@@ -100,6 +104,7 @@ fun NavGraph(viewModel: GameViewModel) {
         onSolitaireStart = { navController.navigate(Routes.SOLITAIRE) },
         onHangmanStart = { settings -> navController.navigate(Routes.hangman(settings)) },
         onCalculusStart = { difficulty -> navController.navigate(Routes.calculus(difficulty)) },
+        onTiltStart = { difficulty -> navController.navigate(Routes.tilt(difficulty)) },
       )
     }
     composable(Routes.BB_SETUP) {
@@ -130,6 +135,13 @@ fun NavGraph(viewModel: GameViewModel) {
     composable(Routes.CALCULUS) { entry ->
       val difficulty = CalcDifficulty.fromName(entry.arguments?.getString("difficulty"))
       CalculusScreen(
+        onBack = { navController.popBackStack() },
+        initialDifficulty = difficulty,
+      )
+    }
+    composable(Routes.TILT) { entry ->
+      val difficulty = TiltDifficulty.fromName(entry.arguments?.getString("difficulty"))
+      TiltScreen(
         onBack = { navController.popBackStack() },
         initialDifficulty = difficulty,
       )

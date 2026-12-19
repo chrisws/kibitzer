@@ -50,9 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kibitzer.game.AiPlayer
 import com.kibitzer.game.Game
+import com.kibitzer.game.GameKind
 import com.kibitzer.game.PresidentVariant
 import com.kibitzer.game.calc.CalcDifficulty
 import com.kibitzer.game.hangman.HangmanSettings
+import com.kibitzer.game.tilt.TiltDifficulty
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.model.SettingsManager
 import com.kibitzer.ui.components.BackButton
@@ -68,6 +70,7 @@ fun AiLobbyScreen(
   onSolitaireStart: () -> Unit,
   onHangmanStart: (HangmanSettings) -> Unit,
   onCalculusStart: (CalcDifficulty) -> Unit,
+  onTiltStart: (TiltDifficulty) -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
@@ -75,9 +78,8 @@ fun AiLobbyScreen(
   var presidentVariant by remember { mutableStateOf(PresidentVariant.PICKUP) }
   var hangmanSettings by remember { mutableStateOf(HangmanSettings.DEFAULT) }
   var calcDifficulty by remember { mutableStateOf(CalcDifficulty.DEFAULT) }
-  val isSolitaire = state.game == Game.SOLITAIRE
-  val isHangman = state.game == Game.HANGMAN
-  val isCalculus = state.game == Game.CALCULUS
+  var tiltDifficulty by remember { mutableStateOf(TiltDifficulty.DEFAULT) }
+  val kind = state.game.kind
   Column(
     modifier =
       Modifier
@@ -122,13 +124,13 @@ fun AiLobbyScreen(
     // --- Game details ---
     GameDetailsCard(game = state.game)
     Spacer(modifier = Modifier.height(8.dp))
-    if (isHangman) {
+    if (kind == GameKind.HANGMAN) {
       HangmanSetupControls(
         settings = hangmanSettings,
         onSettingsChange = { hangmanSettings = it },
       )
     }
-    if (isCalculus) {
+    if (kind == GameKind.CALCULUS) {
       LabelDropdown(
         label = "Difficulty",
         items = CalcDifficulty.entries.toList(),
@@ -138,6 +140,20 @@ fun AiLobbyScreen(
       )
       Text(
         text = calcDifficulty.blurb,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    if (kind == GameKind.TILT) {
+      LabelDropdown(
+        label = "Difficulty",
+        items = TiltDifficulty.entries.toList(),
+        selected = tiltDifficulty,
+        labelOf = { it.displayName },
+        onSelect = { tiltDifficulty = it },
+      )
+      Text(
+        text = tiltDifficulty.blurb,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -171,7 +187,7 @@ fun AiLobbyScreen(
         }
       }
     }
-    if (!isSolitaire && !isHangman && !isCalculus) {
+    if (!kind.isSinglePlayer) {
       // --- AI player count ---
       val isBb = state.game == Game.BATTLE_BUGS
       Text(
@@ -273,9 +289,10 @@ fun AiLobbyScreen(
       Button(
         onClick = {
           when {
-            isSolitaire -> onSolitaireStart()
-            isHangman -> onHangmanStart(hangmanSettings)
-            isCalculus -> onCalculusStart(calcDifficulty)
+            kind == GameKind.SOLITAIRE -> onSolitaireStart()
+            kind == GameKind.HANGMAN -> onHangmanStart(hangmanSettings)
+            kind == GameKind.CALCULUS -> onCalculusStart(calcDifficulty)
+            kind == GameKind.TILT -> onTiltStart(tiltDifficulty)
             else -> {
               viewModel.startAiGame(
                 state.game,
