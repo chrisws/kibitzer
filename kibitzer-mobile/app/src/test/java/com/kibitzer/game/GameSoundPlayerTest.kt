@@ -62,6 +62,8 @@ class GameSoundPlayerTest {
     val expected = listOf(
       GameSoundPlayer.TILT_COIN,
       GameSoundPlayer.TILT_POTION,
+      GameSoundPlayer.TILT_GEM,
+      GameSoundPlayer.TILT_FOOD,
       GameSoundPlayer.TILT_GHOST,
       GameSoundPlayer.TILT_LEVEL,
       GameSoundPlayer.TILT_GAME_OVER,

@@ -61,11 +61,24 @@ class TiltLevelTest {
   @Test
   fun `pickups never overlap each other`() {
     val level = TiltLevel.create(TiltDifficulty.HARD, 3, Random(8))
-    val all = level.coins.toSet() + level.items.toSet() + level.ghostSpawns.map { it.cell }.toSet()
-    assertEquals(
-      level.coins.size + level.items.size + level.ghostSpawns.size,
-      all.size,
-    )
+    val all = level.coins.toSet() +
+      level.items.toSet() +
+      level.gems.toSet() +
+      level.food.toSet() +
+      level.ghostSpawns.map { it.cell }.toSet()
+    val expected = level.coins.size + level.items.size + level.gems.size +
+      level.food.size + level.ghostSpawns.size
+    assertEquals(expected, all.size)
+  }
+  @Test
+  fun `gems and food are open, unique and away from start`() {
+    val level = TiltLevel.create(TiltDifficulty.MEDIUM, 2, Random(21))
+    assertEquals(TiltLevel.GEMS_PER_LEVEL, level.gems.size)
+    assertEquals(TiltLevel.FOOD_PER_LEVEL, level.food.size)
+    val pickups = level.gems + level.food
+    assertTrue(pickups.none { it == level.start || it == level.goal })
+    assertTrue(pickups.all { !level.maze.isWall(it.column, it.row) })
+    assertEquals(pickups.size, pickups.toSet().size)
   }
   @Test
   fun `ghost spawns are open, unique and far from the start`() {

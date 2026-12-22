@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import android.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import com.kibitzer.game.tilt.TiltCell
 import com.kibitzer.game.tilt.TiltGhost
@@ -44,12 +45,17 @@ object TiltGlyphs {
   const val COIN = "\uD83E\uDE99"
   /** A health potion. */
   const val POTION = "\u2764\uFE0F"
+  /** A gem: a temporary speed boost. */
+  const val GEM = "\uD83D\uDC8E"
+  /** Food: temporary sluggishness. */
+  const val FOOD = "\uD83C\uDF56"
 }
 /** Glyph size as a fraction of a tile. */
 private const val GLYPH_SCALE = 0.78f
 /**
- * Draws a [TiltSnapshot]: maze walls, the goal, the coins and potions still to
- * collect, the ghosts, and the player.
+ * Draws a [TiltSnapshot]: maze walls, the goal, the coins, potions, gems and
+ * food still to collect, the ghosts, and the player. A halo around the player
+ * shows which power-up is active.
  *
  * Everything movable is drawn as an emoji glyph centred on its tile, so the
  * board reads as a dungeon rather than a set of coloured squares. The board is
@@ -67,6 +73,8 @@ fun TiltCanvas(
   val goalColor = MaterialTheme.colorScheme.tertiary
   val pickupColor = MaterialTheme.colorScheme.primary
   val actorColor = MaterialTheme.colorScheme.error
+  val boostColor = MaterialTheme.colorScheme.tertiary
+  val slowColor = MaterialTheme.colorScheme.secondary
   Canvas(
     modifier = modifier
       .fillMaxWidth()
@@ -78,10 +86,14 @@ fun TiltCanvas(
     drawGlyph(TiltGlyphs.GOAL, board.center(snapshot.goal), board.tile, goalColor)
     snapshot.coins.forEach { drawPickup(TiltGlyphs.COIN, it, board, pickupColor) }
     snapshot.items.forEach { drawPickup(TiltGlyphs.POTION, it, board, pickupColor) }
+    snapshot.gems.forEach { drawPickup(TiltGlyphs.GEM, it, board, pickupColor) }
+    snapshot.food.forEach { drawPickup(TiltGlyphs.FOOD, it, board, pickupColor) }
     snapshot.ghosts.forEach { drawGhost(it, board, actorColor) }
+    val playerCenter = board.center(snapshot.ball.x, snapshot.ball.y)
+    drawEffectRing(snapshot, playerCenter, board.tile, boostColor, slowColor)
     drawGlyph(
       text = TiltGlyphs.PLAYER,
-      center = board.center(snapshot.ball.x, snapshot.ball.y),
+      center = playerCenter,
       tile = board.tile,
       color = actorColor,
     )
@@ -135,6 +147,26 @@ private fun DrawScope.drawPickup(
   color: Color,
 ) {
   drawGlyph(glyph, board.center(cell), board.tile, color)
+}
+/** Halo around the player while a power-up is active, tinted by its kind. */
+private fun DrawScope.drawEffectRing(
+  snapshot: TiltSnapshot,
+  center: Offset,
+  tile: Float,
+  boostColor: Color,
+  slowColor: Color,
+) {
+  val color = when {
+    snapshot.boostSeconds > 0.0 -> boostColor
+    snapshot.slowSeconds > 0.0 -> slowColor
+    else -> return
+  }
+  drawCircle(
+    color = color,
+    radius = tile * 0.46f,
+    center = center,
+    style = Stroke(width = tile * 0.08f),
+  )
 }
 private fun DrawScope.drawGhost(
   ghost: TiltGhost,

@@ -75,6 +75,7 @@
     "disable_save_on_exit": false,
     "disable_write_validate": true,
     "disable_patch_validate": true,
+    "disable_overwrite_validate": false,
     "val_write_size_warn": 5000,
     "enabled_backups": false
   },

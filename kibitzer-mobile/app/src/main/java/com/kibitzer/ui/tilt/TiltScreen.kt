@@ -159,6 +159,8 @@ private fun playTiltSound(event: TiltEvent) {
   when (event) {
     TiltEvent.COIN -> sounds.playTiltCoin()
     TiltEvent.POTION -> sounds.playTiltPotion()
+    TiltEvent.GEM -> sounds.playTiltGem()
+    TiltEvent.FOOD -> sounds.playTiltFood()
     TiltEvent.GHOST_HIT -> sounds.playTiltGhost()
     TiltEvent.LEVEL_CLEARED -> sounds.playTiltLevel()
     TiltEvent.WON -> sounds.playTiltLevel()

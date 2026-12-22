@@ -33,6 +33,8 @@ class TiltGameTest {
     level: Int,
     coins: List<TiltCell> = listOf(TiltCell(3, 1)),
     items: List<TiltCell> = emptyList(),
+    gems: List<TiltCell> = emptyList(),
+    food: List<TiltCell> = emptyList(),
     ghosts: List<TiltGhostSpawn> = emptyList(),
   ): TiltLevel {
     val columns = 7
@@ -42,7 +44,17 @@ class TiltGameTest {
       tiles[rows / 2 * columns + column] = false
     }
     val maze = TiltMaze(columns, rows, tiles)
-    return TiltLevel(level, maze, TiltCell(1, 1), TiltCell(5, 1), coins, items, ghosts)
+    return TiltLevel(
+      level,
+      maze,
+      TiltCell(1, 1),
+      TiltCell(5, 1),
+      coins,
+      items,
+      gems,
+      food,
+      ghosts,
+    )
   }
   private fun fixedSource(): TiltLevelSource = TiltLevelSource { corridor(it) }
   /** Roll right until a level is cleared; false if the goal was never reached. */
@@ -233,5 +245,80 @@ class TiltGameTest {
     assertEquals(TiltStatus.PLAYING, snapshot.status)
     assertEquals(1, snapshot.level)
     assertFalse(snapshot.ghosts.isEmpty())
+  }
+  @Test
+  fun `a gem boosts the ball and emits an event`() {
+    val events = mutableListOf<TiltEvent>()
+    val game = TiltGame(
+      TiltDifficulty.EASY,
+      1L,
+      TiltLevelSource { corridor(it, coins = emptyList(), gems = listOf(TiltCell(3, 1))) },
+      onEvent = { events.add(it) },
+    )
+    assertTrue(rollTo(game, TiltCell(3, 1)))
+    assertTrue(TiltEvent.GEM in events)
+    assertTrue(game.snapshot().boostSeconds > 0.0)
+    assertEquals(TiltGame.GEM_VALUE, game.currentScore)
+    assertEquals(0, game.snapshot().gems.size)
+  }
+  @Test
+  fun `food slows the ball and emits an event`() {
+    val events = mutableListOf<TiltEvent>()
+    val game = TiltGame(
+      TiltDifficulty.EASY,
+      1L,
+      TiltLevelSource { corridor(it, coins = emptyList(), food = listOf(TiltCell(3, 1))) },
+      onEvent = { events.add(it) },
+    )
+    assertTrue(rollTo(game, TiltCell(3, 1)))
+    assertTrue(TiltEvent.FOOD in events)
+    assertTrue(game.snapshot().slowSeconds > 0.0)
+    assertEquals(TiltGame.FOOD_VALUE, game.currentScore)
+    assertEquals(0, game.snapshot().food.size)
+  }
+  @Test
+  fun `a gem cancels sluggishness`() {
+    val game = TiltGame(
+      TiltDifficulty.EASY,
+      1L,
+      TiltLevelSource {
+        corridor(
+          it,
+          coins = emptyList(),
+          food = listOf(TiltCell(3, 1)),
+          gems = listOf(TiltCell(4, 1)),
+        )
+      },
+    )
+    assertTrue(rollTo(game, TiltCell(3, 1)))
+    assertTrue(game.snapshot().slowSeconds > 0.0)
+    assertTrue(rollTo(game, TiltCell(4, 1)))
+    val snapshot = game.snapshot()
+    assertEquals(0.0, snapshot.slowSeconds, 1e-9)
+    assertTrue(snapshot.boostSeconds > 0.0)
+  }
+  @Test
+  fun `the boost expires after its duration`() {
+    val game = TiltGame(
+      TiltDifficulty.EASY,
+      1L,
+      TiltLevelSource { corridor(it, coins = emptyList(), gems = listOf(TiltCell(3, 1))) },
+    )
+    assertTrue(rollTo(game, TiltCell(3, 1)))
+    assertTrue(game.snapshot().boostSeconds > 0.0)
+    idle(game, 200)
+    assertEquals(0.0, game.snapshot().boostSeconds, 1e-9)
+  }
+  @Test
+  fun `reset clears any active power-up`() {
+    val game = TiltGame(
+      TiltDifficulty.EASY,
+      1L,
+      TiltLevelSource { corridor(it, coins = emptyList(), gems = listOf(TiltCell(3, 1))) },
+    )
+    assertTrue(rollTo(game, TiltCell(3, 1)))
+    game.reset()
+    assertEquals(0.0, game.snapshot().boostSeconds, 1e-9)
+    assertEquals(0.0, game.snapshot().slowSeconds, 1e-9)
   }
 }

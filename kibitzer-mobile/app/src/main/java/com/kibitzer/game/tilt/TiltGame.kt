@@ -42,6 +42,8 @@ enum class TiltStatus {
 enum class TiltEvent {
   COIN,
   POTION,
+  GEM,
+  FOOD,
   GHOST_HIT,
   LEVEL_CLEARED,
   GAME_OVER,
@@ -61,7 +63,13 @@ data class TiltSnapshot(
   val goal: TiltCell,
   val coins: List<TiltCell>,
   val items: List<TiltCell>,
+  val gems: List<TiltCell>,
+  val food: List<TiltCell>,
   val ghosts: List<TiltGhost>,
+  /** Seconds of speed boost left, zero when none is active. */
+  val boostSeconds: Double,
+  /** Seconds of sluggishness left, zero when none is active. */
+  val slowSeconds: Double,
   /** Transient status line, null once it has faded. */
   val message: String?,
 )
@@ -79,13 +87,16 @@ class TiltRandomLevelSource(
 }
 /**
  * Tilt game state: roll a ball through [difficulty.totalLevels] maze levels
- * while dodging ghosts and collecting coins and health items.
+ * while dodging ghosts and collecting coins, health items, gems and food.
  *
  * [update] advances the physics and resolves everything on the board. Reaching
  * the goal loads the next level straight away and reports it as a status
  * message rather than pausing; a ghost contact costs one health and returns the
  * ball to the start with a short grace period. The run ends only on [WON] or
  * [GAME_OVER].
+ *
+ * Gems boost the ball and food slows it for [BOOST_SECONDS] and [SLOW_SECONDS]
+ * seconds; collecting one cancels the other, so the effects never stack.
  *
  * Levels come from an injected [TiltLevelSource], so a seeded source reproduces
  * a game exactly in tests.
@@ -103,6 +114,8 @@ class TiltGame(
     val ghosts: List<TiltGhost>,
     val takenCoins: Set<TiltCell>,
     val takenItems: Set<TiltCell>,
+    val takenGems: Set<TiltCell>,
+    val takenFood: Set<TiltCell>,
   )
   private val random = Random(seed + GHOST_SEED_OFFSET)
   private var run: RunState = newRun(1)
@@ -113,6 +126,8 @@ class TiltGame(
   private var message: String? = null
   private var messageSeconds: Double = 0.0
   private var graceSeconds: Double = GRACE_SECONDS
+  private var boostSeconds: Double = 0.0
+  private var slowSeconds: Double = 0.0
   val currentLevel: Int
     get() = run.level.level
   val currentScore: Int
@@ -136,12 +151,14 @@ class TiltGame(
     if (safeDt <= 0.0) {
       return
     }
-    val moved = TiltPhysics.step(run.ball, tilt, safeDt, run.level.maze, difficulty.physics())
+    val moved = TiltPhysics.step(run.ball, tilt, safeDt, run.level.maze, physicsConfig())
     val ghosts = TiltGhostMovement.stepAll(run.ghosts, safeDt, run.level.maze, moved, random)
     run = run.copy(ball = moved, ghosts = ghosts)
     tick(safeDt)
     collectCoins()
     collectItems()
+    collectGems()
+    collectFood()
     checkGhosts()
     checkGoal()
   }
@@ -155,6 +172,8 @@ class TiltGame(
     message = null
     messageSeconds = 0.0
     graceSeconds = GRACE_SECONDS
+    boostSeconds = 0.0
+    slowSeconds = 0.0
   }
   fun snapshot(): TiltSnapshot = TiltSnapshot(
     level = run.level.level,
@@ -168,7 +187,11 @@ class TiltGame(
     goal = run.level.goal,
     coins = run.level.coins.filter { it !in run.takenCoins },
     items = run.level.items.filter { it !in run.takenItems },
+    gems = run.level.gems.filter { it !in run.takenGems },
+    food = run.level.food.filter { it !in run.takenFood },
     ghosts = run.ghosts,
+    boostSeconds = boostSeconds,
+    slowSeconds = slowSeconds,
     message = message,
   )
   private fun newRun(levelNumber: Int): RunState {
@@ -179,15 +202,19 @@ class TiltGame(
       ghosts = created.spawnGhosts(),
       takenCoins = emptySet(),
       takenItems = emptySet(),
+      takenGems = emptySet(),
+      takenFood = emptySet(),
     )
   }
-  /** Count down the status message and the post-hit grace period. */
+  /** Count down the status message, the grace period and the power-up effects. */
   private fun tick(dt: Double) {
     messageSeconds = (messageSeconds - dt).coerceAtLeast(0.0)
     if (messageSeconds == 0.0) {
       message = null
     }
     graceSeconds = (graceSeconds - dt).coerceAtLeast(0.0)
+    boostSeconds = (boostSeconds - dt).coerceAtLeast(0.0)
+    slowSeconds = (slowSeconds - dt).coerceAtLeast(0.0)
   }
   private fun collectCoins() {
     val hit = run.level.coins.firstOrNull { it !in run.takenCoins && inTile(it) }
@@ -209,6 +236,42 @@ class TiltGame(
     } else {
       announce("Potion! +$ITEM_VALUE")
     }
+  }
+  /** A gem speeds the ball up, cancelling any sluggishness in progress. */
+  private fun collectGems() {
+    val hit = run.level.gems.firstOrNull { it !in run.takenGems && inTile(it) } ?: return
+    run = run.copy(takenGems = run.takenGems + hit)
+    score += GEM_VALUE
+    slowSeconds = 0.0
+    boostSeconds = BOOST_SECONDS
+    onEvent(TiltEvent.GEM)
+    announce("Gem! Speed boost!")
+  }
+  /** Food slows the ball down, cancelling any boost in progress. */
+  private fun collectFood() {
+    val hit = run.level.food.firstOrNull { it !in run.takenFood && inTile(it) } ?: return
+    run = run.copy(takenFood = run.takenFood + hit)
+    score += FOOD_VALUE
+    boostSeconds = 0.0
+    slowSeconds = SLOW_SECONDS
+    onEvent(TiltEvent.FOOD)
+    announce("Food! Slowed down!")
+  }
+  /**
+   * Physics for this step, with the active power-up scaling acceleration and
+   * top speed. The two effects cancel, so at most one is ever applied.
+   */
+  private fun physicsConfig(): TiltPhysicsConfig {
+    val base = difficulty.physics()
+    val multiplier = when {
+      boostSeconds > 0.0 -> BOOST_MULTIPLIER
+      slowSeconds > 0.0 -> SLOW_MULTIPLIER
+      else -> 1.0
+    }
+    return base.copy(
+      acceleration = base.acceleration * multiplier,
+      maxSpeed = base.maxSpeed * multiplier,
+    )
   }
   /** A ghost contact costs health, unless the grace period is still running. */
   private fun checkGhosts() {
@@ -261,8 +324,20 @@ class TiltGame(
     const val COIN_VALUE = 10
     /** Points awarded per health item. */
     const val ITEM_VALUE = 5
+    /** Points awarded per gem. */
+    const val GEM_VALUE = 15
+    /** Points awarded per food. */
+    const val FOOD_VALUE = 5
     /** Points awarded for clearing a level. */
     const val LEVEL_BONUS = 50
+    /** Seconds a gem's speed boost lasts. */
+    const val BOOST_SECONDS = 4.0
+    /** Seconds food's sluggishness lasts. */
+    const val SLOW_SECONDS = 4.0
+    /** Acceleration and top speed multiplier while boosted. */
+    const val BOOST_MULTIPLIER = 1.6
+    /** Acceleration and top speed multiplier while slowed. */
+    const val SLOW_MULTIPLIER = 0.6
     /** Seconds of immunity after a ghost hit or a level change. */
     const val GRACE_SECONDS = 1.5
     /** Seconds a status message stays on screen. */

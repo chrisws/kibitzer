@@ -46,6 +46,8 @@ class GameSoundPlayer(
     // Tilt game effects.
     const val TILT_COIN = "tilt_coin.wav"
     const val TILT_POTION = "tilt_potion.wav"
+    const val TILT_GEM = "tilt_gem.wav"
+    const val TILT_FOOD = "tilt_food.wav"
     const val TILT_GHOST = "tilt_ghost.wav"
     const val TILT_LEVEL = "tilt_level.wav"
     const val TILT_GAME_OVER = "tilt_gameover.wav"
@@ -66,6 +68,8 @@ class GameSoundPlayer(
       HIT,
       TILT_COIN,
       TILT_POTION,
+      TILT_GEM,
+      TILT_FOOD,
       TILT_GHOST,
       TILT_LEVEL,
       TILT_GAME_OVER,
@@ -109,6 +113,8 @@ class GameSoundPlayer(
         HIT to R.raw.hit,
         TILT_COIN to R.raw.tilt_coin,
         TILT_POTION to R.raw.tilt_potion,
+        TILT_GEM to R.raw.tilt_gem,
+        TILT_FOOD to R.raw.tilt_food,
         TILT_GHOST to R.raw.tilt_ghost,
         TILT_LEVEL to R.raw.tilt_level,
         TILT_GAME_OVER to R.raw.tilt_gameover,
@@ -140,6 +146,10 @@ class GameSoundPlayer(
   fun playTiltCoin(volume: Float = 0.7f) = play(TILT_COIN, volume)
 
   fun playTiltPotion(volume: Float = 0.7f) = play(TILT_POTION, volume)
+
+  fun playTiltGem(volume: Float = 0.7f) = play(TILT_GEM, volume)
+
+  fun playTiltFood(volume: Float = 0.7f) = play(TILT_FOOD, volume)
 
   fun playTiltGhost(volume: Float = 0.7f) = play(TILT_GHOST, volume)
 
