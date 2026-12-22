@@ -42,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kibitzer.model.HighScore
@@ -149,7 +148,7 @@ fun ScoreCard(
       CardDefaults.cardColors(
         containerColor =
           if (rank <= 3) {
-            Color(0xFFFFF8E1)
+            MaterialTheme.colorScheme.surfaceVariant
           } else {
             MaterialTheme.colorScheme.surface
           },
@@ -191,7 +190,7 @@ fun ScoreCard(
       Text(
         text = "${score.score}",
         style = MaterialTheme.typography.headlineMedium,
-        color = Color(0xFFFFC107),
+        color = MaterialTheme.colorScheme.tertiary,
         fontWeight = FontWeight.Bold,
       )
     }

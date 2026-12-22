@@ -32,12 +32,18 @@ class Deck {
   val packSize: Int get() = pack.size
   val discardSize: Int get() = discard.size
 
+  /** Shuffles a full 52-card pack. */
   fun shuffle() {
+    shuffle(Card.entries.toList())
+  }
+
+  /** Shuffles [cards] into the pack — used for reduced decks such as Old Maid. */
+  fun shuffle(cards: List<Card>) {
     discard.clear()
     lastPlay = null
     lastSize = 0
     pack.clear()
-    for (card in Card.entries) {
+    for (card in cards) {
       pack.add(card)
     }
     for (i in pack.size - 1 downTo 1) {

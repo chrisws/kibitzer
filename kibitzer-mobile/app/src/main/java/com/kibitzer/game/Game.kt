@@ -29,6 +29,7 @@ enum class GameKind {
   HANGMAN,
   CALCULUS,
   TILT,
+  LUNAR_LANDER,
   ;
   /** True when the game runs on its own screen with no AI opponents. */
   val isSinglePlayer: Boolean
@@ -112,6 +113,13 @@ enum class Game(
     1,
     1,
     kind = GameKind.TILT,
+  ),
+  LUNAR_LANDER(
+    "Land the lunar module on the moon's surface. Use thrusters to control descent " +
+      "and avoid crashing. Single player.",
+    1,
+    1,
+    kind = GameKind.LUNAR_LANDER,
   ),
   ;
   companion object {

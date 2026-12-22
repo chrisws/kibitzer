@@ -478,11 +478,22 @@ class AiPlayer(
     return "skip:"
   }
 
+  /**
+   * Discards every complete pair in hand, or sends an empty selection to draw
+   * a card when no pairs remain.
+   */
   private fun oldMaidMove(
     controller: Controller,
     player: Player,
     room: Room,
-  ): String = "putd:[]"
+  ): String {
+    val pairs = OldMaidRules.pairedCards(player.hand)
+    if (pairs.isEmpty()) {
+      return "putd:[]"
+    }
+    val hand = Hand().apply { pairs.forEach { add(it) } }
+    return "putd:${hand.toJson()}"
+  }
 
   private fun goFishMove(
     controller: Controller,

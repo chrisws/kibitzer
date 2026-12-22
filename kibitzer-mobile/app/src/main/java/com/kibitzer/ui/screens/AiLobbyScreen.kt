@@ -71,6 +71,7 @@ fun AiLobbyScreen(
   onHangmanStart: (HangmanSettings) -> Unit,
   onCalculusStart: (CalcDifficulty) -> Unit,
   onTiltStart: (TiltDifficulty) -> Unit,
+  onLanderStart: () -> Unit,
 ) {
   val state by viewModel.state.collectAsState()
   var numAiPlayers by remember { mutableStateOf(1) }
@@ -293,6 +294,7 @@ fun AiLobbyScreen(
             kind == GameKind.HANGMAN -> onHangmanStart(hangmanSettings)
             kind == GameKind.CALCULUS -> onCalculusStart(calcDifficulty)
             kind == GameKind.TILT -> onTiltStart(tiltDifficulty)
+            kind == GameKind.LUNAR_LANDER -> onLanderStart()
             else -> {
               viewModel.startAiGame(
                 state.game,

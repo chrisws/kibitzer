@@ -56,7 +56,7 @@ fun HomeScreen(
     )
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-      text = "Card games over Bluetooth",
+      text = "Play games over Bluetooth",
       style = MaterialTheme.typography.bodyLarge,
     )
     Spacer(modifier = Modifier.height(48.dp))

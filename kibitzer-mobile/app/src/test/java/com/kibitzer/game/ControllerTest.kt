@@ -630,4 +630,109 @@ class ControllerTest {
       message.contains(card.name),
     )
   }
+
+  @Test
+  fun `free game ends when a player plays their last card`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.FREE)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("nicn:Alice", id1)
+    ctrl.handle("nicn:Bob", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    val alice = ctrl.findSession(id1)!!
+    val bob = ctrl.findSession(id2)!!
+    while (alice.hand.size > 1) {
+      bob.hand.add(alice.hand.pop())
+    }
+    ctrl.rooms[0].turn = id1
+
+    val card = alice.hand.peek()
+    val msg = ctrl.handle("putd:${Hand().apply { add(card) }.toJson()}", id1)
+
+    assertEquals("cards", msg.id)
+    assertTrue("Free game should end on an empty hand", ctrl.isGameOver())
+    assertEquals(-1, ctrl.getCurrentTurn())
+    assertTrue(msg.data.toString().contains("(Alice) won the round!"))
+  }
+
+  @Test
+  fun `old maid deal keeps only one two in play`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.OLD_MAID)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    val inPlay =
+      ctrl.findSession(id1)!!.hand.toList() + ctrl.findSession(id2)!!.hand.toList()
+    assertEquals(1, inPlay.count { it.rank == 2 })
+    assertTrue(inPlay.contains(OldMaidRules.OLD_MAID))
+  }
+
+  @Test
+  fun `old maid deal discards every complete pair`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.OLD_MAID)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    assertTrue(OldMaidRules.pairedCards(ctrl.findSession(id1)!!.hand).isEmpty())
+    assertTrue(OldMaidRules.pairedCards(ctrl.findSession(id2)!!.hand).isEmpty())
+  }
+
+  @Test
+  fun `drawFromNeighbour takes from the lowest-slot opponent`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.OLD_MAID)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    val alice = ctrl.findSession(id1)!!
+    val bob = ctrl.findSession(id2)!!
+    alice.hand.clear()
+    bob.hand.clear()
+    bob.hand.add(Card.KING_CLUBS)
+
+    val card = ctrl.drawFromNeighbour(alice)
+
+    assertNotNull(card)
+    assertEquals(Card.KING_CLUBS, card)
+    assertTrue(alice.hand.has(Card.KING_CLUBS))
+    assertFalse(bob.hand.has(Card.KING_CLUBS))
+  }
+
+  @Test
+  fun `drawFromNeighbour returns null when no opponent holds cards`() {
+    val ctrl = Controller()
+    ctrl.setGame(Game.OLD_MAID)
+    val id1 = ctrl.createSession()
+    val id2 = ctrl.createSession()
+    ctrl.handle("join:0", id1)
+    ctrl.handle("join:1", id2)
+    ctrl.handle("shuf:", id1)
+    ctrl.handle("deal:", id1)
+
+    val alice = ctrl.findSession(id1)!!
+    val bob = ctrl.findSession(id2)!!
+    alice.hand.clear()
+    bob.hand.clear()
+
+    assertNull(ctrl.drawFromNeighbour(alice))
+  }
 }

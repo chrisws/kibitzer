@@ -62,10 +62,11 @@ class Controller(
         // Solitaire doesn't use the card rules system
         Game.SOLITAIRE -> PresidentRules()
 
-        // Hangman, Calculus and Tilt don't use the card rules system
+        // Hangman, Calculus, Tilt and Lunar Lander don't use the card rules system
         Game.HANGMAN -> PresidentRules()
         Game.CALCULUS -> PresidentRules()
         Game.TILT -> PresidentRules()
+        Game.LUNAR_LANDER -> PresidentRules()
       }
     rooms[0].cheatState = CheatState()
     rooms[0].activeSuit = null
@@ -78,6 +79,35 @@ class Controller(
   }
 
   fun getCurrentGame(): Game = currentGame
+
+  /** Builds a "cards" state message for [player] in [room]. */
+  fun stateMessage(
+    player: Player?,
+    room: Int,
+    message: String,
+  ): Message = cardsMessage(player, room, message)
+
+  /** Ends the round and declares [player] the winner. */
+  fun endRound(player: Player): Message = gameover(player)
+
+  /**
+   * Draws one card from the lowest-slot opponent still holding cards.
+   * Returns null when no opponent can donate.
+   */
+  fun drawFromNeighbour(player: Player): Card? {
+    val room = rooms[player.room]
+    val donors =
+      room.slots
+        .mapNotNull { sid -> sid.takeIf { it != -1 } }
+        .mapNotNull { sid -> findSession(sid) }
+        .filter {
+          it.state == PlayerState.DEALT && it.sessionId != player.sessionId && it.hand.size > 0
+        }.sortedBy { it.slot }
+    val donor = donors.firstOrNull() ?: return null
+    val card = donor.hand.pop()
+    player.hand.add(card)
+    return card
+  }
 
   // --- Session management ---
 
@@ -265,7 +295,7 @@ class Controller(
       return Message("message", "select your avatar!")
     }
     val room = rooms[player.room]
-    room.deck.shuffle()
+    room.deck.shuffle(deckFor(room.rules))
     room.gameOver = false
     room.turnCount = 0
     for (p in players) {
@@ -296,7 +326,7 @@ class Controller(
     val cardsPerPlayer = room.rules.handSize(numPlayers)
 
     if (room.rules is OldMaidRules) {
-      room.deck.shuffle()
+      room.deck.shuffle(deckFor(room.rules))
       // Deal all 49 cards out
       var idx = 0
       while (room.deck.packSize > 0) {
@@ -317,7 +347,7 @@ class Controller(
         }
       }
     } else {
-      room.deck.shuffle()
+      room.deck.shuffle(deckFor(room.rules))
       activePlayers.forEach { p ->
         room.deck.deal(p.hand, cardsPerPlayer)
         p.hand.sort(room.rules.getRank())
@@ -559,6 +589,14 @@ class Controller(
   }
 
   // --- Helpers ---
+
+  /** The cards [rules] should be played with — Old Maid uses a reduced 49-card deck. */
+  private fun deckFor(rules: Rules): List<Card> =
+    if (rules is OldMaidRules) {
+      OldMaidRules.DECK_CARDS
+    } else {
+      Card.entries.toList()
+    }
 
   private fun nextTurn(room: Int): Int {
     val roomObj = rooms[room]

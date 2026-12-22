@@ -57,7 +57,7 @@ class FreeRules : Rules() {
   override fun isWinningPlay(
     deck: Deck,
     hand: Hand,
-  ): Boolean = false
+  ): Boolean = hand.size == 0
 
   override fun name(): String = "Rules Free"
 

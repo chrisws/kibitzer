@@ -84,6 +84,7 @@ fun Game.rulesSections(): List<Pair<String, String>> =
     Game.HANGMAN -> hangmanRules()
     Game.CALCULUS -> calculusRules()
     Game.TILT -> tiltRules()
+    Game.LUNAR_LANDER -> lunarLanderRules()
   }
 
 private fun tiltRules(): List<Pair<String, String>> =
@@ -97,6 +98,21 @@ private fun tiltRules(): List<Pair<String, String>> =
       "Holding the phone flat leaves the ball still.",
     "Scoring" to "+10 for each coin collected. Coins are not required to clear a level.",
   )
+
+private fun lunarLanderRules(): List<Pair<String, String>> =
+  listOf(
+    "How to Play" to
+      "Land the lunar module on the moon's surface. Use thrusters to control descent " +
+      "and rotate to keep the lander upright.",
+    "Objective" to "Land safely with low speed and minimal tilt.",
+    "Controls" to
+      "Use the on-screen buttons: left arrow rotates left, flame icon applies thrust, " +
+      "right arrow rotates right. Watch your fuel and speed gauges.",
+    "Scoring" to
+      "+100 for landing safely, bonus for remaining fuel and slow descent speed. " +
+      "Each level adds 50 points. Crash and lose!",
+  )
+
 private fun solitaireRules(): List<Pair<String, String>> =
   listOf(
     "How to Play" to

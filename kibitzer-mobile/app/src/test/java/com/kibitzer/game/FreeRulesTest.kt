@@ -120,9 +120,17 @@ class FreeRulesTest {
     assertFalse(rules.faceDown())
   }
   @Test
-  fun `isWinningPlay is always false`() {
+  fun `isWinningPlay is true when hand is empty`() {
     val deck = Deck()
-    val hand = Hand()
+    assertTrue(rules.isWinningPlay(deck, Hand()))
+  }
+  @Test
+  fun `isWinningPlay is false while cards remain`() {
+    val deck = Deck()
+    val hand =
+      Hand().apply {
+        add(Card.ACE_SPADES)
+      }
     assertFalse(rules.isWinningPlay(deck, hand))
   }
   @Test

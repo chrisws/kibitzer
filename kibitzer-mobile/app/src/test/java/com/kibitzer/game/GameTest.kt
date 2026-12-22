@@ -87,8 +87,8 @@ class GameTest {
     }
   }
   @Test
-  fun `there are exactly 11 games`() {
-    assertEquals(11, Game.entries.size)
+  fun `there are exactly 12 games`() {
+    assertEquals(12, Game.entries.size)
   }
   @Test
   fun `selectableGames excludes Cheat and Go Fish`() {

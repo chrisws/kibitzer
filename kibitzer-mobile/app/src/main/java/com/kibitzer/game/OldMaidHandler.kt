@@ -19,50 +19,82 @@
 
 package com.kibitzer.game
 
+/**
+ * Drives Old Maid turns.
+ *
+ * A turn is one of two things:
+ *  - discarding one or more complete pairs from the hand, or
+ *  - drawing a single card from an opponent when no pairs remain.
+ *
+ * The round ends as soon as a single player still holds cards; that player
+ * is stuck with the Old Maid and loses the round.
+ */
 class OldMaidHandler : GameHandler {
   override fun handlePutdown(
     controller: Controller,
     player: Player,
     hand: Hand,
   ): Message {
-    // Old Maid: "play" means finding pairs in hand
-    // Pairs are found automatically - scan hand for matching ranks
-    val pairs = findPairs(player.hand)
-    if (pairs.isEmpty()) {
-      return Message("message", "${player.name()} has no pairs")
+    val selected = hand.cards
+    if (selected.isEmpty()) {
+      return drawTurn(controller, player)
     }
-    // Remove all pairs from hand
-    for ((a, b) in pairs) {
-      player.hand.remove(a)
-      player.hand.remove(b)
+    if (selected.any { it !in player.hand.cards }) {
+      return Message("message", "${player.name()} does not hold all selected cards")
     }
-    // Check if player has the Old Maid
-    if (player.hand.has(OldMaidRules.OLD_MAID)) {
-      // Player loses - they have the Old Maid
-      // Game continues until only one player has cards
+    if (!OldMaidRules.isAllPairs(hand)) {
+      return Message("message", "${player.name()} can only discard complete pairs")
     }
-    // Draw one card from a random opponent
-    val room = controller.let { null } // controller doesn't expose rooms directly for handler
-    // Turn advancement is handled by Controller.setNextTurn
-    return Message(
-      "cards",
-      """{"message":"${player.name()} discarded ${pairs.size} pair(s)","hand":${player.hand.toJson()}}""",
+
+    player.hand.remove(hand)
+    val pairs = selected.size / 2
+    finishIfOver(controller)?.let { return it }
+    if (player.hand.size == 0) {
+      return controller.stateMessage(player, player.room, "${player.name()} is out of cards")
+    }
+    return controller.stateMessage(
+      player,
+      player.room,
+      "${player.name()} discarded $pairs pair${if (pairs != 1) "s" else ""}",
     )
   }
 
-  private fun findPairs(hand: Hand): List<Pair<Card, Card>> {
-    val pairs = mutableListOf<Pair<Card, Card>>()
-    val seen = mutableMapOf<Int, Card>()
-    for (card in hand.toList()) {
-      val rank = rank2A(card)
-      val prev = seen[rank]
-      if (prev != null) {
-        pairs.add(prev to card)
-        seen.remove(rank)
-      } else {
-        seen[rank] = card
-      }
+  /** Draws one card from an opponent because the player has no pairs left. */
+  private fun drawTurn(
+    controller: Controller,
+    player: Player,
+  ): Message {
+    val card = controller.drawFromNeighbour(player)
+    if (card == null) {
+      return finishIfOver(controller)
+        ?: Message("message", "${player.name()} has no pairs and no cards to draw")
     }
-    return pairs
+    return controller.stateMessage(
+      player,
+      player.room,
+      "${player.name()} had no pairs — drew ${card.code}",
+    )
   }
+
+  /**
+   * Ends the round when exactly one player still holds cards.
+   * Returns null while more than one player remains in the game.
+   */
+  private fun finishIfOver(controller: Controller): Message? {
+    val room = controller.rooms[0]
+    val active = activePlayers(controller, room)
+    val holding = active.filter { it.hand.size > 0 }
+    if (holding.size != 1) return null
+    val safe = active.filter { it.hand.size == 0 }.minByOrNull { it.slot }
+    return controller.endRound(safe ?: holding.first())
+  }
+
+  private fun activePlayers(
+    controller: Controller,
+    room: Room,
+  ): List<Player> =
+    room.slots
+      .mapNotNull { sid -> sid.takeIf { it != -1 } }
+      .mapNotNull { sid -> controller.findSession(sid) }
+      .filter { it.state == PlayerState.DEALT }
 }

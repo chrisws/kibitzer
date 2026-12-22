@@ -49,6 +49,7 @@ import com.kibitzer.ui.screens.SettingsScreen
 import com.kibitzer.ui.hangman.HangmanScreen
 import com.kibitzer.ui.sol.SolitaireScreen
 import com.kibitzer.ui.tilt.TiltScreen
+import com.kibitzer.ui.lander.LanderScreen
 
 object Routes {
   const val HOME = "home"
@@ -70,6 +71,7 @@ object Routes {
   const val CALCULUS = "calculus/{difficulty}"
   const val CALC_EXPERIMENT = "calc_experiment/{difficulty}"
   const val TILT = "tilt/{difficulty}"
+  const val LUNAR_LANDER = "lunar_lander"
 
   fun gameRules(game: String) = "game_rules/$game"
 
@@ -108,6 +110,7 @@ fun NavGraph(viewModel: GameViewModel) {
         onHangmanStart = { settings -> navController.navigate(Routes.hangman(settings)) },
         onCalculusStart = { difficulty -> navController.navigate(Routes.calculus(difficulty)) },
         onTiltStart = { difficulty -> navController.navigate(Routes.tilt(difficulty)) },
+        onLanderStart = { navController.navigate(Routes.LUNAR_LANDER) },
       )
     }
     composable(Routes.BB_SETUP) {
@@ -155,6 +158,11 @@ fun NavGraph(viewModel: GameViewModel) {
       TiltScreen(
         onBack = { navController.popBackStack() },
         initialDifficulty = difficulty,
+      )
+    }
+    composable(Routes.LUNAR_LANDER) {
+      LanderScreen(
+        onBack = { navController.popBackStack() },
       )
     }
     composable(Routes.LOBBY) {
