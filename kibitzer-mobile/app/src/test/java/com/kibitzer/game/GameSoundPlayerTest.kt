@@ -25,48 +25,25 @@ import org.junit.Test
 
 class GameSoundPlayerTest {
   @Test
-  fun `all sound constants are mp3 files`() {
-    val sounds =
-      listOf(
-        GameSoundPlayer.EXPLOSION_SMALL,
-        GameSoundPlayer.EXPLOSION_LARGE,
-        GameSoundPlayer.RADAR_ALERT,
-        GameSoundPlayer.RADAR_PING,
-        GameSoundPlayer.LASER,
-        GameSoundPlayer.HIT,
+  fun `sound files have a supported extension`() {
+    for (sound in GameSoundPlayer.SOUND_FILES) {
+      assertTrue(
+        "Expected .mp3 or .wav but got: $sound",
+        sound.endsWith(".mp3") || sound.endsWith(".wav"),
       )
-    for (sound in sounds) {
-      assertTrue("Expected .mp3 but got: $sound", sound.endsWith(".mp3"))
     }
   }
 
   @Test
   fun `sound constants are non-empty`() {
-    val sounds =
-      listOf(
-        GameSoundPlayer.EXPLOSION_SMALL,
-        GameSoundPlayer.EXPLOSION_LARGE,
-        GameSoundPlayer.RADAR_ALERT,
-        GameSoundPlayer.RADAR_PING,
-        GameSoundPlayer.LASER,
-        GameSoundPlayer.HIT,
-      )
-    for (sound in sounds) {
+    for (sound in GameSoundPlayer.SOUND_FILES) {
       assertTrue("Sound name should not be empty", sound.isNotEmpty())
     }
   }
 
   @Test
   fun `sound constants are unique`() {
-    val sounds =
-      listOf(
-        GameSoundPlayer.EXPLOSION_SMALL,
-        GameSoundPlayer.EXPLOSION_LARGE,
-        GameSoundPlayer.RADAR_ALERT,
-        GameSoundPlayer.RADAR_PING,
-        GameSoundPlayer.LASER,
-        GameSoundPlayer.HIT,
-      )
+    val sounds = GameSoundPlayer.SOUND_FILES
     assertEquals(sounds.size, sounds.toSet().size)
   }
 
@@ -78,5 +55,23 @@ class GameSoundPlayerTest {
   @Test
   fun `radar alert differs from radar ping`() {
     assertTrue(GameSoundPlayer.RADAR_ALERT != GameSoundPlayer.RADAR_PING)
+  }
+
+  @Test
+  fun `tilt and hangman effects are registered`() {
+    val expected = listOf(
+      GameSoundPlayer.TILT_COIN,
+      GameSoundPlayer.TILT_POTION,
+      GameSoundPlayer.TILT_GHOST,
+      GameSoundPlayer.TILT_LEVEL,
+      GameSoundPlayer.TILT_GAME_OVER,
+      GameSoundPlayer.HANGMAN_CORRECT,
+      GameSoundPlayer.HANGMAN_WRONG,
+      GameSoundPlayer.HANGMAN_COLLAPSE,
+      GameSoundPlayer.HANGMAN_WIN,
+    )
+    for (sound in expected) {
+      assertTrue("$sound not registered", sound in GameSoundPlayer.SOUND_FILES)
+    }
   }
 }

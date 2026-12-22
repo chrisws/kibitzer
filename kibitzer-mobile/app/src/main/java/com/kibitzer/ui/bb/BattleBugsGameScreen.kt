@@ -19,7 +19,6 @@
 
 package com.kibitzer.ui.bb
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kibitzer.KibitzerApp
 import com.kibitzer.R
+import com.kibitzer.game.bb.BugReveal
+import com.kibitzer.game.bb.Cell
 import com.kibitzer.game.bb.StateGrid
 import com.kibitzer.model.GameState
 import com.kibitzer.model.GameViewModel
@@ -118,28 +119,13 @@ fun BattleBugsGameScreen(
   val score1 = remember(gridVersion) { bbCtrl.score1 }
   val score2 = remember(gridVersion) { bbCtrl.score2 }
 
-  // Pre-compute bug cell images for defense view
-  val cellImages =
-    remember {
-      val map = mutableMapOf<Triple<Int, Int, Int>, android.graphics.Bitmap>()
-      for (ship in bbCtrl.player1.localFleet.ships) {
-        val full =
-          BitmapFactory.decodeResource(
-            context.resources,
-            shipSpriteRes(context, ship.index, ship.setup / 4),
-          ) ?: continue
-        val cw = full.width / ship.width
-        val ch = full.height / ship.height
-        for (x in ship.left until ship.left + ship.width) {
-          for (y in ship.top until ship.top + ship.height) {
-            val cx = (x - ship.left) * cw
-            val cy = (y - ship.top) * ch
-            map[Triple(ship.sector, x, y)] =
-              android.graphics.Bitmap.createBitmap(full, cx, cy, cw, ch)
-          }
-        }
-      }
-      map
+  // Pre-compute bug cell images: own fleet for the defense view, and the enemy
+  // fleet so that destroyed bugs can be revealed in the attack view.
+  val ownCellImages = remember { buildBugCellImages(context, bbCtrl.player1.localFleet.ships) }
+  val enemyCellImages = remember { buildBugCellImages(context, bbCtrl.player2.localFleet.ships) }
+  val revealedEnemyCells =
+    remember(gridVersion) {
+      BugReveal.revealedCells(bbCtrl.player2.localFleet, bbCtrl.player1.remoteGrid)
     }
 
   Column(
@@ -249,17 +235,17 @@ fun BattleBugsGameScreen(
           }
         },
         cellImage = { x, y ->
-          if (!isAttackView) {
-            val oppState = bbCtrl.player2.remoteGrid.getState(selectedSector, x, y)
-            if (oppState != StateGrid.State.HIT &&
-              oppState != StateGrid.State.MISS
-            ) {
-              cellImages[Triple(selectedSector, x, y)]
-            } else {
-              null
-            }
+          val cell = Cell(selectedSector, x, y)
+          if (isAttackView) {
+            // Reveal the bug that was destroyed so the player sees what they hit
+            if (cell in revealedEnemyCells) enemyCellImages[cell] else null
           } else {
-            null
+            val oppState = bbCtrl.player2.remoteGrid.getState(selectedSector, x, y)
+            if (oppState == StateGrid.State.HIT || oppState == StateGrid.State.MISS) {
+              null
+            } else {
+              ownCellImages[cell]
+            }
           }
         },
       )

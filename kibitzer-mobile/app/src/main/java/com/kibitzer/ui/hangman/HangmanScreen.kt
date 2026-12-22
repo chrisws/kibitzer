@@ -17,6 +17,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package com.kibitzer.ui.hangman
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kibitzer.KibitzerApp
+import com.kibitzer.game.hangman.GuessOutcome
+import com.kibitzer.game.hangman.HangmanAction
 import com.kibitzer.game.hangman.HangmanGame
 import com.kibitzer.game.hangman.HangmanSettings
 import com.kibitzer.game.hangman.HangmanStatus
@@ -57,6 +65,7 @@ import com.kibitzer.ui.components.BackButton
 @Composable
 fun HangmanFigure(
   wrongGuesses: Int,
+  collapse: Float = 0f,
   modifier: Modifier = Modifier,
 ) {
   val sw = 3f
@@ -70,8 +79,12 @@ fun HangmanFigure(
     drawLine(color, Offset(w * 0.15f, h), Offset(w * 0.15f, h * 0.1f), strokeWidth = sw)
     drawLine(color, Offset(w * 0.15f, h * 0.1f), Offset(w * 0.65f, h * 0.1f), strokeWidth = sw)
     drawLine(color, Offset(w * 0.65f, h * 0.1f), Offset(w * 0.65f, h * 0.2f), strokeWidth = sw)
-    // Body parts
     val cx = w * 0.65f
+    if (collapse > 0f) {
+      drawCollapsedBody(cx, w, h, collapse, color, sw, circleStyle)
+      return@Canvas
+    }
+    // Body parts
     val headCenter = Offset(cx, h * 0.28f)
     val headRadius = h * 0.08f
     when (wrongGuesses) {
@@ -142,6 +155,74 @@ fun HangmanFigure(
     }
   }
 }
+/**
+ * Draws the full body collapsing: every part drops toward the floor and scatters
+ * outward so the figure ends up in a crumpled heap. [collapse] runs 0..1.
+ */
+private fun DrawScope.drawCollapsedBody(
+  cx: Float,
+  w: Float,
+  h: Float,
+  collapse: Float,
+  color: Color,
+  sw: Float,
+  circleStyle: Stroke,
+) {
+  val floorY = h * 0.92f
+  val headRadius = h * 0.08f
+  fun fall(x1: Float, y1: Float, x2: Float, y2: Float, drop: Float, scatter: Float) {
+    drawLine(
+      color,
+      Offset(x1 + scatter, y1 + drop),
+      Offset(x2 + scatter, y2 + drop),
+      strokeWidth = sw,
+    )
+  }
+  // Head drops until its base reaches the floor, drifting slightly left.
+  val headDrop = collapse * (floorY - h * 0.36f)
+  val headScatter = collapse * (-w * 0.03f)
+  drawCircle(
+    color,
+    radius = headRadius,
+    center = Offset(cx + headScatter, h * 0.28f + headDrop),
+    style = circleStyle,
+  )
+  // X eyes and tongue travel with the head.
+  fall(w * 0.60f, h * 0.24f, w * 0.64f, h * 0.28f, headDrop, headScatter)
+  fall(w * 0.64f, h * 0.24f, w * 0.60f, h * 0.28f, headDrop, headScatter)
+  fall(w * 0.66f, h * 0.24f, w * 0.70f, h * 0.28f, headDrop, headScatter)
+  fall(w * 0.70f, h * 0.24f, w * 0.66f, h * 0.28f, headDrop, headScatter)
+  fall(cx, h * 0.34f, cx, h * 0.39f, headDrop, headScatter)
+  // Torso drops and drifts right.
+  fall(cx, h * 0.36f, cx, h * 0.65f, collapse * (floorY - h * 0.65f), collapse * (w * 0.02f))
+  // Arms splay outward as they fall.
+  val armDrop = collapse * (floorY - h * 0.55f)
+  fall(cx, h * 0.42f, w * 0.5f, h * 0.55f, armDrop, collapse * (-w * 0.07f))
+  fall(cx, h * 0.42f, w * 0.8f, h * 0.55f, armDrop, collapse * (w * 0.07f))
+  // Legs drop and splay.
+  val legDrop = collapse * (floorY - h * 0.85f)
+  fall(cx, h * 0.65f, w * 0.5f, h * 0.85f, legDrop, collapse * (-w * 0.04f))
+  fall(cx, h * 0.65f, w * 0.8f, h * 0.85f, legDrop, collapse * (w * 0.04f))
+}
+
+/**
+ * Plays the sound effect for a guess. A win or loss overrides the per-letter
+ * blip, so the collapse thud lands exactly as the figure starts to fall.
+ */
+private fun playGuessSound(
+  action: HangmanAction,
+  status: HangmanStatus,
+) {
+  val sounds = KibitzerApp.sounds
+  when {
+    status == HangmanStatus.WON -> sounds.playHangmanWin()
+    status == HangmanStatus.LOST -> sounds.playHangmanCollapse()
+    action.outcome == GuessOutcome.CORRECT -> sounds.playHangmanCorrect()
+    action.outcome == GuessOutcome.WRONG -> sounds.playHangmanWrong()
+    else -> {}
+  }
+}
+
 @Composable
 fun HangmanScreen(
   onBack: () -> Unit,
@@ -191,6 +272,16 @@ fun HangmanScreen(
     return
   }
   val state = game.state
+  val lost = game.isOver && state.status == HangmanStatus.LOST
+  val collapse by animateFloatAsState(
+    targetValue = if (lost) 1f else 0f,
+    animationSpec = if (lost) {
+      tween(durationMillis = 1400, easing = FastOutSlowInEasing)
+    } else {
+      snap()
+    },
+    label = "hangmanCollapse",
+  )
   Column(
     modifier = Modifier
       .fillMaxSize()
@@ -219,6 +310,7 @@ fun HangmanScreen(
     ) {
       HangmanFigure(
         wrongGuesses = state.wrongGuesses,
+        collapse = collapse,
         modifier = Modifier.size(160.dp, 220.dp),
       )
     }
@@ -273,6 +365,7 @@ fun HangmanScreen(
               onClick = {
                 val action = game.guess(letter)
                 message = action.message
+                playGuessSound(action, game.state.status)
                 bump()
               },
               enabled = !guessed && !game.isOver,

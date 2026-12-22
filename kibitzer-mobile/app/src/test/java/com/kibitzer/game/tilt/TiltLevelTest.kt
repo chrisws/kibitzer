@@ -51,6 +51,65 @@ class TiltLevelTest {
     assertEquals(level.coins.size, level.coins.toSet().size)
   }
   @Test
+  fun `health items are open, unique and away from start`() {
+    val level = TiltLevel.create(TiltDifficulty.MEDIUM, 2, Random(7))
+    assertEquals(TiltLevel.ITEMS_PER_LEVEL, level.items.size)
+    assertTrue(level.items.none { it == level.start || it == level.goal })
+    assertTrue(level.items.all { !level.maze.isWall(it.column, it.row) })
+    assertEquals(level.items.size, level.items.toSet().size)
+  }
+  @Test
+  fun `pickups never overlap each other`() {
+    val level = TiltLevel.create(TiltDifficulty.HARD, 3, Random(8))
+    val all = level.coins.toSet() + level.items.toSet() + level.ghostSpawns.map { it.cell }.toSet()
+    assertEquals(
+      level.coins.size + level.items.size + level.ghostSpawns.size,
+      all.size,
+    )
+  }
+  @Test
+  fun `ghost spawns are open, unique and far from the start`() {
+    for (difficulty in TiltDifficulty.entries) {
+      for (level in 1..difficulty.totalLevels) {
+        val created = TiltLevel.create(difficulty, level, Random(11))
+        val cells = created.ghostSpawns.map { it.cell }
+        assertEquals(difficulty.ghostCountFor(level), cells.size)
+        assertEquals(cells.size, cells.toSet().size)
+        assertTrue(cells.all { !created.maze.isWall(it.column, it.row) })
+        assertTrue(
+          "${difficulty.name} level $level",
+          cells.all { manhattan(it, created.start) >= TiltLevel.MIN_GHOST_DISTANCE },
+        )
+      }
+    }
+  }
+  @Test
+  fun `ghost kinds cycle through the pack`() {
+    val level = TiltLevel.create(TiltDifficulty.HARD, 1, Random(12))
+    assertEquals(TiltDifficulty.HARD.ghostCount, level.ghostSpawns.size)
+    assertEquals(
+      level.ghostSpawns.map { it.kind },
+      (0 until level.ghostSpawns.size).map { TiltGhostKind.at(it) },
+    )
+  }
+  @Test
+  fun `spawnGhosts parks one ghost per spawn facing right`() {
+    val level = TiltLevel.create(TiltDifficulty.MEDIUM, 1, Random(13))
+    val ghosts = level.spawnGhosts()
+    assertEquals(level.ghostSpawns.size, ghosts.size)
+    for (index in ghosts.indices) {
+      val ghost = ghosts[index]
+      val spawn = level.ghostSpawns[index]
+      assertEquals(spawn.kind, ghost.kind)
+      assertEquals(spawn.cell, ghost.cell())
+      assertEquals(1.0, ghost.dx, 1e-9)
+      assertEquals(0.0, ghost.dy, 1e-9)
+    }
+  }
+  /** Manhattan distance between two tiles. */
+  private fun manhattan(a: TiltCell, b: TiltCell): Int =
+    kotlin.math.abs(a.column - b.column) + kotlin.math.abs(a.row - b.row)
+  @Test
   fun `startBall sits at the centre of the start tile`() {
     val ball = TiltLevel.create(TiltDifficulty.EASY, 1, Random(5)).startBall()
     assertEquals(1.5, ball.x, 1e-9)

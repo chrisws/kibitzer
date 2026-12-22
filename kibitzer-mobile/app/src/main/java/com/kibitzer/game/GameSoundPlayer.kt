@@ -42,6 +42,38 @@ class GameSoundPlayer(
     const val RADAR_PING = "radar_ping.mp3"
     const val LASER = "laser.mp3"
     const val HIT = "hit.mp3"
+
+    // Tilt game effects.
+    const val TILT_COIN = "tilt_coin.wav"
+    const val TILT_POTION = "tilt_potion.wav"
+    const val TILT_GHOST = "tilt_ghost.wav"
+    const val TILT_LEVEL = "tilt_level.wav"
+    const val TILT_GAME_OVER = "tilt_gameover.wav"
+
+    // Hangman effects.
+    const val HANGMAN_CORRECT = "hangman_correct.wav"
+    const val HANGMAN_WRONG = "hangman_wrong.wav"
+    const val HANGMAN_COLLAPSE = "hangman_collapse.wav"
+    const val HANGMAN_WIN = "hangman_win.wav"
+
+    /** Every effect file name, used by the asset validation test. */
+    val SOUND_FILES = listOf(
+      EXPLOSION_SMALL,
+      EXPLOSION_LARGE,
+      RADAR_ALERT,
+      RADAR_PING,
+      LASER,
+      HIT,
+      TILT_COIN,
+      TILT_POTION,
+      TILT_GHOST,
+      TILT_LEVEL,
+      TILT_GAME_OVER,
+      HANGMAN_CORRECT,
+      HANGMAN_WRONG,
+      HANGMAN_COLLAPSE,
+      HANGMAN_WIN,
+    )
   }
 
   private val soundPool: SoundPool
@@ -75,6 +107,15 @@ class GameSoundPlayer(
         RADAR_PING to R.raw.radar_ping,
         LASER to R.raw.laser,
         HIT to R.raw.hit,
+        TILT_COIN to R.raw.tilt_coin,
+        TILT_POTION to R.raw.tilt_potion,
+        TILT_GHOST to R.raw.tilt_ghost,
+        TILT_LEVEL to R.raw.tilt_level,
+        TILT_GAME_OVER to R.raw.tilt_gameover,
+        HANGMAN_CORRECT to R.raw.hangman_correct,
+        HANGMAN_WRONG to R.raw.hangman_wrong,
+        HANGMAN_COLLAPSE to R.raw.hangman_collapse,
+        HANGMAN_WIN to R.raw.hangman_win,
       )
 
     for ((name, resId) in resources) {
@@ -95,6 +136,24 @@ class GameSoundPlayer(
   fun playLaser(volume: Float = 0.7f) = play(LASER, volume)
 
   fun playHit(volume: Float = 0.7f) = play(HIT, volume)
+
+  fun playTiltCoin(volume: Float = 0.7f) = play(TILT_COIN, volume)
+
+  fun playTiltPotion(volume: Float = 0.7f) = play(TILT_POTION, volume)
+
+  fun playTiltGhost(volume: Float = 0.7f) = play(TILT_GHOST, volume)
+
+  fun playTiltLevel(volume: Float = 0.7f) = play(TILT_LEVEL, volume)
+
+  fun playTiltGameOver(volume: Float = 0.8f) = play(TILT_GAME_OVER, volume)
+
+  fun playHangmanCorrect(volume: Float = 0.6f) = play(HANGMAN_CORRECT, volume)
+
+  fun playHangmanWrong(volume: Float = 0.6f) = play(HANGMAN_WRONG, volume)
+
+  fun playHangmanCollapse(volume: Float = 0.8f) = play(HANGMAN_COLLAPSE, volume)
+
+  fun playHangmanWin(volume: Float = 0.7f) = play(HANGMAN_WIN, volume)
 
   fun isReady(): Boolean = loaded
 

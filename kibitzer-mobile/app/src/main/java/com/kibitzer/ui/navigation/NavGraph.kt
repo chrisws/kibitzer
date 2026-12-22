@@ -43,6 +43,7 @@ import com.kibitzer.ui.screens.HelpScreen
 import com.kibitzer.ui.screens.HighScoresScreen
 import com.kibitzer.ui.screens.HomeScreen
 import com.kibitzer.ui.screens.LobbyScreen
+import com.kibitzer.ui.calc.CalcExperimentScreen
 import com.kibitzer.ui.calc.CalculusScreen
 import com.kibitzer.ui.screens.SettingsScreen
 import com.kibitzer.ui.hangman.HangmanScreen
@@ -67,6 +68,7 @@ object Routes {
   const val SOLITAIRE = "solitaire"
   const val HANGMAN = "hangman/{category}/{difficulty}"
   const val CALCULUS = "calculus/{difficulty}"
+  const val CALC_EXPERIMENT = "calc_experiment/{difficulty}"
   const val TILT = "tilt/{difficulty}"
 
   fun gameRules(game: String) = "game_rules/$game"
@@ -74,6 +76,7 @@ object Routes {
   fun hangman(settings: HangmanSettings) =
     "hangman/${settings.category.name}/${settings.difficulty.name}"
   fun calculus(difficulty: CalcDifficulty) = "calculus/${difficulty.name}"
+  fun calculusExperiment(difficulty: CalcDifficulty) = "calc_experiment/${difficulty.name}"
   fun tilt(difficulty: TiltDifficulty) = "tilt/${difficulty.name}"
 }
 
@@ -135,6 +138,14 @@ fun NavGraph(viewModel: GameViewModel) {
     composable(Routes.CALCULUS) { entry ->
       val difficulty = CalcDifficulty.fromName(entry.arguments?.getString("difficulty"))
       CalculusScreen(
+        onBack = { navController.popBackStack() },
+        initialDifficulty = difficulty,
+        onExperiment = { navController.navigate(Routes.calculusExperiment(difficulty)) },
+      )
+    }
+    composable(Routes.CALC_EXPERIMENT) { entry ->
+      val difficulty = CalcDifficulty.fromName(entry.arguments?.getString("difficulty"))
+      CalcExperimentScreen(
         onBack = { navController.popBackStack() },
         initialDifficulty = difficulty,
       )

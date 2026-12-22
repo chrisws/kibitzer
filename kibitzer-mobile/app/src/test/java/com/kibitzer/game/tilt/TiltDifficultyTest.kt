@@ -27,9 +27,30 @@ class TiltDifficultyTest {
   }
   @Test
   fun `level one uses the base size`() {
-    assertEquals(7, TiltDifficulty.EASY.sizeFor(1))
-    assertEquals(9, TiltDifficulty.MEDIUM.sizeFor(1))
-    assertEquals(11, TiltDifficulty.HARD.sizeFor(1))
+    assertEquals(9, TiltDifficulty.EASY.sizeFor(1))
+    assertEquals(11, TiltDifficulty.MEDIUM.sizeFor(1))
+    assertEquals(13, TiltDifficulty.HARD.sizeFor(1))
+  }
+  @Test
+  fun `starting health shrinks as the difficulty rises`() {
+    assertTrue(TiltDifficulty.EASY.startingHealth > TiltDifficulty.MEDIUM.startingHealth)
+    assertTrue(TiltDifficulty.MEDIUM.startingHealth > TiltDifficulty.HARD.startingHealth)
+    assertTrue(TiltDifficulty.HARD.startingHealth >= 1)
+  }
+  @Test
+  fun `ghost count grows with the level`() {
+    assertTrue(TiltDifficulty.EASY.ghostCountFor(1) >= 1)
+    assertTrue(TiltDifficulty.HARD.ghostCountFor(1) >= TiltDifficulty.EASY.ghostCountFor(1))
+    assertTrue(TiltDifficulty.HARD.ghostCountFor(9) > TiltDifficulty.HARD.ghostCountFor(1))
+  }
+  @Test
+  fun `ghost count never exceeds the kinds available`() {
+    for (difficulty in TiltDifficulty.entries) {
+      for (level in 1..30) {
+        val ghosts = difficulty.ghostCountFor(level)
+        assertTrue("${difficulty.name} level $level", ghosts in 1..TiltGhostKind.entries.size)
+      }
+    }
   }
   @Test
   fun `levels grow the maze`() {

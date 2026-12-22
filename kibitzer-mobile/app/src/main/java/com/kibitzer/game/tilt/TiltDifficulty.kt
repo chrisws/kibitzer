@@ -22,6 +22,9 @@ package com.kibitzer.game.tilt
  * ends are opened up, and [friction] how quickly the ball slows when the phone
  * is held level.
  *
+ * [startingHealth] is the health the run begins with and [ghostCount] how many
+ * ghosts patrol level one; both grow with the level.
+ *
  * Pure data with no Android dependencies so it can be unit tested.
  */
 enum class TiltDifficulty(
@@ -33,42 +36,55 @@ enum class TiltDifficulty(
   val braid: Double,
   val friction: Double,
   val totalLevels: Int,
+  val startingHealth: Int,
+  val ghostCount: Int,
 ) {
   EASY(
     "Easy",
-    "Small mazes, few dead ends, a ball that settles quickly.",
-    7,
+    "Small mazes, few dead ends, one ghost, a ball that settles quickly.",
+    9,
     1,
-    13,
-    0.35,
+    15,
+    0.40,
     1.8,
     4,
+    5,
+    1,
   ),
   MEDIUM(
     "Medium",
-    "Bigger mazes, more dead ends, a ball that keeps rolling.",
-    9,
+    "Bigger mazes, more dead ends, two ghosts, a ball that keeps rolling.",
+    11,
     2,
-    17,
-    0.20,
+    19,
+    0.25,
     1.4,
     6,
+    4,
+    2,
   ),
   HARD(
     "Hard",
-    "Large mazes, few loops, a fast ball that is hard to stop.",
-    11,
+    "Large mazes, few loops, three ghosts, a fast ball that is hard to stop.",
+    13,
     2,
-    21,
-    0.10,
+    23,
+    0.12,
     1.1,
     8,
+    3,
+    3,
   ),
   ;
   /** Maze edge length in tiles for the given 1-based level. */
   fun sizeFor(level: Int): Int {
     val grown = baseSize + growthPerLevel * (level - 1).coerceAtLeast(0)
     return oddAtLeast(grown.coerceAtMost(maxSize))
+  }
+  /** Ghosts patrolling the given 1-based level, one added every two levels. */
+  fun ghostCountFor(level: Int): Int {
+    val grown = ghostCount + (level - 1).coerceAtLeast(0) / 2
+    return grown.coerceAtMost(TiltGhostKind.entries.size)
   }
   /** Physics tuned for this difficulty. */
   fun physics(): TiltPhysicsConfig = TiltPhysicsConfig(friction = friction)

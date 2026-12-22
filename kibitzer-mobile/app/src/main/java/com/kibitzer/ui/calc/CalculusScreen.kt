@@ -49,6 +49,7 @@ import com.kibitzer.ui.components.LabelDropdown
 fun CalculusScreen(
   onBack: () -> Unit,
   initialDifficulty: CalcDifficulty = CalcDifficulty.DEFAULT,
+  onExperiment: () -> Unit = {},
 ) {
   val game = remember { CalculusGame().also { it.newGame(Chapter.LIMITS, initialDifficulty) } }
   var version by remember { mutableIntStateOf(0) }
@@ -152,6 +153,12 @@ fun CalculusScreen(
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.fillMaxWidth(),
     )
+    OutlinedButton(
+      onClick = onExperiment,
+      modifier = Modifier.fillMaxWidth(),
+    ) {
+      Text("Experiment: watch scoring effects")
+    }
     // Reference toggle
     OutlinedButton(
       onClick = { showReference = !showReference },
