@@ -60,6 +60,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kibitzer.game.lander.ExplosionParticle
+import com.kibitzer.game.lander.LanderCrashSound
 import com.kibitzer.game.lander.LanderExplosion
 import com.kibitzer.game.lander.LanderGame
 import com.kibitzer.game.lander.LanderInput
@@ -78,6 +79,16 @@ private const val MAX_DRAG_PX = 140f
 /** Visual scale applied to the lander airframe. */
 private const val LANDER_SCALE = 2f
 
+/** Nixon's prepared statement, shown beneath the message if the landing fails. */
+private const val NIXON_SPEECH =
+  "\"Fate has ordained that the men who went to the moon to explore in peace " +
+    "will stay on the moon to rest in peace.\" — President Richard Nixon, July 1969"
+
+/** Armstrong's words, shown beneath the message on a safe landing. */
+private const val MOON_QUOTE =
+  "\"That's one small step for man, one giant leap for mankind.\" " +
+    "— Neil Armstrong, July 1969"
+
 /**
  * Lunar Lander screen.
  *
@@ -94,6 +105,7 @@ fun LanderScreen(
   val context = LocalContext.current
   val game = remember { LanderGame() }
   val thruster = remember { LanderThrusterSound(context) }
+  val crash = remember { LanderCrashSound(context) }
   var frame by remember { mutableIntStateOf(0) }
   var drag by remember { mutableStateOf(Offset.Zero) }
   var cameraX by remember { mutableStateOf(0f) }
@@ -103,12 +115,16 @@ fun LanderScreen(
   var thrustRight by remember { mutableStateOf(false) }
   var explosion by remember { mutableStateOf<List<ExplosionParticle>>(emptyList()) }
   var explosionActive by remember { mutableStateOf(false) }
+  var explosionSpawned by remember { mutableStateOf(false) }
   var flash by remember { mutableStateOf(0f) }
   var celebration by remember { mutableStateOf(0f) }
   val snapshot = remember(frame) { game.snapshot() }
 
-  DisposableEffect(thruster) {
-    onDispose { thruster.release() }
+  DisposableEffect(thruster, crash) {
+    onDispose {
+      thruster.release()
+      crash.release()
+    }
   }
 
   LaunchedEffect(game, thruster) {
@@ -137,10 +153,12 @@ fun LanderScreen(
         thruster.update(flying && magnitude > LanderPhysics.THRUST_DEADZONE, magnitude)
 
         // Detonate once, at the moment of crash.
-        if (game.snapshot().status == LanderStatus.CRASHED && !explosionActive) {
+        if (game.snapshot().status == LanderStatus.CRASHED && !explosionSpawned) {
+          explosionSpawned = true
           explosionActive = true
           explosion = LanderExplosion.spawn(state.x, state.y, System.nanoTime())
           flash = 1f
+          crash.play()
         }
         if (explosionActive) {
           explosion = LanderExplosion.step(explosion, dt)
@@ -226,21 +244,43 @@ fun LanderScreen(
       }
 
       if (snapshot.message.isNotEmpty()) {
-        Text(
-          text = snapshot.message,
-          color =
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
+          modifier = Modifier.align(Alignment.Center),
+        ) {
+          Text(
+            text = snapshot.message,
+            color =
+              when (snapshot.status) {
+                LanderStatus.LANDED -> Color.Green
+                LanderStatus.CRASHED -> Color.Red
+                else -> Color.Yellow
+              },
+            style = MaterialTheme.typography.headlineSmall,
+            modifier =
+              Modifier
+                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+          )
+          val quote =
             when (snapshot.status) {
-              LanderStatus.LANDED -> Color.Green
-              LanderStatus.CRASHED -> Color.Red
-              else -> Color.Yellow
-            },
-          style = MaterialTheme.typography.headlineSmall,
-          modifier =
-            Modifier
-              .align(Alignment.Center)
-              .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-              .padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+              LanderStatus.CRASHED -> NIXON_SPEECH
+              LanderStatus.LANDED -> MOON_QUOTE
+              else -> null
+            }
+          if (quote != null) {
+            Text(
+              text = quote,
+              color = Color.White,
+              style = MaterialTheme.typography.bodyMedium,
+              modifier =
+                Modifier
+                  .padding(top = 8.dp)
+                  .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                  .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+          }
+        }
       }
     }
 
@@ -275,6 +315,7 @@ fun LanderScreen(
           onClick = {
             game.reset()
             explosionActive = false
+            explosionSpawned = false
             explosion = emptyList()
             flash = 0f
             celebration = 0f
@@ -294,6 +335,7 @@ fun LanderScreen(
           onClick = {
             game.nextLevel()
             explosionActive = false
+            explosionSpawned = false
             explosion = emptyList()
             flash = 0f
             celebration = 0f
@@ -667,8 +709,9 @@ private fun fireColor(
 }
 
 /**
- * Celebration on a safe landing: an astronaut walks out from under the lander
- * and plants a flag. [celebration] counts the seconds elapsed since touchdown.
+ * Celebration on a safe landing: an astronaut walks out from under the lander,
+ * plants a flag a little way off, then paces back and forth. [celebration]
+ * counts the seconds elapsed since touchdown.
  */
 private fun DrawScope.drawCelebration(
   game: LanderGame,
@@ -682,24 +725,55 @@ private fun DrawScope.drawCelebration(
   val groundY = baseline - game.terrainHeightAt(snapshot.state.x) * scale
   val landerX = size.width / 2f + (snapshot.state.x - cameraX) * scale
 
-  // Walk out from under the lander over the first 1.2 seconds.
-  val walk = (celebration / 1.2f).coerceIn(0f, 1f)
-  val astronautX = landerX + walk * 46f
+  // The flag is planted a little way out from the craft.
+  val flagDistance = 58f
+  val standX = flagDistance - 8f
 
-  // Raise the flag over the following 0.8 seconds.
+  // Raise the flag over the 0.8 s after the walk-out.
   val raise = ((celebration - 1.2f) / 0.8f).coerceIn(0f, 1f)
 
-  drawAstronaut(astronautX, groundY, walk < 1f, frame, raise)
-  drawFlag(landerX + 46f, groundY, raise, frame)
+  val astronautX: Float
+  val walking: Boolean
+  val facing: Float
+  when {
+    celebration < 1.2f -> {
+      // Walk out from under the lander toward the flag.
+      val walk = (celebration / 1.2f).coerceIn(0f, 1f)
+      astronautX = landerX + walk * standX
+      walking = true
+      facing = 1f
+    }
+    celebration < 2.0f -> {
+      // Stand at the flag and raise it.
+      astronautX = landerX + standX
+      walking = false
+      facing = 1f
+    }
+    else -> {
+      // Pace back and forth in front of the lander.
+      val cycle = ((celebration - 2.0f) / 3.0f) % 1f
+      val tri = if (cycle < 0.5f) cycle * 2f else (1f - cycle) * 2f
+      astronautX = landerX + 16f + tri * (standX - 16f)
+      walking = true
+      facing = if (cycle < 0.5f) 1f else -1f
+    }
+  }
+
+  drawAstronaut(astronautX, groundY, walking, frame, raise, facing)
+  drawFlag(landerX + flagDistance, groundY, raise, frame)
 }
 
-/** A small suited astronaut standing on [groundY]; [armRaise] lifts one arm. */
+/**
+ * A small suited astronaut standing on [groundY]. [armRaise] lifts one arm and
+ * [facing] (+1 right, -1 left) turns the visor, backpack and arm.
+ */
 private fun DrawScope.drawAstronaut(
   x: Float,
   groundY: Float,
   walking: Boolean,
   frame: Int,
   armRaise: Float,
+  facing: Float,
 ) {
   val suit = Color(0xFFECEFF1)
   val trim = Color(0xFF90A4AE)
@@ -709,8 +783,8 @@ private fun DrawScope.drawAstronaut(
   val shoulderY = groundY - 18f
   val helmetY = groundY - 23f
 
-  // Backpack, behind the torso.
-  drawRect(trim, topLeft = Offset(x - 6f, shoulderY + 1f), size = Size(4f, 8f))
+  // Backpack, on the side away from the facing direction.
+  drawRect(trim, topLeft = Offset(x - facing * 6f - 2f, shoulderY + 1f), size = Size(4f, 8f))
 
   // Legs swing while walking.
   val swing = if (walking) sin(frame * 0.4f) * 4f else 0f
@@ -721,16 +795,16 @@ private fun DrawScope.drawAstronaut(
   drawRect(suit, topLeft = Offset(x - 4f, shoulderY), size = Size(8f, 9f))
   drawRect(trim, topLeft = Offset(x - 4f, shoulderY), size = Size(8f, 2f))
 
-  // Helmet and dark visor.
+  // Helmet and dark visor, visor toward the facing side.
   drawCircle(suit, radius = 4.5f, center = Offset(x, helmetY))
-  drawCircle(visor, radius = 2.6f, center = Offset(x + 1f, helmetY))
+  drawCircle(visor, radius = 2.6f, center = Offset(x + facing * 1.5f, helmetY))
 
   // Arm rises from the shoulder as the flag goes up.
-  val handX = x + 6f
+  val handX = x + facing * 6f
   val handDownY = shoulderY + 8f
   val handUpY = shoulderY - 9f
   val handY = handDownY + (handUpY - handDownY) * armRaise
-  drawLine(suit, Offset(x + 4f, shoulderY + 1f), Offset(handX, handY), strokeWidth = 2.5f)
+  drawLine(suit, Offset(x + facing * 4f, shoulderY + 1f), Offset(handX, handY), strokeWidth = 2.5f)
 }
 
 /** A flag planted at [x]; the pole rises with [raise] and the cloth waves. */
@@ -740,16 +814,16 @@ private fun DrawScope.drawFlag(
   raise: Float,
   frame: Int,
 ) {
-  val poleHeight = 34f * raise
+  val poleHeight = 46f * raise
   val topY = groundY - poleHeight
-  drawLine(Color(0xFFCFD8DC), Offset(x, groundY), Offset(x, topY), strokeWidth = 2f)
+  drawLine(Color(0xFFCFD8DC), Offset(x, groundY), Offset(x, topY), strokeWidth = 2.5f)
   if (raise > 0.5f) {
-    val wave = sin(frame * 0.2f) * 2f
+    val wave = sin(frame * 0.2f) * 2.5f
     val cloth = Path()
     cloth.moveTo(x, topY)
-    cloth.lineTo(x + 16f, topY + 3f + wave)
-    cloth.lineTo(x + 16f, topY + 11f + wave)
-    cloth.lineTo(x, topY + 8f)
+    cloth.lineTo(x + 22f, topY + 4f + wave)
+    cloth.lineTo(x + 22f, topY + 15f + wave)
+    cloth.lineTo(x, topY + 11f)
     cloth.close()
     drawPath(cloth, Color(0xFFE53935))
   }

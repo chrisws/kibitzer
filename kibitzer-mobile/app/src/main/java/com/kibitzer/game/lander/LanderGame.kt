@@ -86,6 +86,8 @@ class LanderGame(
     state = LanderPhysics.step(state, input, dt, terrain)
 
     if (state.grounded) {
+      // Thrusters cut out the moment the legs touch down.
+      state = state.copy(thrusting = false, thrustDirX = 0f, thrustDirY = 0f)
       if (LanderPhysics.isSafeLanding(state)) {
         status = LanderStatus.LANDED
         score += calculateScore()
