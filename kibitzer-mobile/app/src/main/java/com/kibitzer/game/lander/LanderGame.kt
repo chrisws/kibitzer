@@ -18,13 +18,9 @@
  */
 package com.kibitzer.game.lander
 
+import kotlin.math.PI
 import kotlin.random.Random
 
-/**
- * Game state for Lunar Lander.
- *
- * Manages the lander physics, scoring, and game status.
- */
 enum class LanderStatus {
   FLYING,
   LANDED,
@@ -39,15 +35,26 @@ data class LanderSnapshot(
   val message: String,
 )
 
+/**
+ * Lunar Lander game state: physics, scoring, and outcome.
+ *
+ * Owns the terrain so the renderer and the physics always agree on where the
+ * surface is.
+ */
 class LanderGame(
   private val seed: Long = System.currentTimeMillis(),
 ) {
   private val random = Random(seed)
+  private val terrain = LanderTerrain(seed)
   private var state = LanderState()
   private var status = LanderStatus.FLYING
   private var score = 0
   private var level = 1
   private var message = ""
+
+  init {
+    spawn()
+  }
 
   fun snapshot(): LanderSnapshot {
     return LanderSnapshot(
@@ -59,57 +66,63 @@ class LanderGame(
     )
   }
 
+  /** Surface height beneath world X, for rendering. */
+  fun terrainHeightAt(x: Float): Float {
+    return terrain.heightAt(x)
+  }
+
   /**
    * Steps the game forward by [dt] seconds with the given [input].
-   * Updates physics, checks for landing/crash, and updates score.
+   * Judges the outcome once the legs touch down.
    */
   fun step(
     input: LanderInput,
     dt: Float,
   ) {
-    if (status != LanderStatus.FLYING) return
+    if (status != LanderStatus.FLYING) {
+      return
+    }
 
-    state = LanderPhysics.step(state, input, dt)
+    state = LanderPhysics.step(state, input, dt, terrain)
 
-    // Check if landed on ground
-    if (state.isOnGround) {
+    if (state.grounded) {
       if (LanderPhysics.isSafeLanding(state)) {
         status = LanderStatus.LANDED
         score += calculateScore()
-        message = "Landed safely! +${score} points"
+        message = "Landed safely! +${calculateScore()} points"
       } else {
         status = LanderStatus.CRASHED
-        message = "Crashed! Speed: ${state.speed.toInt()} m/s, Angle: ${(state.angle * 180 / 3.14159).toInt()}°"
+        message =
+          "Crashed! ${state.impactSpeed.toInt()} m/s, " +
+            "${(state.impactTilt * 180 / PI).toInt()}° tilt"
       }
     }
   }
 
-  /**
-   * Resets the game for a new level.
-   * Places the lander at a random position at the top of the screen.
-   */
-  fun nextLevel() {
-    val startX = random.nextFloat() * 20f - 10f // -10 to 10
-    val startY = 50f // Start high up
+  /** Spawns the lander high above the surface at a random X. */
+  private fun spawn() {
+    val startX = random.nextFloat() * 40f - 20f
     state =
       LanderState(
         x = startX,
-        y = startY,
-        vx = random.nextFloat() * 2f - 1f, // -1 to 1 m/s horizontal
+        y = terrain.heightAt(startX) + 45f,
+        vx = random.nextFloat() * 2f - 1f,
         vy = 0f,
-        angle = 0f,
         fuel = 100f,
       )
+  }
+
+  /** Resets for a new level. */
+  fun nextLevel() {
+    spawn()
     status = LanderStatus.FLYING
     level++
     message = "Level $level"
   }
 
-  /**
-   * Resets the game completely.
-   */
+  /** Resets the game completely. */
   fun reset() {
-    state = LanderState()
+    spawn()
     status = LanderStatus.FLYING
     score = 0
     level = 1
@@ -117,13 +130,9 @@ class LanderGame(
   }
 
   private fun calculateScore(): Int {
-    // Base score for landing
     val baseScore = 100
-    // Bonus for remaining fuel
     val fuelBonus = (state.fuel * 2).toInt()
-    // Bonus for slow landing speed
-    val speedBonus = ((LanderPhysics.MAX_SAFE_SPEED - state.speed) * 10).toInt()
-    // Bonus for level
+    val speedBonus = ((LanderPhysics.MAX_SAFE_SPEED - state.impactSpeed) * 10).toInt()
     val levelBonus = level * 50
     return baseScore + fuelBonus + speedBonus + levelBonus
   }

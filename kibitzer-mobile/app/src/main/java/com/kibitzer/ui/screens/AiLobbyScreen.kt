@@ -18,7 +18,6 @@
  */
 package com.kibitzer.ui.screens
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,8 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -92,36 +89,6 @@ fun AiLobbyScreen(
       text = "Play with AI",
       style = MaterialTheme.typography.headlineLarge,
     )
-    // --- Game selection ---
-    Text(
-      text = "Choose a game",
-      style = MaterialTheme.typography.titleMedium,
-    )
-    var gameDropdownExpanded by remember { mutableStateOf(false) }
-    Box {
-      OutlinedButton(
-        onClick = { gameDropdownExpanded = true },
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(state.game.name.replace("_", " "))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text("▼")
-      }
-      DropdownMenu(
-        expanded = gameDropdownExpanded,
-        onDismissRequest = { gameDropdownExpanded = false },
-      ) {
-        Game.selectableGames.forEach { game ->
-          DropdownMenuItem(
-            text = { Text(game.name.replace("_", " ")) },
-            onClick = {
-              viewModel.setGame(game)
-              gameDropdownExpanded = false
-            },
-          )
-        }
-      }
-    }
     // --- Game details ---
     GameDetailsCard(game = state.game)
     Spacer(modifier = Modifier.height(8.dp))

@@ -21,6 +21,7 @@ package com.kibitzer.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,7 +64,17 @@ fun GameRulesMenuScreen(
         onClick = { onGameSelect(game) },
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Text(game.displayName())
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          GameIconBadge(game = game)
+          Text(
+            text = game.displayName(),
+            modifier = Modifier.weight(1f),
+          )
+        }
       }
     }
 

@@ -1,17 +1,24 @@
 {
-  "total_turns": 2,
-  "total_llm_ms": 2.40434e+06,
-  "total_tool_calls": 94,
-  "total_tool_errors": 6,
-  "peak_kv_pct": 76.4801,
-  "total_tokens": 72685,
-  "cumulative_tokens": 2783412,
-  "cumulative_tool_calls": 6859,
-  "cumulative_tool_errors": 210,
-  "cumulative_turns": 463,
-  "cumulative_llm_ms": 9.99851e+07,
+  "total_turns": 9,
+  "total_llm_ms": 2.01171e+06,
+  "total_tool_calls": 145,
+  "total_tool_errors": 20,
+  "peak_kv_pct": 69.5053,
+  "total_tokens": 71002,
+  "cumulative_tokens": 2880371,
+  "cumulative_tool_calls": 7076,
+  "cumulative_tool_errors": 232,
+  "cumulative_turns": 477,
+  "cumulative_llm_ms": 1.02396e+08,
   "turns": [
-    {"turn": 1, "llm_ms": 2.06259e+06, "tokens": 36870, "tool_calls": 86, "tool_errors": 5, "kv_pct": 7.09229, "files_read": 46, "files_written": 22},
-    {"turn": 2, "llm_ms": 341747, "tokens": 35815, "tool_calls": 8, "tool_errors": 1, "kv_pct": 76.4801, "files_read": 5, "files_written": 1}
+    {"turn": 1, "llm_ms": 115910, "tokens": 8185, "tool_calls": 48, "tool_errors": 5, "kv_pct": 48.6313, "files_read": 18, "files_written": 1},
+    {"turn": 2, "llm_ms": 666717, "tokens": 5011, "tool_calls": 2, "tool_errors": 0, "kv_pct": 56.7963, "files_read": 1, "files_written": 1},
+    {"turn": 3, "llm_ms": 18224.3, "tokens": 1986, "tool_calls": 2, "tool_errors": 0, "kv_pct": 60.1166, "files_read": 0, "files_written": 2},
+    {"turn": 4, "llm_ms": 48864.5, "tokens": 4990, "tool_calls": 1, "tool_errors": 0, "kv_pct": 67.9108, "files_read": 0, "files_written": 1},
+    {"turn": 5, "llm_ms": 9685.87, "tokens": 1031, "tool_calls": 0, "tool_errors": 0, "kv_pct": 69.5053, "files_read": 0, "files_written": 0},
+    {"turn": 6, "llm_ms": 106976, "tokens": 9722, "tool_calls": 31, "tool_errors": 5, "kv_pct": 34.5535, "files_read": 21, "files_written": 0},
+    {"turn": 7, "llm_ms": 213705, "tokens": 7605, "tool_calls": 8, "tool_errors": 2, "kv_pct": 49.4888, "files_read": 6, "files_written": 1},
+    {"turn": 8, "llm_ms": 789245, "tokens": 28411, "tool_calls": 50, "tool_errors": 7, "kv_pct": 59.8495, "files_read": 13, "files_written": 22},
+    {"turn": 9, "llm_ms": 42385, "tokens": 4061, "tool_calls": 3, "tool_errors": 1, "kv_pct": 66.3773, "files_read": 0, "files_written": 2}
   ]
 }

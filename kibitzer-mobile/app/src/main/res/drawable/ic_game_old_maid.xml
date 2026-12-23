@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hourglass: Old Maid, the last player holding the card loses. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5,3 h14 v3.5 l-5,5.5 l5,5.5 v3.5 h-14 v-3.5 l5,-5.5 l-5,-5.5 z" />
+</vector>

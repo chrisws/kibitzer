@@ -29,7 +29,11 @@ import com.kibitzer.model.SettingsManager
 private val DarkColorScheme =
   darkColorScheme(
     primary = DarkPrimary,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = DarkOnPrimaryContainer,
     secondary = DarkAccent,
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnSecondaryContainer,
     tertiary = AccentGold,
     background = DarkBackground,
     surface = DarkSurface,
@@ -45,7 +49,11 @@ private val DarkColorScheme =
 private val LightColorScheme =
   lightColorScheme(
     primary = TableDark,
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightOnPrimaryContainer,
     secondary = CardBlue,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
     tertiary = AccentGold,
     background = CardFace,
     surface = CardFace,

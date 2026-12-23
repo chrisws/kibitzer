@@ -36,6 +36,7 @@ import com.kibitzer.ui.screens.AiLobbyScreen
 import com.kibitzer.ui.screens.ChatScreen
 import com.kibitzer.ui.screens.ConnectionHelpScreen
 import com.kibitzer.ui.screens.GameOverScreen
+import com.kibitzer.ui.screens.GamePickerScreen
 import com.kibitzer.ui.screens.GameRulesMenuScreen
 import com.kibitzer.ui.screens.GameRulesScreen
 import com.kibitzer.ui.screens.GameScreen
@@ -43,6 +44,7 @@ import com.kibitzer.ui.screens.HelpScreen
 import com.kibitzer.ui.screens.HighScoresScreen
 import com.kibitzer.ui.screens.HomeScreen
 import com.kibitzer.ui.screens.LobbyScreen
+import com.kibitzer.ui.screens.PlayMode
 import com.kibitzer.ui.calc.CalcExperimentScreen
 import com.kibitzer.ui.calc.CalculusScreen
 import com.kibitzer.ui.screens.SettingsScreen
@@ -53,6 +55,7 @@ import com.kibitzer.ui.lander.LanderScreen
 
 object Routes {
   const val HOME = "home"
+  const val GAME_PICKER = "game_picker/{mode}"
   const val LOBBY = "lobby"
   const val AI_LOBBY = "ai_lobby"
   const val GAME = "game"
@@ -74,6 +77,7 @@ object Routes {
   const val LUNAR_LANDER = "lunar_lander"
 
   fun gameRules(game: String) = "game_rules/$game"
+  fun gamePicker(mode: PlayMode) = "game_picker/${mode.name}"
 
   fun hangman(settings: HangmanSettings) =
     "hangman/${settings.category.name}/${settings.difficulty.name}"
@@ -93,11 +97,23 @@ fun NavGraph(viewModel: GameViewModel) {
   ) {
     composable(Routes.HOME) {
       HomeScreen(
-        onPlayWithFriends = { navController.navigate(Routes.LOBBY) },
-        onPlayWithAi = { navController.navigate(Routes.AI_LOBBY) },
+        onPlayWithFriends = { navController.navigate(Routes.gamePicker(PlayMode.FRIENDS)) },
+        onPlayWithAi = { navController.navigate(Routes.gamePicker(PlayMode.AI)) },
         onHighScores = { navController.navigate(Routes.HIGH_SCORES) },
         onHelp = { navController.navigate(Routes.HELP) },
         onSettings = { navController.navigate(Routes.SETTINGS) },
+      )
+    }
+    composable(Routes.GAME_PICKER) { entry ->
+      val mode = PlayMode.fromName(entry.arguments?.getString("mode"))
+      GamePickerScreen(
+        mode = mode,
+        currentGame = state.game,
+        onGameSelected = { game ->
+          viewModel.setGame(game)
+          navController.navigate(if (mode == PlayMode.FRIENDS) Routes.LOBBY else Routes.AI_LOBBY)
+        },
+        onBack = { navController.popBackStack() },
       )
     }
     composable(Routes.AI_LOBBY) {

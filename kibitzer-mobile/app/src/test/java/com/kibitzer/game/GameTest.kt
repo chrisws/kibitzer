@@ -152,4 +152,34 @@ class GameTest {
     assertTrue(Game.HANGMAN.kind.isSinglePlayer)
     assertTrue(Game.CALCULUS.kind.isSinglePlayer)
   }
+  @Test
+  fun `friendsGames excludes single player games`() {
+    assertTrue(Game.friendsGames.none { it.kind.isSinglePlayer })
+  }
+  @Test
+  fun `friendsGames excludes games with minPlayers of 1`() {
+    assertTrue(Game.friendsGames.none { it.minPlayers == 1 })
+  }
+  @Test
+  fun `friendsGames excludes Cheat and Go Fish`() {
+    assertTrue(Game.friendsGames.none { it == Game.CHEAT })
+    assertTrue(Game.friendsGames.none { it == Game.GO_FISH })
+  }
+  @Test
+  fun `friendsGames keeps the playable card games and battle bugs`() {
+    assertTrue(Game.friendsGames.contains(Game.PRESIDENT))
+    assertTrue(Game.friendsGames.contains(Game.FREE))
+    assertTrue(Game.friendsGames.contains(Game.CRAZY_EIGHTS))
+    assertTrue(Game.friendsGames.contains(Game.OLD_MAID))
+    assertTrue(Game.friendsGames.contains(Game.BATTLE_BUGS))
+  }
+  @Test
+  fun `friendsGames is a subset of selectableGames`() {
+    assertTrue(Game.friendsGames.all { it in Game.selectableGames })
+  }
+  @Test
+  fun `friendsPlayable false set matches the single player games`() {
+    val notFriends = Game.entries.filter { !it.friendsPlayable }.toSet()
+    assertEquals(Game.singlePlayerGames.toSet(), notFriends)
+  }
 }

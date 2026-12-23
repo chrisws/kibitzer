@@ -40,6 +40,7 @@ enum class Game(
   val minPlayers: Int = 2,
   val maxPlayers: Int = 6,
   val selectable: Boolean = true,
+  val friendsPlayable: Boolean = true,
   val kind: GameKind,
 ) {
   PRESIDENT(
@@ -91,6 +92,7 @@ enum class Game(
     "Klondike Solitaire. Build 4 foundations from Ace to King. Single player.",
     1,
     1,
+    friendsPlayable = false,
     kind = GameKind.SOLITAIRE,
   ),
   HANGMAN(
@@ -98,6 +100,7 @@ enum class Game(
       "Single player.",
     1,
     1,
+    friendsPlayable = false,
     kind = GameKind.HANGMAN,
   ),
   CALCULUS(
@@ -105,6 +108,7 @@ enum class Game(
       "and integrals. Single player.",
     1,
     1,
+    friendsPlayable = false,
     kind = GameKind.CALCULUS,
   ),
   TILT(
@@ -112,6 +116,7 @@ enum class Game(
       "and drop to the next level. Single player.",
     1,
     1,
+    friendsPlayable = false,
     kind = GameKind.TILT,
   ),
   LUNAR_LANDER(
@@ -119,6 +124,7 @@ enum class Game(
       "and avoid crashing. Single player.",
     1,
     1,
+    friendsPlayable = false,
     kind = GameKind.LUNAR_LANDER,
   ),
   ;
@@ -128,5 +134,7 @@ enum class Game(
     val selectableGames: List<Game> = entries.filter { it.selectable }
     /** Games that run on their own screen with no AI opponents. */
     val singlePlayerGames: List<Game> = entries.filter { it.kind.isSinglePlayer }
+    /** Games offered in the friends lobby. Excludes single player and unselectable. */
+    val friendsGames: List<Game> = entries.filter { it.selectable && it.friendsPlayable }
   }
 }

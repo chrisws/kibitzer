@@ -20,18 +20,23 @@ package com.kibitzer.ui.lander
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,117 +47,184 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.kibitzer.game.lander.ExplosionParticle
+import com.kibitzer.game.lander.LanderExplosion
 import com.kibitzer.game.lander.LanderGame
 import com.kibitzer.game.lander.LanderInput
 import com.kibitzer.game.lander.LanderPhysics
 import com.kibitzer.game.lander.LanderSnapshot
 import com.kibitzer.game.lander.LanderState
 import com.kibitzer.game.lander.LanderStatus
+import com.kibitzer.game.lander.LanderThrusterSound
 import com.kibitzer.ui.components.BackButton
-import kotlin.math.cos
+import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.sqrt
+
+private const val MAX_DRAG_PX = 140f
+
+/** Visual scale applied to the lander airframe. */
+private const val LANDER_SCALE = 2f
 
 /**
- * Lunar Lander game screen with 3D wireframe rendering.
+ * Lunar Lander screen.
  *
- * The lander is rendered as a wireframe model with thrusters and legs.
- * The moon surface is rendered as a wireframe terrain.
- * Touch controls: left side rotates, right side thrusts.
+ * The camera tracks the lander horizontally so the terrain scrolls past.
+ * Thrusters are aimed with the on-screen pad (hold a direction to fire it) or,
+ * for fine control, by dragging anywhere on the play area. The airframe swings
+ * to face the thrust while the exhaust plume streams out behind. A crash
+ * detonates the lander in a burst of fire.
  */
 @Composable
 fun LanderScreen(
   onBack: () -> Unit,
 ) {
+  val context = LocalContext.current
   val game = remember { LanderGame() }
+  val thruster = remember { LanderThrusterSound(context) }
   var frame by remember { mutableIntStateOf(0) }
+  var drag by remember { mutableStateOf(Offset.Zero) }
+  var cameraX by remember { mutableStateOf(0f) }
+  var thrustUp by remember { mutableStateOf(false) }
+  var thrustDown by remember { mutableStateOf(false) }
+  var thrustLeft by remember { mutableStateOf(false) }
+  var thrustRight by remember { mutableStateOf(false) }
+  var explosion by remember { mutableStateOf<List<ExplosionParticle>>(emptyList()) }
+  var explosionActive by remember { mutableStateOf(false) }
+  var flash by remember { mutableStateOf(0f) }
+  var celebration by remember { mutableStateOf(0f) }
   val snapshot = remember(frame) { game.snapshot() }
-  var thrusting by remember { mutableStateOf(false) }
-  var rotatingLeft by remember { mutableStateOf(false) }
-  var rotatingRight by remember { mutableStateOf(false) }
 
-  LaunchedEffect(game) {
+  DisposableEffect(thruster) {
+    onDispose { thruster.release() }
+  }
+
+  LaunchedEffect(game, thruster) {
+    var last = withFrameNanos { it }
     while (true) {
-      val now = withFrameNanos { it }
-      val dt = 0.016f // ~60fps
-      val input =
-        LanderInput(
-          thrust = thrusting,
-          rotateLeft = rotatingLeft,
-          rotateRight = rotatingRight,
-        )
-      game.step(input, dt)
-      frame++
-      kotlinx.coroutines.delay(16) // Wait for next frame
+      withFrameNanos { now ->
+        val dt = ((now - last) / 1_000_000_000f).coerceIn(0f, 0.05f)
+        last = now
+
+        // Combine the thruster pad (digital) with the drag vector (analogue).
+        val padX = (if (thrustRight) 1f else 0f) - (if (thrustLeft) 1f else 0f)
+        val padY = (if (thrustUp) 1f else 0f) - (if (thrustDown) 1f else 0f)
+        val dragLength = sqrt(drag.x * drag.x + drag.y * drag.y)
+        val dragMagnitude = (dragLength / MAX_DRAG_PX).coerceIn(0f, 1f)
+        val dragX = if (dragLength > 0f) drag.x / dragLength * dragMagnitude else 0f
+        val dragY = if (dragLength > 0f) -drag.y / dragLength * dragMagnitude else 0f
+        val inputX = padX + dragX
+        val inputY = padY + dragY
+
+        game.step(LanderInput(inputX, inputY), dt)
+        val state = game.snapshot().state
+        val flying = game.snapshot().status == LanderStatus.FLYING
+        cameraX += (state.x - cameraX) * 0.12f
+
+        val magnitude = sqrt(inputX * inputX + inputY * inputY).coerceIn(0f, 1f)
+        thruster.update(flying && magnitude > LanderPhysics.THRUST_DEADZONE, magnitude)
+
+        // Detonate once, at the moment of crash.
+        if (game.snapshot().status == LanderStatus.CRASHED && !explosionActive) {
+          explosionActive = true
+          explosion = LanderExplosion.spawn(state.x, state.y, System.nanoTime())
+          flash = 1f
+        }
+        if (explosionActive) {
+          explosion = LanderExplosion.step(explosion, dt)
+          flash = (flash - dt * 4f).coerceAtLeast(0f)
+          if (explosion.isEmpty()) {
+            explosionActive = false
+          }
+        }
+        if (game.snapshot().status == LanderStatus.LANDED) {
+          celebration += dt
+        }
+        frame++
+      }
     }
   }
 
-  Box(
+  Column(
     modifier =
       Modifier
         .fillMaxSize()
         .background(Color.Black)
-        .pointerInput(Unit) {
-          detectTransformGestures { _, _, _, _ ->
-            // Handle touch controls
-          }
-        },
+        .padding(12.dp),
   ) {
-    Column(
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Score: ${snapshot.score}",
+        color = Color.Cyan,
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      Text(
+        text = "Level: ${snapshot.level}",
+        color = Color.Cyan,
+        style = MaterialTheme.typography.bodyMedium,
+      )
+    }
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = "Fuel: ${snapshot.state.fuel.toInt()}",
+        color = if (snapshot.state.fuel > 20) Color.Green else Color.Red,
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      Text(
+        text = "Speed: ${snapshot.state.speed.toInt()} m/s",
+        color = if (snapshot.state.speed < LanderPhysics.MAX_SAFE_SPEED) {
+          Color.Green
+        } else {
+          Color.Red
+        },
+        style = MaterialTheme.typography.bodyMedium,
+      )
+    }
+
+    Box(
       modifier =
         Modifier
-          .fillMaxSize()
-          .padding(16.dp),
+          .fillMaxWidth()
+          .weight(1f),
     ) {
-      // HUD
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Text(
-          text = "Score: ${snapshot.score}",
-          color = Color.Cyan,
-          style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-          text = "Level: ${snapshot.level}",
-          color = Color.Cyan,
-          style = MaterialTheme.typography.bodyLarge,
-        )
-      }
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Text(
-          text = "Fuel: ${snapshot.state.fuel.toInt()}",
-          color = if (snapshot.state.fuel > 20) Color.Green else Color.Red,
-          style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-          text = "Speed: ${snapshot.state.speed.toInt()} m/s",
-          color = if (snapshot.state.speed < LanderPhysics.MAX_SAFE_SPEED) Color.Green else Color.Red,
-          style = MaterialTheme.typography.bodyLarge,
-        )
-      }
-
-      // Game canvas
       Canvas(
         modifier =
           Modifier
-            .fillMaxWidth()
-            .weight(1f)
-            .padding(vertical = 8.dp),
+            .fillMaxSize()
+            .padding(vertical = 8.dp)
+            .pointerInput(Unit) {
+              detectDragGestures(
+                onDragStart = { drag = Offset.Zero },
+                onDrag = { change, amount ->
+                  change.consume()
+                  drag += amount
+                },
+                onDragEnd = { drag = Offset.Zero },
+                onDragCancel = { drag = Offset.Zero },
+              )
+            },
       ) {
-        drawLunarLander(snapshot)
+        drawLunarScene(game, snapshot, cameraX, frame, explosion, explosionActive, flash, celebration)
       }
 
-      // Status message
       if (snapshot.message.isNotEmpty()) {
         Text(
           text = snapshot.message,
@@ -162,53 +234,80 @@ fun LanderScreen(
               LanderStatus.CRASHED -> Color.Red
               else -> Color.Yellow
             },
-          style = MaterialTheme.typography.bodyLarge,
-          modifier = Modifier.padding(vertical = 8.dp),
+          style = MaterialTheme.typography.headlineSmall,
+          modifier =
+            Modifier
+              .align(Alignment.Center)
+              .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+              .padding(horizontal = 16.dp, vertical = 8.dp),
         )
       }
+    }
 
-      // Controls
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
+    ThrusterPad(
+      up = thrustUp,
+      down = thrustDown,
+      left = thrustLeft,
+      right = thrustRight,
+      onUp = { thrustUp = it },
+      onDown = { thrustDown = it },
+      onLeft = { thrustLeft = it },
+      onRight = { thrustRight = it },
+    )
+
+    Text(
+      text = "Hold the pad to steer, or drag to aim",
+      color = Color.Gray,
+      style = MaterialTheme.typography.bodySmall,
+      modifier = Modifier.padding(vertical = 4.dp),
+    )
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      BackButton(
+        onClick = onBack,
+        modifier = Modifier.weight(1f),
+      )
+      if (snapshot.status != LanderStatus.FLYING) {
         Button(
-          onClick = { rotatingLeft = true },
+          onClick = {
+            game.reset()
+            explosionActive = false
+            explosion = emptyList()
+            flash = 0f
+            celebration = 0f
+            frame++
+          },
           modifier = Modifier.weight(1f),
+          contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
-          Text("↶")
+          Text(
+            text = "Restart",
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelSmall,
+          )
         }
         Button(
-          onClick = { thrusting = true },
+          onClick = {
+            game.nextLevel()
+            explosionActive = false
+            explosion = emptyList()
+            flash = 0f
+            celebration = 0f
+            frame++
+          },
           modifier = Modifier.weight(1f),
+          contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
         ) {
-          Text("🔥")
-        }
-        Button(
-          onClick = { rotatingRight = true },
-          modifier = Modifier.weight(1f),
-        ) {
-          Text("↷")
-        }
-      }
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        BackButton(
-          onClick = onBack,
-          modifier = Modifier.weight(1f),
-        )
-        if (snapshot.status != LanderStatus.FLYING) {
-          Button(
-            onClick = {
-              game.nextLevel()
-              frame++
-            },
-            modifier = Modifier.weight(1f),
-          ) {
-            Text("Next Level")
-          }
+          Text(
+            text = "Next Level",
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelSmall,
+          )
         }
       }
     }
@@ -216,151 +315,442 @@ fun LanderScreen(
 }
 
 /**
- * Draws the lunar lander scene with 3D wireframe style.
+ * A directional thruster pad. Each button fires while held; [onHoldChange]
+ * reports the pressed state so the game loop can apply thrust.
  */
-private fun DrawScope.drawLunarLander(snapshot: LanderSnapshot) {
-  val state = snapshot.state
-  val centerX = size.width / 2
-  val centerY = size.height / 2
-
-  // Scale: 1 meter = 10 pixels
-  val scale = 10f
-
-  // Draw moon surface (wireframe terrain)
-  drawMoonSurface(centerX, centerY, scale)
-
-  // Draw lander
-  drawLander(state, centerX, centerY, scale)
-
-  // Draw thrust flame if thrusting
-  if (state.thrusting) {
-    drawThrustFlame(state, centerX, centerY, scale)
-  }
-}
-
-/**
- * Draws the moon surface as wireframe terrain.
- */
-private fun DrawScope.drawMoonSurface(
-  centerX: Float,
-  centerY: Float,
-  scale: Float,
+@Composable
+private fun ThrusterPad(
+  up: Boolean,
+  down: Boolean,
+  left: Boolean,
+  right: Boolean,
+  onUp: (Boolean) -> Unit,
+  onDown: (Boolean) -> Unit,
+  onLeft: (Boolean) -> Unit,
+  onRight: (Boolean) -> Unit,
 ) {
-  val groundY = centerY + (LanderPhysics.GROUND_Y * scale)
-  val wireColor = Color(0xFF808080) // Gray wireframe
-
-  // Draw ground line
-  drawLine(
-    color = wireColor,
-    start = Offset(0f, groundY),
-    end = Offset(size.width, groundY),
-    strokeWidth = 2f,
-  )
-
-  // Draw some terrain features (craters, hills)
-  val path = Path()
-  path.moveTo(0f, groundY)
-  for (x in 0 until size.width.toInt() step 20) {
-    val y = groundY + sin(x * 0.05f) * 5f
-    path.lineTo(x.toFloat(), y)
+  val buttonSize = 52.dp
+  Column(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Spacer(Modifier.size(buttonSize))
+      ThrusterButton("▲", up, Modifier.size(buttonSize)) { onUp(it) }
+      Spacer(Modifier.size(buttonSize))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      ThrusterButton("◀", left, Modifier.size(buttonSize)) { onLeft(it) }
+      Spacer(Modifier.size(buttonSize))
+      ThrusterButton("▶", right, Modifier.size(buttonSize)) { onRight(it) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      Spacer(Modifier.size(buttonSize))
+      ThrusterButton("▼", down, Modifier.size(buttonSize)) { onDown(it) }
+      Spacer(Modifier.size(buttonSize))
+    }
   }
+}
+
+/** A single hold-to-fire thruster button. */
+@Composable
+private fun ThrusterButton(
+  label: String,
+  active: Boolean,
+  modifier: Modifier = Modifier,
+  onHoldChange: (Boolean) -> Unit,
+) {
+  Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+      modifier
+        .background(
+          color = if (active) Color(0xFF2E7D32) else Color(0xFF1C262B),
+          shape = RoundedCornerShape(10.dp),
+        )
+        .pointerInput(Unit) {
+          awaitPointerEventScope {
+            while (true) {
+              val event = awaitPointerEvent()
+              onHoldChange(event.changes.any { it.pressed })
+            }
+          }
+        },
+  ) {
+    Text(
+      text = label,
+      color = if (active) Color.White else Color(0xFFB0BEC5),
+      style = MaterialTheme.typography.titleMedium,
+    )
+  }
+}
+
+/** Draws stars, terrain, lander (or explosion) for one frame. */
+private fun DrawScope.drawLunarScene(
+  game: LanderGame,
+  snapshot: LanderSnapshot,
+  cameraX: Float,
+  frame: Int,
+  explosion: List<ExplosionParticle>,
+  explosionActive: Boolean,
+  flash: Float,
+  celebration: Float,
+) {
+  val scale = size.width / 70f
+  val baseline = size.height * 0.75f
+
+  drawStars()
+  drawTerrain(game, cameraX, scale, baseline)
+  if (explosionActive) {
+    drawExplosion(explosion, cameraX, scale, baseline)
+    if (flash > 0f) {
+      drawFlash(snapshot.state, cameraX, scale, baseline, flash)
+    }
+  } else {
+    drawLander(snapshot.state, cameraX, scale, baseline, frame)
+    if (snapshot.status == LanderStatus.LANDED && celebration > 0f) {
+      drawCelebration(game, snapshot, cameraX, scale, baseline, celebration, frame)
+    }
+  }
+}
+
+private fun DrawScope.drawStars() {
+  for (i in 0 until 60) {
+    val x = ((i * 137) % size.width.toInt()).toFloat()
+    val y = ((i * 71) % (size.height.toInt() * 3 / 4)).toFloat()
+    drawCircle(
+      color = Color.White.copy(alpha = 0.5f + (i % 5) * 0.1f),
+      radius = if (i % 7 == 0) 1.6f else 0.9f,
+      center = Offset(x, y),
+    )
+  }
+}
+
+/**
+ * Samples the terrain across the visible world range and fills it as a solid
+ * vector silhouette with a bright crest line.
+ */
+private fun DrawScope.drawTerrain(
+  game: LanderGame,
+  cameraX: Float,
+  scale: Float,
+  baseline: Float,
+) {
+  val halfWorld = size.width / 2f / scale
+  val startWorld = cameraX - halfWorld - 2f
+  val endWorld = cameraX + halfWorld + 2f
+  val stepWorld = 2f / scale
+
+  val fill = Path()
+  val crest = Path()
+  var worldX = startWorld
+  var first = true
+  while (worldX <= endWorld) {
+    val screenX = size.width / 2f + (worldX - cameraX) * scale
+    val screenY = baseline - game.terrainHeightAt(worldX) * scale
+    if (first) {
+      fill.moveTo(screenX, screenY)
+      crest.moveTo(screenX, screenY)
+      first = false
+    } else {
+      fill.lineTo(screenX, screenY)
+      crest.lineTo(screenX, screenY)
+    }
+    worldX += stepWorld
+  }
+
+  val lastX = size.width / 2f + (endWorld - cameraX) * scale
+  val lastY = baseline - game.terrainHeightAt(endWorld) * scale
+  fill.lineTo(lastX, lastY)
+  fill.lineTo(size.width, size.height)
+  fill.lineTo(0f, size.height)
+  fill.close()
+
   drawPath(
-    path = path,
-    color = wireColor,
-    style = Stroke(width = 1f),
+    path = fill,
+    brush =
+      Brush.verticalGradient(
+        colors = listOf(Color(0xFF6E6E78), Color(0xFF2A2A30), Color(0xFF141418)),
+        startY = baseline - 40f,
+        endY = size.height,
+      ),
+  )
+  drawPath(
+    path = crest,
+    color = Color(0xFFB8B8C4),
+    style = Stroke(width = 2f),
   )
 }
 
 /**
- * Draws the lunar lander as a 3D wireframe model.
+ * Draws an Apollo-style lander: gold-foil descent stage, ascent stage with
+ * window, four legs with footpads, and a descent engine nozzle. The whole
+ * airframe is drawn at [LANDER_SCALE] times its base size.
  */
 private fun DrawScope.drawLander(
   state: LanderState,
-  centerX: Float,
-  centerY: Float,
+  cameraX: Float,
   scale: Float,
+  baseline: Float,
+  frame: Int,
 ) {
-  val landerX = centerX + (state.x * scale)
-  val landerY = centerY - (state.y * scale)
-  val wireColor = Color.Cyan
-  val angle = state.angle
+  val screenX = size.width / 2f + (state.x - cameraX) * scale
+  val screenY = baseline - state.y * scale
 
-  // Lander body (octagonal shape)
-  val bodyPath = Path()
-  val bodySize = LanderPhysics.LANDER_WIDTH * scale / 2
+  translate(screenX, screenY) {
+    scale(LANDER_SCALE, Offset.Zero) {
+      rotate(state.angle * 180f / PI.toFloat(), Offset.Zero) {
+        if (state.thrusting) {
+          drawExhaust(frame)
+        }
 
-  // Draw octagon vertices
-  for (i in 0 until 8) {
-    val vertexAngle = (i * 2 * 3.14159f / 8) + angle
-    val vx = landerX + bodySize * cos(vertexAngle)
-    val vy = landerY + bodySize * sin(vertexAngle)
-    if (i == 0) {
-      bodyPath.moveTo(vx, vy)
-    } else {
-      bodyPath.lineTo(vx, vy)
+        // Legs
+        val legColor = Color(0xFF9E9E9E)
+        drawLine(
+          color = legColor,
+          start = Offset(-9f, 8f),
+          end = Offset(-17f, 20f),
+          strokeWidth = 2f,
+        )
+        drawLine(
+          color = legColor,
+          start = Offset(9f, 8f),
+          end = Offset(17f, 20f),
+          strokeWidth = 2f,
+        )
+        drawLine(
+          color = legColor,
+          start = Offset(-20f, 20f),
+          end = Offset(-14f, 20f),
+          strokeWidth = 3f,
+        )
+        drawLine(
+          color = legColor,
+          start = Offset(14f, 20f),
+          end = Offset(20f, 20f),
+          strokeWidth = 3f,
+        )
+
+        // Descent engine nozzle
+        val nozzle = Path()
+        nozzle.moveTo(-5f, 13f)
+        nozzle.lineTo(5f, 13f)
+        nozzle.lineTo(3.5f, 21f)
+        nozzle.lineTo(-3.5f, 21f)
+        nozzle.close()
+        drawPath(nozzle, Color(0xFF616161))
+        drawPath(nozzle, Color(0xFFBDBDBD), style = Stroke(width = 1.5f))
+
+        // Descent stage: gold foil octagon
+        val descent = Path()
+        for (i in 0 until 8) {
+          val a = (i * PI.toFloat() / 4f) + PI.toFloat() / 8f
+          val px = 13f * kotlin.math.cos(a)
+          val py = 3f + 11f * kotlin.math.sin(a)
+          if (i == 0) {
+            descent.moveTo(px, py)
+          } else {
+            descent.lineTo(px, py)
+          }
+        }
+        descent.close()
+        drawPath(descent, Color(0xFFD4A017))
+        drawPath(descent, Color(0xFF8D6E00), style = Stroke(width = 1.5f))
+
+        // Ascent stage
+        val ascent = Path()
+        ascent.moveTo(-9f, -13f)
+        ascent.lineTo(9f, -13f)
+        ascent.lineTo(11f, -1f)
+        ascent.lineTo(-11f, -1f)
+        ascent.close()
+        drawPath(ascent, Color(0xFFB0BEC5))
+        drawPath(ascent, Color(0xFF546E7A), style = Stroke(width = 1.5f))
+
+        // Window
+        drawCircle(Color(0xFF263238), radius = 3.5f, center = Offset(0f, -7f))
+        drawCircle(Color(0xFF80DEEA), radius = 3.5f, center = Offset(0f, -7f), style = Stroke(width = 1f))
+
+        // RCS blocks
+        drawRect(Color(0xFF78909C), topLeft = Offset(-14f, -10f), size = Size(5f, 5f))
+        drawRect(Color(0xFF78909C), topLeft = Offset(9f, -10f), size = Size(5f, 5f))
+      }
     }
   }
-  bodyPath.close()
-
-  drawPath(
-    path = bodyPath,
-    color = wireColor,
-    style = Stroke(width = 2f),
-  )
-
-  // Draw legs
-  val legLength = LanderPhysics.LANDER_HEIGHT * scale / 2
-  val leftLegX = landerX - bodySize * 0.7f
-  val rightLegX = landerX + bodySize * 0.7f
-  val legY = landerY + bodySize
-
-  drawLine(
-    color = wireColor,
-    start = Offset(leftLegX, legY),
-    end = Offset(leftLegX - legLength * 0.3f, legY + legLength),
-    strokeWidth = 2f,
-  )
-  drawLine(
-    color = wireColor,
-    start = Offset(rightLegX, legY),
-    end = Offset(rightLegX + legLength * 0.3f, legY + legLength),
-    strokeWidth = 2f,
-  )
-
-  // Draw thruster nozzle
-  val nozzleY = landerY - bodySize
-  drawLine(
-    color = wireColor,
-    start = Offset(landerX - bodySize * 0.3f, nozzleY),
-    end = Offset(landerX + bodySize * 0.3f, nozzleY),
-    strokeWidth = 2f,
-  )
 }
 
 /**
- * Draws the thrust flame effect.
+ * Exhaust plume: a flickering core plus scattered particles, streamed opposite
+ * to the thrust direction (which is local "up", so the plume falls downward).
  */
-private fun DrawScope.drawThrustFlame(
-  state: LanderState,
-  centerX: Float,
-  centerY: Float,
-  scale: Float,
+private fun DrawScope.drawExhaust(
+  frame: Int,
 ) {
-  val landerX = centerX + (state.x * scale)
-  val landerY = centerY - (state.y * scale)
-  val flameColor = Color(0xFFFF6600) // Orange
-  val bodySize = LanderPhysics.LANDER_WIDTH * scale / 2
+  val flicker = 0.7f + 0.3f * sin(frame * 0.9f)
+  val length = 26f * flicker
 
-  // Draw flame as a triangle pointing down
-  val flamePath = Path()
-  flamePath.moveTo(landerX - bodySize * 0.3f, landerY - bodySize)
-  flamePath.lineTo(landerX + bodySize * 0.3f, landerY - bodySize)
-  flamePath.lineTo(landerX, landerY - bodySize - 15f)
-  flamePath.close()
-
+  val core = Path()
+  core.moveTo(-4f, 21f)
+  core.lineTo(4f, 21f)
+  core.lineTo(0f, 21f + length)
+  core.close()
   drawPath(
-    path = flamePath,
-    color = flameColor,
-    style = Stroke(width = 2f),
+    core,
+    brush =
+      Brush.verticalGradient(
+        colors = listOf(Color(0xFFFFF176), Color(0xFFFF9800), Color(0x00E64A19)),
+        startY = 21f,
+        endY = 21f + length,
+      ),
   )
+
+  for (i in 0 until 10) {
+    val spread = ((i * 37 + frame * 13) % 21) - 10
+    val drop = ((i * 53 + frame * 29) % 34).toFloat()
+    val alpha = (1f - drop / 34f).coerceIn(0f, 1f)
+    drawCircle(
+      color = Color(0xFFFFB74D).copy(alpha = alpha * 0.8f),
+      radius = 1.6f,
+      center = Offset(spread * 0.4f, 22f + drop),
+    )
+  }
+}
+
+/** Draws the crash fireball: one glowing circle per live particle. */
+private fun DrawScope.drawExplosion(
+  particles: List<ExplosionParticle>,
+  cameraX: Float,
+  scale: Float,
+  baseline: Float,
+) {
+  for (p in particles) {
+    val screenX = size.width / 2f + (p.x - cameraX) * scale
+    val screenY = baseline - p.y * scale
+    val t = (p.life / p.maxLife).coerceIn(0f, 1f)
+    val heat = (p.heat * t).coerceIn(0f, 1f)
+    drawCircle(
+      color = fireColor(heat, t),
+      radius = p.size * scale,
+      center = Offset(screenX, screenY),
+    )
+  }
+}
+
+/** The initial white-hot flash, expanding and fading as it decays. */
+private fun DrawScope.drawFlash(
+  state: LanderState,
+  cameraX: Float,
+  scale: Float,
+  baseline: Float,
+  flash: Float,
+) {
+  val screenX = size.width / 2f + (state.x - cameraX) * scale
+  val screenY = baseline - state.y * scale
+  val radius = 20f + (1f - flash) * 70f
+  drawCircle(
+    color = Color(0xFFFFF59D).copy(alpha = flash),
+    radius = radius,
+    center = Offset(screenX, screenY),
+  )
+}
+
+/** Maps fire [heat] (1 = white-hot, 0 = deep red) and [alpha] to a colour. */
+private fun fireColor(
+  heat: Float,
+  alpha: Float,
+): Color {
+  val r = 1f
+  val g = heat * 0.85f
+  val b = heat * heat * 0.4f
+  return Color(r, g, b, alpha.coerceIn(0f, 1f))
+}
+
+/**
+ * Celebration on a safe landing: an astronaut walks out from under the lander
+ * and plants a flag. [celebration] counts the seconds elapsed since touchdown.
+ */
+private fun DrawScope.drawCelebration(
+  game: LanderGame,
+  snapshot: LanderSnapshot,
+  cameraX: Float,
+  scale: Float,
+  baseline: Float,
+  celebration: Float,
+  frame: Int,
+) {
+  val groundY = baseline - game.terrainHeightAt(snapshot.state.x) * scale
+  val landerX = size.width / 2f + (snapshot.state.x - cameraX) * scale
+
+  // Walk out from under the lander over the first 1.2 seconds.
+  val walk = (celebration / 1.2f).coerceIn(0f, 1f)
+  val astronautX = landerX + walk * 46f
+
+  // Raise the flag over the following 0.8 seconds.
+  val raise = ((celebration - 1.2f) / 0.8f).coerceIn(0f, 1f)
+
+  drawAstronaut(astronautX, groundY, walk < 1f, frame, raise)
+  drawFlag(landerX + 46f, groundY, raise, frame)
+}
+
+/** A small suited astronaut standing on [groundY]; [armRaise] lifts one arm. */
+private fun DrawScope.drawAstronaut(
+  x: Float,
+  groundY: Float,
+  walking: Boolean,
+  frame: Int,
+  armRaise: Float,
+) {
+  val suit = Color(0xFFECEFF1)
+  val trim = Color(0xFF90A4AE)
+  val visor = Color(0xFF263238)
+
+  val hipY = groundY - 10f
+  val shoulderY = groundY - 18f
+  val helmetY = groundY - 23f
+
+  // Backpack, behind the torso.
+  drawRect(trim, topLeft = Offset(x - 6f, shoulderY + 1f), size = Size(4f, 8f))
+
+  // Legs swing while walking.
+  val swing = if (walking) sin(frame * 0.4f) * 4f else 0f
+  drawLine(suit, Offset(x - 2f, hipY), Offset(x - 3f + swing, groundY), strokeWidth = 2.5f)
+  drawLine(suit, Offset(x + 2f, hipY), Offset(x + 3f - swing, groundY), strokeWidth = 2.5f)
+
+  // Torso with a chest band.
+  drawRect(suit, topLeft = Offset(x - 4f, shoulderY), size = Size(8f, 9f))
+  drawRect(trim, topLeft = Offset(x - 4f, shoulderY), size = Size(8f, 2f))
+
+  // Helmet and dark visor.
+  drawCircle(suit, radius = 4.5f, center = Offset(x, helmetY))
+  drawCircle(visor, radius = 2.6f, center = Offset(x + 1f, helmetY))
+
+  // Arm rises from the shoulder as the flag goes up.
+  val handX = x + 6f
+  val handDownY = shoulderY + 8f
+  val handUpY = shoulderY - 9f
+  val handY = handDownY + (handUpY - handDownY) * armRaise
+  drawLine(suit, Offset(x + 4f, shoulderY + 1f), Offset(handX, handY), strokeWidth = 2.5f)
+}
+
+/** A flag planted at [x]; the pole rises with [raise] and the cloth waves. */
+private fun DrawScope.drawFlag(
+  x: Float,
+  groundY: Float,
+  raise: Float,
+  frame: Int,
+) {
+  val poleHeight = 34f * raise
+  val topY = groundY - poleHeight
+  drawLine(Color(0xFFCFD8DC), Offset(x, groundY), Offset(x, topY), strokeWidth = 2f)
+  if (raise > 0.5f) {
+    val wave = sin(frame * 0.2f) * 2f
+    val cloth = Path()
+    cloth.moveTo(x, topY)
+    cloth.lineTo(x + 16f, topY + 3f + wave)
+    cloth.lineTo(x + 16f, topY + 11f + wave)
+    cloth.lineTo(x, topY + 8f)
+    cloth.close()
+    drawPath(cloth, Color(0xFFE53935))
+  }
 }

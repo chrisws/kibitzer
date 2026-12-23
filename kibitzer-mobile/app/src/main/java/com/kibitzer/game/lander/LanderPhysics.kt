@@ -18,103 +18,113 @@
  */
 package com.kibitzer.game.lander
 
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.atan2
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Physics simulation for the Lunar Lander.
+ * Live state of the lander.
  *
- * The lander has position (x, y), velocity (vx, vy), and rotation angle.
- * Gravity pulls downward, thrust accelerates in the direction the lander faces.
+ * [angle] is radians from upright, positive tilting right. [thrustDirX] and
+ * [thrustDirY] hold the unit direction of the last applied thrust so the
+ * renderer can aim the exhaust plume opposite to it.
  */
 data class LanderState(
   val x: Float = 0f,
   val y: Float = 0f,
   val vx: Float = 0f,
   val vy: Float = 0f,
-  val angle: Float = 0f, // radians, 0 = pointing up
+  val angle: Float = 0f,
   val fuel: Float = 100f,
   val thrusting: Boolean = false,
-  val rotatingLeft: Boolean = false,
-  val rotatingRight: Boolean = false,
+  val thrustDirX: Float = 0f,
+  val thrustDirY: Float = 0f,
+  val grounded: Boolean = false,
+  val impactSpeed: Float = 0f,
+  val impactTilt: Float = 0f,
 ) {
   val speed: Float get() = sqrt(vx * vx + vy * vy)
-  val isOnGround: Boolean get() = y <= LanderPhysics.GROUND_Y + LanderPhysics.LANDER_HEIGHT / 2
 }
 
+/**
+ * Thrust is requested as a world-space direction with magnitude 0..1,
+ * produced by dragging on the screen.
+ */
 data class LanderInput(
-  val thrust: Boolean = false,
-  val rotateLeft: Boolean = false,
-  val rotateRight: Boolean = false,
+  val thrustX: Float = 0f,
+  val thrustY: Float = 0f,
 )
 
 object LanderPhysics {
-  const val GRAVITY = -9.81f // m/s² (negative = downward)
-  const val THRUST_POWER = 15f // m/s²
-  const val ROTATION_SPEED = 2f // rad/s
-  const val FUEL_CONSUMPTION = 10f // per second
-  const val MAX_STEP = 0.1f // seconds
+  const val GRAVITY = -9.81f // m/s², negative is down
+  const val THRUST_POWER = 22f // m/s² at full deflection
+  const val FUEL_CONSUMPTION = 12f // per second at full deflection
+  const val MAX_STEP = 0.05f // seconds
 
-  const val GROUND_Y = 0f
   const val LANDER_WIDTH = 2f
   const val LANDER_HEIGHT = 2f
 
   // Safe landing thresholds
   const val MAX_SAFE_SPEED = 5f // m/s
-  const val MAX_SAFE_ANGLE = 0.2f // radians (~11 degrees)
+  const val MAX_SAFE_TILT = 0.2f // radians (~11 degrees)
+
+  /** Minimum drag magnitude treated as "no thrust". */
+  const val THRUST_DEADZONE = 0.05f
 
   /**
-   * Steps the physics simulation forward by [dt] seconds.
-   * Returns the new state after applying gravity, thrust, and rotation.
+   * Steps the simulation forward by [dt] seconds.
+   *
+   * Gravity always acts. Thrust accelerates along the requested direction,
+   * and the airframe swings to face it. Contact is tested against the terrain
+   * height beneath the lander, and the impact velocity is captured before it
+   * is zeroed so the outcome can be judged afterwards.
    */
   fun step(
     state: LanderState,
     input: LanderInput,
     dt: Float,
+    terrain: LanderTerrain,
   ): LanderState {
     val clampedDt = dt.coerceIn(0f, MAX_STEP)
-    var x = state.x
-    var y = state.y
     var vx = state.vx
     var vy = state.vy
-    var angle = state.angle
     var fuel = state.fuel
+    var angle = state.angle
     var thrusting = false
-    var rotatingLeft = false
-    var rotatingRight = false
+    var dirX = 0f
+    var dirY = 0f
 
-    // Apply gravity
+    // Gravity is always active.
     vy += GRAVITY * clampedDt
 
-    // Apply thrust
-    if (input.thrust && fuel > 0) {
+    val requested = sqrt(input.thrustX * input.thrustX + input.thrustY * input.thrustY)
+    if (requested > THRUST_DEADZONE && fuel > 0f) {
+      val magnitude = min(1f, requested)
       thrusting = true
-      fuel = (fuel - FUEL_CONSUMPTION * clampedDt).coerceAtLeast(0f)
-      // Thrust in the direction the lander is facing
-      // angle 0 = up, so thrust is (sin(angle), cos(angle))
-      vx += sin(angle) * THRUST_POWER * clampedDt
-      vy += cos(angle) * THRUST_POWER * clampedDt
+      // Normalise by the true magnitude so the direction is always a unit
+      // vector, even if a caller passes a vector longer than 1.
+      dirX = input.thrustX / requested
+      dirY = input.thrustY / requested
+      fuel = (fuel - FUEL_CONSUMPTION * magnitude * clampedDt).coerceAtLeast(0f)
+      vx += dirX * THRUST_POWER * magnitude * clampedDt
+      vy += dirY * THRUST_POWER * magnitude * clampedDt
+      // Swing the airframe to face the thrust direction.
+      angle = atan2(dirX, dirY)
     }
 
-    // Apply rotation
-    if (input.rotateLeft) {
-      rotatingLeft = true
-      angle += ROTATION_SPEED * clampedDt
-    }
-    if (input.rotateRight) {
-      rotatingRight = true
-      angle -= ROTATION_SPEED * clampedDt
-    }
+    var x = state.x + vx * clampedDt
+    var y = state.y + vy * clampedDt
 
-    // Update position
-    x += vx * clampedDt
-    y += vy * clampedDt
+    var grounded = state.grounded
+    var impactSpeed = state.impactSpeed
+    var impactTilt = state.impactTilt
 
-    // Ground collision
-    if (y <= GROUND_Y + LANDER_HEIGHT / 2) {
-      y = GROUND_Y + LANDER_HEIGHT / 2
+    val groundY = terrain.heightAt(x) + LANDER_HEIGHT / 2f
+    if (y <= groundY) {
+      impactSpeed = sqrt(vx * vx + vy * vy)
+      impactTilt = atan2(kotlin.math.abs(vx), kotlin.math.abs(vy) + 0.0001f)
+      y = groundY
+      grounded = true
       vx = 0f
       vy = 0f
     }
@@ -127,23 +137,20 @@ object LanderPhysics {
       angle = angle,
       fuel = fuel,
       thrusting = thrusting,
-      rotatingLeft = rotatingLeft,
-      rotatingRight = rotatingRight,
+      thrustDirX = dirX,
+      thrustDirY = dirY,
+      grounded = grounded,
+      impactSpeed = impactSpeed,
+      impactTilt = impactTilt,
     )
   }
 
-  /**
-   * Checks if the landing was successful.
-   * Returns true if speed and angle are within safe limits.
-   */
+  /** True when the touchdown was gentle and level enough to survive. */
   fun isSafeLanding(state: LanderState): Boolean {
-    return state.speed <= MAX_SAFE_SPEED && abs(state.angle) <= MAX_SAFE_ANGLE
+    return state.impactSpeed <= MAX_SAFE_SPEED && state.impactTilt <= MAX_SAFE_TILT
   }
 
-  /**
-   * Checks if the lander crashed.
-   * Returns true if speed or angle exceeded safe limits on impact.
-   */
+  /** True when the touchdown exceeded safe limits. */
   fun isCrash(state: LanderState): Boolean {
     return !isSafeLanding(state)
   }

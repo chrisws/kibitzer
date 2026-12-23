@@ -20,7 +20,6 @@
 package com.kibitzer.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,8 +31,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -41,13 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.kibitzer.game.Game
 import com.kibitzer.model.ConnectionState
 import com.kibitzer.model.GameViewModel
 import com.kibitzer.ui.components.BackButton
@@ -136,35 +129,6 @@ fun LobbyScreen(
     // --- Host new game ---
     OutlinedButton(onClick = { viewModel.hostGame() }, modifier = Modifier.fillMaxWidth()) {
       Text("Host New Game")
-    }
-
-    // --- Game type ---
-    var gameDropdownExpanded by remember { mutableStateOf(false) }
-
-    Box {
-      OutlinedButton(
-        onClick = { gameDropdownExpanded = true },
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Text(state.game.name.replace("_", " "))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text("▼")
-      }
-
-      DropdownMenu(
-        expanded = gameDropdownExpanded,
-        onDismissRequest = { gameDropdownExpanded = false },
-      ) {
-        Game.selectableGames.forEach { game ->
-          DropdownMenuItem(
-            text = { Text(game.name.replace("_", " ")) },
-            onClick = {
-              viewModel.setGame(game)
-              gameDropdownExpanded = false
-            },
-          )
-        }
-      }
     }
 
     // --- Game details ---
